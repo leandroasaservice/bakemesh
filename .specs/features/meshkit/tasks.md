@@ -444,12 +444,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Removed property + same major → exit 1 listing it; same change + major bump → exit 0 printing entries marked `allowed (major 1 → 2)`; additive change → exit 0
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥3 tests pass
+- [x] Removed property + same major → exit 1 listing it; same change + major bump → exit 0 printing entries marked `allowed (major 1 → 2)`; additive change → exit 0
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥3 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): fail a breaking contract change that keeps its major version.`
 
 ---
