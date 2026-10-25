@@ -201,12 +201,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] One failing fixture per policy, each message naming contract and property; `enforce` reports all violations in one `GuaranteeBroken`
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥10 tests pass
+- [x] One failing fixture per policy, each message naming contract and property; `enforce` reports all violations in one `GuaranteeBroken`
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥10 tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): enforce ownership, placement, classification and PII declarations.`
 
 ---
