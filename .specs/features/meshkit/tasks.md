@@ -404,12 +404,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Missing file and missing header column fail before any transform (expected vs found listed); extra column warns; non-castable value and rule violation land in `ops.acl__<name>__quarantine`; over threshold fails; the view holds typed clean rows only
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥7 tests pass
+- [x] Missing file and missing header column fail before any transform (expected vs found listed); extra column warns; non-castable value and rule violation land in `ops.acl__<name>__quarantine`; over threshold fails; the view holds typed clean rows only
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥7 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): guard external CSV feeds with an anti-corruption layer.`
 
 ---
