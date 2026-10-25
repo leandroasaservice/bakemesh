@@ -261,12 +261,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Table created on first use with the five envelope columns; one `audit_ts` per run; payload JSON holds every contract column; a `pii` value is its SHA-256 hex (64 chars), a null pii stays null
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥4 tests pass
+- [x] Table created on first use with the five envelope columns; one `audit_ts` per run; payload JSON holds every contract column; a `pii` value is its SHA-256 hex (64 chars), a null pii stays null
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥4 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): write quarantined rows to an envelope that hashes PII.`
 
 ---

@@ -82,11 +82,11 @@ def reason(rule: Rule) -> str:
     return _REASONS[rule.op].format(column=rule.column, value=rule.value)
 
 
-def _ident(name: str) -> str:
+def ident(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def _literal(value: Any) -> str:
+def literal(value: Any) -> str:
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     if isinstance(value, int | float):
@@ -96,13 +96,13 @@ def _literal(value: Any) -> str:
 
 def predicate_sql(rule: Rule) -> str:
     """SQL that is TRUE when the row passes ``rule`` (NULL when the value is null and compared)."""
-    col = _ident(rule.column)
+    col = ident(rule.column)
     if rule.op == "not_null":
         return f"{col} IS NOT NULL"
     if rule.op == "pattern":
-        return f"regexp_matches({col}, {_literal(rule.value)})"
+        return f"regexp_matches({col}, {literal(rule.value)})"
     if rule.op in (">=", ">", "<=", "<"):
-        return f"{col} {rule.op} {_literal(rule.value)}"
+        return f"{col} {rule.op} {literal(rule.value)}"
     raise ValueError(f"not a row rule: {rule.op!r}")
 
 
@@ -110,7 +110,7 @@ def _first_violated(rules: list[Rule], render) -> str:
     if not rules:
         return "CAST(NULL AS VARCHAR)"
     whens = " ".join(
-        f"WHEN NOT coalesce({predicate_sql(r)}, false) THEN {_literal(render(r))}" for r in rules
+        f"WHEN NOT coalesce({predicate_sql(r)}, false) THEN {literal(render(r))}" for r in rules
     )
     return f"CASE {whens} ELSE NULL END"
 
