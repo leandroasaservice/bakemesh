@@ -323,12 +323,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] All objects of a contract swap together; an injected failure mid-swap leaves every old table intact; staging dropped after swap and by `discard`
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥3 tests pass
+- [x] All objects of a contract swap together; an injected failure mid-swap leaves every old table intact; staging dropped after swap and by `discard`
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥3 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): publish a contract's tables in one transaction.`
 
 ---
