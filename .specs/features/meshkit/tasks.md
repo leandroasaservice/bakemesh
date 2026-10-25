@@ -343,12 +343,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] One row per port with all twelve columns for success and failure; summary lines match the spec's two formats; warnings go to stderr with the `meshkit: warning:` prefix
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥4 tests pass
+- [x] One row per port with all twelve columns for success and failure; summary lines match the spec's two formats; warnings go to stderr with the `meshkit: warning:` prefix
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥4 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): record every run in ops.runs and print a summary.`
 
 ---
