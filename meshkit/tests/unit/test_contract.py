@@ -1,0 +1,147 @@
+"""Contract loading with datacontract-cli's ODCS model: MK-11 (threshold), MK-15 (is_acl),
+MK-19 (inputs), MK-23 (pii), MK-25 (superseded_by), placement (one server)."""
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+from meshkit.contract import InputDecl, is_pii, load, prop_custom
+from meshkit.errors import GuaranteeBroken
+
+DUCKDB_SERVER = {
+    "server": "local",
+    "type": "duckdb",
+    "database": "warehouse/catalog.duckdb",
+    "schema": "products_v1",
+}
+CSV_SERVER = {"server": "feed", "type": "local", "format": "csv", "path": "external/feed.csv"}
+
+
+def write_contract(tmp_path: Path, name="products.v1.odcs.yaml", **overrides) -> Path:
+    doc = {
+        "apiVersion": "v3.1.0",
+        "kind": "DataContract",
+        "id": "catalog-products",
+        "name": "products",
+        "version": "1.4.2",
+        "status": "active",
+        "domain": "catalog",
+        "servers": [DUCKDB_SERVER],
+        "schema": [
+            {
+                "name": "products",
+                "physicalName": "products",
+                "properties": [
+                    {"name": "product_id", "logicalType": "integer", "primaryKey": True},
+                    {
+                        "name": "email",
+                        "logicalType": "string",
+                        "classification": "restricted",
+                        "customProperties": [{"property": "pii", "value": True}],
+                    },
+                    {"name": "name", "logicalType": "string", "classification": "public"},
+                ],
+            }
+        ],
+    }
+    doc.update(overrides)
+    path = tmp_path / name
+    path.write_text(yaml.safe_dump(doc, sort_keys=False))
+    return path
+
+
+def test_exposes_id_version_major_status_and_domain(tmp_path):
+    c = load(write_contract(tmp_path))
+    assert (c.id, c.version, c.major, c.status, c.domain) == (
+        "catalog-products",
+        "1.4.2",
+        1,
+        "active",
+        "catalog",
+    )
+    assert c.path == tmp_path / "products.v1.odcs.yaml"
+
+
+def test_major_is_the_first_semver_component(tmp_path):
+    assert load(write_contract(tmp_path, version="12.0.1")).major == 12
+
+
+def test_duckdb_server_is_not_an_acl_contract(tmp_path):
+    c = load(write_contract(tmp_path))
+    assert c.is_acl is False
+    assert (c.server.type, c.server.database, c.server.schema_) == (
+        "duckdb",
+        "warehouse/catalog.duckdb",
+        "products_v1",
+    )
+
+
+def test_local_csv_server_is_an_acl_contract(tmp_path):
+    c = load(write_contract(tmp_path, servers=[CSV_SERVER]))
+    assert c.is_acl is True
+    assert c.server.path == "external/feed.csv"
+
+
+def test_absent_threshold_defaults_to_100(tmp_path):
+    assert load(write_contract(tmp_path)).threshold_pct == 100
+
+
+def test_declared_threshold_is_read_as_a_float(tmp_path):
+    custom = [{"property": "quarantine_threshold_pct", "value": 5}]
+    c = load(write_contract(tmp_path, customProperties=custom))
+    assert c.threshold_pct == 5.0
+    assert isinstance(c.threshold_pct, float)
+
+
+def test_inputs_list_is_parsed_into_declarations(tmp_path):
+    inputs = [
+        {"name": "transactions", "contract": "ordering/t/contracts/t.v1.odcs.yaml", "object": "transactions"},
+        {"name": "feed", "contract": "catalog/p/contracts/feed.odcs.yaml", "object": "feed"},
+    ]
+    c = load(write_contract(tmp_path, customProperties=[{"property": "inputs", "value": inputs}]))
+    assert c.inputs() == [
+        InputDecl("transactions", "ordering/t/contracts/t.v1.odcs.yaml", "transactions"),
+        InputDecl("feed", "catalog/p/contracts/feed.odcs.yaml", "feed"),
+    ]
+
+
+def test_no_inputs_property_means_no_declarations(tmp_path):
+    assert load(write_contract(tmp_path)).inputs() == []
+
+
+def test_pii_is_read_per_property(tmp_path):
+    obj = load(write_contract(tmp_path)).object("products")
+    by_name = {p.name: p for p in obj.properties}
+    assert [is_pii(by_name[n]) for n in ("product_id", "email", "name")] == [False, True, False]
+
+
+def test_prop_custom_returns_value_or_default(tmp_path):
+    email = load(write_contract(tmp_path)).object("products").properties[1]
+    assert prop_custom(email, "pii") is True
+    assert prop_custom(email, "absent", "fallback") == "fallback"
+
+
+def test_two_servers_break_placement_naming_the_contract(tmp_path):
+    path = write_contract(tmp_path, servers=[DUCKDB_SERVER, CSV_SERVER])
+    c = load(path)
+    with pytest.raises(GuaranteeBroken) as exc:
+        c.server
+    assert exc.value.guarantee == "placement"
+    assert exc.value.contract == path
+
+
+def test_custom_and_superseded_by_read_top_level_custom_properties(tmp_path):
+    custom = [{"property": "superseded_by", "value": "catalog/p/contracts/products.v2.odcs.yaml"}]
+    c = load(write_contract(tmp_path, customProperties=custom))
+    assert c.custom("superseded_by") == "catalog/p/contracts/products.v2.odcs.yaml"
+    assert c.superseded_by == "catalog/p/contracts/products.v2.odcs.yaml"
+    assert c.custom("missing", 7) == 7
+
+
+def test_objects_and_object_lookup_by_name(tmp_path):
+    c = load(write_contract(tmp_path))
+    assert [o.name for o in c.objects()] == ["products"]
+    assert c.object("products").physicalName == "products"
+    with pytest.raises(KeyError):
+        c.object("nope")

@@ -159,12 +159,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Fixture contracts cover: duckdb vs CSV server, absent threshold → 100, inputs list parsed, `pii` read per property, two servers → `GuaranteeBroken("placement")`
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥8 tests pass
+- [x] Fixture contracts cover: duckdb vs CSV server, absent threshold → 100, inputs list parsed, `pii` read per property, two servers → `GuaranteeBroken("placement")`
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥8 tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): load ODCS contracts with datacontract-cli's model.`
 
 ---
