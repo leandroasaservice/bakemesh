@@ -247,6 +247,21 @@ def test_same_value_in_different_composite_key_tuples_is_not_a_duplicate(mesh):
     assert result.published_rows == 2
 
 
+def test_a_quarantined_row_repeating_a_clean_rows_key_does_not_fail_the_run(mesh):
+    mesh.source([("ABC", 1.0, 1), ("ABC", -1.0, 2)])  # the second ABC breaks unit_price >= 0, so only one ABC is clean
+    (result,) = mesh.run(products(mesh))
+    assert mesh.staged() == [("ABC", 1.0, 1)]
+    assert (result.published_rows, result.quarantined_rows) == (1, 1)
+
+
+def test_a_quarantined_row_repeating_a_clean_rows_unique_value_does_not_fail_the_run(mesh):
+    mesh.source([("ABC", 1.0, 7), ("DEF", -1.0, 7)])  # DEF is quarantined, so stock 7 is unique among the clean rows
+    unique_stock = {**STOCK, "unique": True}
+    (result,) = mesh.run(products(mesh, props=(SKU, PRICE, unique_stock)))
+    assert mesh.staged() == [("ABC", 1.0, 7)]
+    assert (result.published_rows, result.quarantined_rows) == (1, 1)
+
+
 # --- edge cases ----------------------------------------------------------------------------
 
 
