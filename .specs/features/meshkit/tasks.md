@@ -282,13 +282,14 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Missing/extra column and wrong family each fail before staging with the spec's message parts
-- [ ] Bad rows quarantined, clean rows staged in `<schema>__staging`; over threshold → fails with quarantine rows kept; duplicate unique / composite PK → fails naming columns and one value; empty result stages an empty table; SQL error quotes the file
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥11 tests pass
+- [x] Missing/extra column and wrong family each fail before staging with the spec's message parts
+- [x] Bad rows quarantined, clean rows staged in `<schema>__staging`; over threshold → fails with quarantine rows kept; duplicate unique / composite PK → fails naming columns and one value; empty result stages an empty table; SQL error quotes the file
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥11 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): build, gate and stage each output port of a contract.`
 
 ---
