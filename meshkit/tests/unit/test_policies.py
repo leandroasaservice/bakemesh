@@ -191,3 +191,41 @@ def test_enforce_reports_two_servers_as_a_violation_not_a_crash(product):
     with pytest.raises(GuaranteeBroken) as exc:
         policies.enforce(product, [c])
     assert "products.v1.odcs.yaml" in str(exc.value) and "exactly one server" in str(exc.value)
+
+
+# --- pii_propagation (MK-28) -------------------------------------------------------------------
+
+
+@pytest.fixture
+def upstream(tmp_path):
+    """An ordering contract whose 'customers.email' is pii."""
+    d = Product(tmp_path / "ordering" / "customers")
+    (d.dir / "contracts").mkdir(parents=True)
+    doc = copy.deepcopy(VALID)
+    doc.update(id="ordering-customers", domain="ordering")
+    doc["schema"][0].update(name="customers", physicalName="customers")
+    path = d.dir / "contracts" / "customers.v1.odcs.yaml"
+    path.write_text(yaml.safe_dump(doc, sort_keys=False))
+    return {"customers": (load(path), "customers")}
+
+
+def test_republishing_a_pii_column_without_the_flag_names_both_contracts_and_the_column(product, upstream):
+    own = make(product, **with_props(customProperties=[]))
+    (msg,) = policies.pii_propagation([own], upstream)
+    assert "products.v1.odcs.yaml" in msg
+    assert "customers.v1.odcs.yaml" in msg and "ordering-customers" in msg
+    assert "email" in msg
+
+
+def test_republishing_a_pii_column_declared_pii_passes(product, upstream):
+    assert policies.pii_propagation([make(product)], upstream) == []
+
+
+def test_renamed_pii_column_is_not_tracked(product, upstream):
+    own = make(product, **with_props(name="contact", customProperties=[]))
+    assert policies.pii_propagation([own], upstream) == []
+
+
+def test_non_pii_upstream_column_may_be_republished_freely(product, upstream):
+    own = make(product, **with_props(name="product_id", customProperties=[]))
+    assert policies.pii_propagation([own], upstream) == []

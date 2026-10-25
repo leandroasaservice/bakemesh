@@ -221,12 +221,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Republished PII column without `pii: true` → violation naming both contracts and the column; declared → passes; renamed column → passes (documented limitation)
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥3 new tests pass
+- [x] Republished PII column without `pii: true` → violation naming both contracts and the column; declared → passes; renamed column → passes (documented limitation)
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥3 new tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): refuse a republished PII column that drops its pii flag.`
 
 ---

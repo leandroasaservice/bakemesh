@@ -104,6 +104,32 @@ def unique_input_names(contracts: Sequence[Contract]) -> list[str]:
     ]
 
 
+def pii_propagation(
+    own: Sequence[Contract], upstream: dict[str, tuple[Contract, str]]
+) -> list[str]:
+    """MK-28: a property republished under the name of an upstream pii property is pii too.
+
+    ``own`` are the product's output contracts; ``upstream`` maps each input name to the upstream
+    contract and the object read. Name-based on purpose: a renamed column is not tracked.
+    """
+    pii_names: dict[str, list[tuple[Contract, str]]] = {}
+    for contract, object_name in upstream.values():
+        for prop in contract.object(object_name).properties or []:
+            if is_pii(prop):
+                pii_names.setdefault(prop.name, []).append((contract, object_name))
+    problems = []
+    for c in own:
+        for obj in c.objects():
+            for prop in obj.properties or []:
+                if prop.name in pii_names and not is_pii(prop):
+                    for up, up_object in pii_names[prop.name]:
+                        problems.append(
+                            f"{c.path.name}: property '{obj.name}.{prop.name}' is not declared pii, "
+                            f"but input {up.path.name} ({up.id}) declares '{up_object}.{prop.name}' as pii"
+                        )
+    return problems
+
+
 def enforce(product: Product, contracts: Sequence[Contract]) -> None:
     """Run every check and raise one ``GuaranteeBroken`` listing all violations.
 
