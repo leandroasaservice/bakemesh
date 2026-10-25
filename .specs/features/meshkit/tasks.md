@@ -139,12 +139,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Every row of the MK-04 table has a passing and a failing case; `DECIMAL(10,2)` → number family; `physicalType` wins in `cast_type`
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥8 tests pass
+- [x] Every row of the MK-04 table has a passing and a failing case; `DECIMAL(10,2)` → number family; `physicalType` wins in `cast_type`
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥8 tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): map ODCS logical types to DuckDB type families.`
 
 ---
