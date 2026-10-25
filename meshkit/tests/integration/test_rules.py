@@ -85,6 +85,17 @@ def test_bounds_inclusive_and_exclusive_at_the_edge(con):
     assert verdicts(con, exclusive, [(1, 5.0, "x")])[0][1] == "unit_price >"
 
 
+def test_upper_bounds_inclusive_and_exclusive_at_the_edge(con):
+    inclusive = row_rules(obj({"name": "unit_price", "logicalType": "number", "logicalTypeOptions": {"maximum": 5}}))
+    exclusive = row_rules(
+        obj({"name": "unit_price", "logicalType": "number", "logicalTypeOptions": {"exclusiveMaximum": 5}})
+    )
+    assert verdicts(con, inclusive, [(1, 5.0, "x")])[0][1] is None  # maximum: equal to the bound passes
+    assert verdicts(con, inclusive, [(1, 5.5, "x")])[0][1] == "unit_price <="
+    assert verdicts(con, exclusive, [(1, 5.0, "x")])[0][1] == "unit_price <"  # exclusiveMaximum: equal is flagged
+    assert verdicts(con, exclusive, [(1, 4.5, "x")])[0][1] is None
+
+
 def test_every_row_is_either_clean_or_flagged_so_none_is_lost(con):
     rules = row_rules(obj(PRICE, SKU))
     rows = [(1, 1.0, "ABC"), (2, None, "ABC"), (3, 1.0, None), (4, 200.0, "ABC"), (5, 1.0, "zz")]
