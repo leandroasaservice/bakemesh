@@ -210,6 +210,14 @@ def test_counts_that_do_not_add_up_fail_naming_the_three_counts(mesh, monkeypatc
     assert "published 1" in err.detail and "quarantined 0" in err.detail and "input 2" in err.detail
 
 
+def test_a_quarantine_that_writes_extra_rows_fails_the_completeness_check_too(mesh, monkeypatch):
+    mesh.source([("ABC", 1.0, 1), ("DEF", -1.0, 1)])
+    monkeypatch.setattr(gate.quarantine, "append", lambda *a, **k: 2)  # a quarantine that writes a row twice
+    err = broken(mesh, products(mesh))
+    assert err.guarantee == "completeness"  # published + quarantined (3) exceeds the input (2): MK-12 says != , not <
+    assert "published 1" in err.detail and "quarantined 2" in err.detail and "input 2" in err.detail
+
+
 # --- dataset rules (MK-10) -----------------------------------------------------------------
 
 
