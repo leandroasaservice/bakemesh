@@ -10,7 +10,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 
 **Spec**: `.specs/features/meshkit/spec.md`
 **Design**: `.specs/features/meshkit/design.md`
-**Status**: Approved — not started (Execute runs in the standalone `bakemesh` repository)
+**Status**: Done
 
 All paths below are relative to the `bakemesh/` root. Code under `meshkit/src/meshkit/`, tests under `meshkit/tests/{unit,integration,e2e}/`.
 
@@ -464,12 +464,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] In a temp git repo: an in-place breaking edit fails; a file absent at the ref passes as new; `--ref` overrides `main`
-- [ ] Gate check passes: `uv sync --all-packages && uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥3 tests pass
+- [x] In a temp git repo: an in-place breaking edit fails; a file absent at the ref passes as new; `--ref` overrides `main`
+- [x] Gate check passes: `uv sync --all-packages && uv run pytest meshkit/tests -q`
+- [x] Test count: ≥3 tests pass
 
 **Tests**: integration
 **Gate**: build
+**Status**: Done
 **Commit**: `feat(meshkit): check every mesh contract against a git ref.`
 
 ---

@@ -3,6 +3,7 @@
 import copy
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 import yaml
@@ -34,7 +35,8 @@ PRICE = "schema.products.properties.unit_price"
 
 
 def write(tmp_path, name, doc):
-    path = tmp_path / name
+    path = Path(tmp_path) / name
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(doc, sort_keys=False))
     return path
 
@@ -93,3 +95,64 @@ def test_python_dash_m_exits_non_zero_on_a_breaking_change_that_keeps_its_major(
         capture_output=True, text=True,
     )  # fmt: skip
     assert run.returncode == 1 and PRICE in run.stdout
+
+
+# --- MK-32: every contract of the mesh against its copy at a git ref, in real temp git repos ---------
+
+REL = "catalog/products/contracts/products.v1.odcs.yaml"
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A mesh root that is a git repo whose ``main`` holds the base contract."""
+    root = tmp_path / "mesh"
+    (root / "catalog" / "products" / "contracts").mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "config", "user.name", "meshkit tests")  # local to this temp repo only
+    git(root, "config", "user.email", "tests@meshkit.invalid")
+    git(root, "config", "commit.gpgsign", "false")
+    write(root, REL, BASE)
+    commit(root, "base")
+    return root
+
+
+def commit(repo, message):
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", message)
+
+
+def test_an_in_place_breaking_edit_fails_against_main_by_default(repo, capsys):
+    git(repo, "switch", "-q", "-c", "feature")
+    write(repo, REL, edited("1.1.0", remove_price))
+    commit(repo, "drop unit_price without a major bump")
+    reports = versioning.check_mesh(repo)
+    assert list(reports) == [repo / REL]
+    assert not reports[repo / REL].ok and PRICE in reports[repo / REL].breaking[0]
+    assert versioning.main(["--root", str(repo)]) == 1  # ref defaults to main
+    assert PRICE in capsys.readouterr().out
+
+
+def test_a_contract_absent_at_the_ref_passes_as_new(repo, capsys):
+    new = "catalog/products/contracts/products.v2.odcs.yaml"
+    write(repo, new, edited("2.0.0", remove_price))  # not in main, not even committed
+    reports = versioning.check_mesh(repo)
+    assert reports[repo / new].ok and reports[repo / new].breaking == []
+    assert reports[repo / REL].ok  # unchanged
+    assert versioning.main(["--root", str(repo)]) == 0
+
+
+def test_ref_overrides_main(repo):
+    git(repo, "tag", "v1")
+    write(repo, REL, edited("1.1.0", remove_price))
+    commit(repo, "main itself moved on")
+    assert versioning.main(["--root", str(repo)]) == 0  # identical to main
+    assert versioning.main(["--root", str(repo), "--ref", "v1"]) == 1  # but breaking against the tag
+
+
+def test_an_unknown_ref_fails_instead_of_passing_everything_as_new(repo, capsys):
+    assert versioning.main(["--root", str(repo), "--ref", "no-such-ref"]) == 1
+    assert "no-such-ref" in capsys.readouterr().err

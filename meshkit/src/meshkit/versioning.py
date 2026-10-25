@@ -1,17 +1,23 @@
-"""MK-31: a breaking contract change must bump the major version.
+"""MK-31/MK-32: a breaking contract change must bump the major version.
 
-``python -m meshkit.versioning --before A --after B`` compares two files; it exits 1 when
-``datacontract breaking`` reports a breaking change and the major part of ``version`` is unchanged.
+``python -m meshkit.versioning --before A --after B`` compares two files;
+``python -m meshkit.versioning [--root DIR] [--ref REF]`` compares every contract under DIR with its copy at
+git ref REF (default ``main``). Either exits 1 when ``datacontract breaking`` reports a breaking change and
+the major part of ``version`` is unchanged.
 """
 
 import argparse
+import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 from datacontract.data_contract import DataContract
 from datacontract.model.breaking import BreakingChangeLevel
+
+from meshkit.errors import GuaranteeBroken
 
 
 @dataclass
@@ -42,6 +48,34 @@ def check(before: Path, after: Path) -> Report:
     return Report(breaking, new > old, old, new)
 
 
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def check_mesh(root: Path, ref: str = "main") -> dict[Path, Report]:
+    """Compare every ``**/contracts/*.odcs.yaml`` under ``root`` with its copy at git ``ref``.
+
+    A file absent at the ref is new and passes with an empty report.
+    """
+    root = Path(root)
+    if _git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode != 0:
+        raise GuaranteeBroken("breaking change check", f"git ref {ref!r} not found in {root}")
+    reports: dict[Path, Report] = {}
+    for path in sorted(root.glob("**/contracts/*.odcs.yaml")):
+        rel = path.relative_to(root)
+        if any(part.startswith(".") for part in rel.parts):
+            continue  # .venv, .git, ...
+        shown = _git(root, "show", f"{ref}:./{rel.as_posix()}")
+        if shown.returncode != 0:
+            reports[path] = Report()
+            continue
+        with tempfile.TemporaryDirectory() as tmp:
+            old = Path(tmp) / path.name
+            old.write_text(shown.stdout)
+            reports[path] = check(old, path)
+    return reports
+
+
 def _print(name: str, report: Report) -> None:
     if not report.breaking:
         print(f"{name}: no breaking changes")
@@ -56,12 +90,27 @@ def _print(name: str, report: Report) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m meshkit.versioning", description=__doc__)
-    parser.add_argument("--before", type=Path, required=True)
-    parser.add_argument("--after", type=Path, required=True)
+    parser.add_argument("--before", type=Path)
+    parser.add_argument("--after", type=Path)
+    parser.add_argument("--root", type=Path, default=Path("."), help="mesh root for the git-ref check")
+    parser.add_argument("--ref", help="git ref to compare every contract with (default: main)")
     args = parser.parse_args(argv)
-    report = check(args.before, args.after)
-    _print(str(args.after), report)
-    return 0 if report.ok else 1
+    if (args.before is None) != (args.after is None):
+        parser.error("--before and --after go together")
+    if args.before is not None and args.ref is not None:
+        parser.error("--before/--after and --ref are separate modes")
+    if args.before is not None:
+        reports = {args.after: check(args.before, args.after)}
+    else:
+        try:
+            reports = check_mesh(args.root, args.ref or "main")
+        except GuaranteeBroken as e:
+            print(f"meshkit: {e}", file=sys.stderr)
+            return 1
+    for path, report in reports.items():
+        if args.before is not None or report.breaking:
+            _print(str(path), report)
+    return 0 if all(r.ok for r in reports.values()) else 1
 
 
 if __name__ == "__main__":
