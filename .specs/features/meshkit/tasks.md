@@ -98,12 +98,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] `str(GuaranteeBroken(...))` = `"<product>.<port> [<contract>] broke <guarantee>: <detail>"`, omitting absent parts cleanly
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥3 tests pass
+- [x] `str(GuaranteeBroken(...))` = `"<product>.<port> [<contract>] broke <guarantee>: <detail>"`, omitting absent parts cleanly
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥3 tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): add GuaranteeBroken, the one failure every guarantee raises.`
 
 ---
