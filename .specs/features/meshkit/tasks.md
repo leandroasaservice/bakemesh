@@ -424,12 +424,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Fixture mini-mesh in `tmp_path` (ACL producer → contract consumer, plus a two-contract product): happy run exits 0 and publishes; one e2e test per failure kind asserts exit 1, the one-line message, unchanged published tables and a `failed` row in `ops.runs`
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥10 tests pass
+- [x] Fixture mini-mesh in `tmp_path` (ACL producer → contract consumer, plus a two-contract product): happy run exits 0 and publishes; one e2e test per failure kind asserts exit 1, the one-line message, unchanged published tables and a `failed` row in `ops.runs`
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥10 tests pass
 
 **Tests**: e2e
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): run a product end to end through every contract guarantee.`
 
 ---
