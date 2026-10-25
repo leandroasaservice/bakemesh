@@ -291,7 +291,8 @@ class PortResult:
 
 | Error Scenario | Handling | User Impact |
 | --- | --- | --- |
-| Lint / policy violation | Raised before any connection is opened | `meshkit: <product> broke contract lint: …`, exit 1, nothing touched |
+| Lint / policy violation | Raised before the domain database is opened or any data is read (no ACL, input or transform runs); the failure handler then opens the database and records one `failed` row per output port in `ops.runs` (MK-29) | `meshkit: <product> broke contract lint: …`, exit 1; published tables untouched, a `FAILED: …` summary line per port |
+| Output contracts that cannot be loaded at all | `_output_contracts` skips a contract that fails to load, so no ports are known | No `ops.runs` row and no summary line for that product (MK-29/MK-30 do not apply without ports); the single stderr message still appears, exit 1 |
 | Upstream missing/non-conforming, retired | Raised in `inputs.bind`, before transforms | Message names upstream id, version, object, column; exit 1 |
 | External CSV missing / header broken | Raised in `acl.bind` | Message lists expected vs found columns; exit 1 |
 | ACL or port over threshold | Quarantine committed, then raise | Bad rows inspectable in `ops`; published unchanged |
