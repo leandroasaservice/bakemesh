@@ -241,12 +241,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Valid contract passes; invalid ODCS (e.g. missing `apiVersion`) fails naming file and lint check
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥2 tests pass
+- [x] Valid contract passes; invalid ODCS (e.g. missing `apiVersion`) fails naming file and lint check
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥2 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): lint every contract with datacontract-cli before a run.`
 
 ---
