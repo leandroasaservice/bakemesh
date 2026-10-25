@@ -240,7 +240,7 @@ def test_a_lint_failure_stops_before_any_data_is_read(catalog):
     before = catalog.published("catalog", "products_v2")
     bad = PRODUCT_PROPS[:1] + [{**PRODUCT_PROPS[1], "logicalType": "bogus"}] + PRODUCT_PROPS[2:]
     catalog.contract(catalog.catalog, "products.v2.odcs.yaml", catalog_doc(2, props=bad))
-    catalog.feed("A1,1.50,a@x.io", "A5,5.00,e@x.io", "A6,6.00,f@x.io")
+    catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
     run = catalog.run_catalog()
     assert_one_line_failure(run, "products", "contract lint", "products.v2.odcs.yaml")  # MK-01: file and lint error
     assert catalog.published("catalog", "products_v2") == before
@@ -253,10 +253,22 @@ def test_a_policy_violation_is_refused_naming_the_contract_and_property(catalog)
     before = catalog.published("catalog", "products_v2")
     unclassified = [PRODUCT_PROPS[0], {k: v for k, v in PRODUCT_PROPS[1].items() if k != "classification"}, PRODUCT_PROPS[2]]
     catalog.contract(catalog.catalog, "products.v2.odcs.yaml", catalog_doc(2, props=unclassified))
+    catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
     run = catalog.run_catalog()
     assert_one_line_failure(run, "products", "governance policy", "products.v2.odcs.yaml", "unit_price", "classification")
     assert catalog.published("catalog", "products_v2") == before
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [(1,)]  # feed unread
     assert [r[0] for r in catalog.failed("catalog")] == ["products_v2.products"]
+
+
+def test_a_missing_transform_file_is_refused_before_any_data_is_read(catalog):
+    before = catalog.published("catalog", "products_v2")
+    (catalog.catalog / "transform" / "products.v2" / "products.sql").unlink()
+    catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
+    run = catalog.run_catalog()
+    assert_one_line_failure(run, "products", "governance policy", "products.v2.odcs.yaml", "transform/products.v2/products.sql")  # MK-02
+    assert catalog.published("catalog", "products_v2") == before
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [(1,)]  # feed unread
 
 
 def test_a_broken_external_feed_fails_before_any_transform(catalog):
