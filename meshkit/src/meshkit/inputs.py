@@ -1,0 +1,97 @@
+"""Read another product only through its contract (MK-19, MK-20, MK-25..MK-27).
+
+Each declared input becomes a temp view named after the input. Its location comes from the upstream
+contract, its columns are exactly the contract's properties, and a table that does not honour the
+contract fails the run before any transform. Upstream rows are never quarantined.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+
+from meshkit.contract import Contract, InputDecl, load
+from meshkit.errors import GuaranteeBroken
+from meshkit.gate import table_name
+from meshkit.layout import Product
+from meshkit.rules import ident, literal
+from meshkit.runlog import warn
+from meshkit.types import FAMILIES, conforms, family_of
+
+
+@dataclass
+class BoundInput:
+    name: str
+    contract: Contract
+    object: str
+    rows: int
+
+
+def bind(con: duckdb.DuckDBPyConnection, product: Product, decls: list[InputDecl]) -> list[BoundInput]:
+    """Create the view of every non-ACL input in ``decls``; fail on the first upstream that breaks its contract."""
+    return [_bind_one(con, product, d) for d in decls]
+
+
+def _catalog(con: duckdb.DuckDBPyConnection, db_file: Path) -> str:
+    """The catalog holding ``db_file``: the connection's own file or one already attached are reused (MK-27)."""
+    attached = con.execute("SELECT database_name, path FROM duckdb_databases() WHERE path IS NOT NULL").fetchall()
+    for name, path in attached:
+        if Path(path).resolve() == db_file:
+            return name
+    alias = f"up_{db_file.stem}"
+    con.execute(f"ATTACH {literal(str(db_file))} AS {ident(alias)} (READ_ONLY)")
+    return alias
+
+
+def _bind_one(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl) -> BoundInput:
+    up = load(product.resolve(decl.contract))
+    who = f"upstream {up.id} v{up.version}"
+
+    def broken(guarantee: str, detail: str) -> GuaranteeBroken:
+        return GuaranteeBroken(guarantee, detail, product=product.name, port=decl.name, contract=up.path)
+
+    # MK-26 / MK-25: status.
+    if up.status == "retired":
+        raise broken("input status", f"{who} is retired")
+    if up.status == "deprecated":
+        successor = f"; superseded by {up.superseded_by}" if up.superseded_by else ""
+        warn(f"{up.id} v{up.version} is deprecated{successor}")
+
+    try:
+        obj = up.object(decl.object)
+    except KeyError:
+        raise broken("input conformance", f"{who} declares no object {decl.object}") from None
+    where = f"{who} object {decl.object}"
+
+    # MK-19: locate the table through the contract's server and the object's physical name.
+    server = up.server
+    db_file = product.resolve(server.database).resolve()
+    try:
+        catalog = _catalog(con, db_file)
+    except duckdb.Error as e:
+        reason = " ".join(str(e).split())
+        raise broken("input conformance", f"{where}: database {server.database} cannot be read: {reason}") from e
+    table = f"{ident(catalog)}.{ident(server.schema_)}.{ident(table_name(obj))}"
+
+    # MK-20: the table exists and each contract property is there, in its type family.
+    try:
+        found = dict(con.execute(f"SELECT column_name, column_type FROM (DESCRIBE {table})").fetchall())
+    except duckdb.Error:
+        missing = f"{server.schema_}.{table_name(obj)}"
+        raise broken("input conformance", f"{where}: table {missing} is missing") from None
+    props = obj.properties or []
+    for p in props:
+        if p.name not in found:
+            raise broken("input conformance", f"{where}: column {p.name} is missing")
+        if p.logicalType and not conforms(p.logicalType, found[p.name]):
+            allowed = ", ".join(sorted(FAMILIES[p.logicalType]))
+            actual = family_of(found[p.name])
+            raise broken(
+                "input conformance",
+                f"{where}: column {p.name} is {actual}, expected the {p.logicalType} family ({allowed})",
+            )
+
+    cols = ", ".join(ident(p.name) for p in props)
+    con.execute(f"CREATE OR REPLACE TEMP VIEW {ident(decl.name)} AS SELECT {cols} FROM {table}")
+    (rows,) = con.execute(f"SELECT count(*) FROM {ident(decl.name)}").fetchone()
+    return BoundInput(decl.name, up, decl.object, rows)

@@ -1,0 +1,237 @@
+"""inputs.bind against real DuckDB files: MK-19, MK-20, MK-25, MK-26, MK-27 (and MK-33 freshness)."""
+
+from pathlib import Path
+
+import duckdb
+import pytest
+import yaml
+
+from meshkit import inputs
+from meshkit.contract import InputDecl
+from meshkit.errors import GuaranteeBroken
+from meshkit.layout import Product
+
+UPSTREAM_REL = "catalog/products/contracts/products.v2.odcs.yaml"
+PROPS = [
+    {"name": "sku", "logicalType": "string"},
+    {"name": "unit_price", "logicalType": "number", "physicalType": "DECIMAL(10,2)"},
+    {"name": "stock", "logicalType": "integer"},
+]
+COLUMNS = "sku VARCHAR, unit_price DECIMAL(10,2), stock INTEGER, secret VARCHAR"  # secret: not in the contract
+
+
+class Mesh:
+    """Mesh root = tmp_path. Upstream product catalog/products (warehouse/catalog.duckdb), consumer sales/orders."""
+
+    def __init__(self, tmp_path: Path) -> None:
+        self.root = tmp_path
+        (tmp_path / "warehouse").mkdir()
+        self.upstream_db = tmp_path / "warehouse" / "catalog.duckdb"
+        self.consumer = Product(tmp_path / "sales" / "orders")
+        self.cons = None  # the consumer's connection, opened by connect()
+
+    def upstream_contract(self, rel=UPSTREAM_REL, **top):
+        doc = {
+            "apiVersion": "v3.1.0", "kind": "DataContract", "id": "catalog-products", "version": "2.0.0",
+            "status": "active", "domain": "catalog",
+            "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb",
+                         "schema": "products_v2"}],
+            "schema": [{"name": "products", "physicalName": "products", "properties": PROPS},
+                       {"name": "stock_levels", "physicalName": "stock_levels", "properties": PROPS}],
+            **top,
+        }  # fmt: skip
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(yaml.safe_dump(doc, sort_keys=False))
+
+    def upstream_data(self, tables=("products",), columns=COLUMNS, rows=(("ABC", 1.5, 3, "s1"), ("DEF", 2.0, 4, "s2"))):
+        con = duckdb.connect(str(self.upstream_db))
+        con.execute("CREATE SCHEMA IF NOT EXISTS products_v2")
+        for t in tables:
+            con.execute(f"CREATE TABLE products_v2.{t} ({columns})")
+            for row in rows:
+                con.execute(f"INSERT INTO products_v2.{t} VALUES ({','.join('?' * len(row))})", list(row))
+        con.close()  # the consumer attaches the file itself
+
+    def connect(self, domain_file="sales.duckdb"):
+        self.cons = duckdb.connect(str(self.root / "warehouse" / domain_file))
+        return self.cons
+
+    def databases(self):
+        """(name, path, readonly) of every file-backed catalog the consumer's connection knows."""
+        return self.cons.execute(
+            "SELECT database_name, path, readonly FROM duckdb_databases() WHERE path IS NOT NULL"
+        ).fetchall()
+
+
+@pytest.fixture
+def mesh(tmp_path):
+    m = Mesh(tmp_path)
+    yield m
+    if m.cons:
+        m.cons.close()
+
+
+def decl(name="products", obj="products", rel=UPSTREAM_REL):
+    return InputDecl(name, rel, obj)
+
+
+def bind(mesh, *decls):
+    return inputs.bind(mesh.cons, mesh.consumer, list(decls))
+
+
+def broken(mesh, *decls) -> GuaranteeBroken:
+    with pytest.raises(GuaranteeBroken) as exc:
+        bind(mesh, *decls)
+    return exc.value
+
+
+# --- MK-19: the contract-bound view --------------------------------------------------------
+
+
+def test_view_exposes_exactly_the_contract_columns_in_order(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data()
+    mesh.connect()
+    (bound,) = bind(mesh, decl("catalog_products"))
+    cols = [r[0] for r in mesh.cons.execute('DESCRIBE "catalog_products"').fetchall()]
+    assert cols == ["sku", "unit_price", "stock"]  # 'secret' is in the table, not in the contract
+    assert mesh.cons.execute('SELECT * FROM "catalog_products" ORDER BY sku').fetchall() == [
+        ("ABC", 1.5, 3), ("DEF", 2.0, 4),
+    ]  # fmt: skip
+    assert (bound.name, bound.object, bound.rows, bound.contract.id) == (
+        "catalog_products", "products", 2, "catalog-products",
+    )  # fmt: skip
+
+
+def test_an_undeclared_upstream_column_is_unreachable(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    with pytest.raises(duckdb.Error):
+        mesh.cons.execute("SELECT secret FROM products")
+
+
+def test_the_upstream_database_is_attached_read_only(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    upstream = {Path(p).resolve(): ro for _, p, ro in mesh.databases()}[mesh.upstream_db.resolve()]
+    assert upstream is True
+
+
+# --- MK-20: conformance ---------------------------------------------------------------------
+
+
+def test_a_missing_upstream_table_fails_naming_id_version_and_object(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data(tables=("stock_levels",))  # 'products' was never published
+    mesh.connect()
+    err = broken(mesh, decl())
+    assert err.guarantee == "input conformance"
+    assert err.product == "orders" and err.port == "products" and err.contract == mesh.root / UPSTREAM_REL
+    assert "catalog-products" in err.detail and "2.0.0" in err.detail and "products" in err.detail
+    assert "missing" in err.detail
+
+
+def test_a_missing_upstream_column_fails_naming_the_column(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data(columns="sku VARCHAR, unit_price DECIMAL(10,2), qty INTEGER", rows=())  # 'stock' renamed
+    mesh.connect()
+    err = broken(mesh, decl())
+    assert err.guarantee == "input conformance"
+    assert "catalog-products" in err.detail and "2.0.0" in err.detail and "products" in err.detail
+    assert "stock" in err.detail and "missing" in err.detail
+
+
+def test_a_column_outside_the_type_family_fails_naming_column_family_and_type(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data(columns="sku VARCHAR, unit_price DECIMAL(10,2), stock VARCHAR", rows=())
+    mesh.connect()
+    err = broken(mesh, decl())
+    assert err.guarantee == "input conformance"
+    assert "catalog-products" in err.detail and "2.0.0" in err.detail
+    assert "stock" in err.detail and "integer" in err.detail and "VARCHAR" in err.detail
+
+
+def test_nonconforming_upstream_rows_are_not_quarantined(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data(columns="sku VARCHAR, unit_price DECIMAL(10,2), stock VARCHAR", rows=())
+    mesh.connect()
+    broken(mesh, decl())
+    schemas = {r[0] for r in mesh.cons.execute("SELECT schema_name FROM information_schema.schemata").fetchall()}
+    assert "ops" not in schemas
+
+
+def test_declaring_an_object_the_upstream_contract_lacks_fails_naming_it(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data()
+    mesh.connect()
+    err = broken(mesh, decl(obj="nope"))
+    assert err.guarantee == "input conformance"
+    assert "catalog-products" in err.detail and "nope" in err.detail
+
+
+# --- MK-25 / MK-26: upstream status ---------------------------------------------------------
+
+
+def test_a_deprecated_upstream_warns_naming_it_and_its_successor_then_binds(mesh, capsys):
+    successor = "catalog/products/contracts/products.v3.odcs.yaml"
+    mesh.upstream_contract(
+        status="deprecated", customProperties=[{"property": "superseded_by", "value": successor}]
+    )
+    mesh.upstream_data()
+    mesh.connect()
+    (bound,) = bind(mesh, decl())
+    err = capsys.readouterr().err
+    assert err.startswith("meshkit: warning: ")
+    assert "catalog-products" in err and "deprecated" in err and successor in err
+    assert bound.rows == 2  # continues
+
+
+def test_a_deprecated_upstream_without_successor_still_warns(mesh, capsys):
+    mesh.upstream_contract(status="deprecated")
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    err = capsys.readouterr().err
+    assert "catalog-products" in err and "deprecated" in err and "superseded" not in err
+
+
+def test_a_retired_upstream_fails_naming_it_before_creating_any_view(mesh):
+    mesh.upstream_contract(status="retired")
+    mesh.upstream_data()
+    mesh.connect()
+    err = broken(mesh, decl())
+    assert "catalog-products" in err.detail and "retired" in err.detail
+    assert mesh.cons.execute("SELECT count(*) FROM duckdb_views() WHERE view_name = 'products'").fetchone() == (0,)
+    assert [n for n, *_ in mesh.databases()] == ["sales"]  # not even attached
+
+
+# --- MK-27: same-domain inputs and one attach per file --------------------------------------
+
+
+def test_a_same_domain_input_reads_without_attaching(mesh):
+    mesh.upstream_contract()
+    mesh.consumer = Product(mesh.root / "catalog" / "reports")  # the consumer writes to catalog.duckdb itself
+    mesh.connect("catalog.duckdb")
+    mesh.cons.execute("CREATE SCHEMA products_v2")
+    mesh.cons.execute(f"CREATE TABLE products_v2.products ({COLUMNS})")
+    mesh.cons.execute("INSERT INTO products_v2.products VALUES ('ABC', 1.5, 3, 's1')")
+    (bound,) = bind(mesh, decl())
+    assert [n for n, *_ in mesh.databases()] == ["catalog"]  # no second attach
+    assert bound.rows == 1
+    assert mesh.cons.execute("SELECT * FROM products").fetchall() == [("ABC", 1.5, 3)]
+
+
+def test_two_inputs_from_one_upstream_file_attach_it_once(mesh):
+    mesh.upstream_contract()
+    mesh.upstream_data(tables=("products", "stock_levels"))
+    mesh.connect()
+    bound = bind(mesh, decl("products", "products"), decl("levels", "stock_levels"))
+    assert [b.name for b in bound] == ["products", "levels"]
+    upstream = [n for n, p, _ in mesh.databases() if Path(p).resolve() == mesh.upstream_db.resolve()]
+    assert len(upstream) == 1
+    assert mesh.cons.execute("SELECT count(*) FROM levels").fetchone() == (2,)

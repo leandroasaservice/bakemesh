@@ -364,12 +364,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] View exposes exactly the contract columns in order (an extra upstream column is unreachable); missing table/column/wrong family fails naming upstream id, version, object, column; `deprecated` warns with `superseded_by`; `retired` fails; same-domain input works without attach; two inputs from one upstream file attach once
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥8 tests pass
+- [x] View exposes exactly the contract columns in order (an extra upstream column is unreachable); missing table/column/wrong family fails naming upstream id, version, object, column; `deprecated` warns with `superseded_by`; `retired` fails; same-domain input works without attach; two inputs from one upstream file attach once
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥8 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): read upstream products only through their contracts.`
 
 ---
