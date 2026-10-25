@@ -180,13 +180,14 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Unit: each facet maps to the right op and bucket; composite PK ordered by `primaryKeyPosition`; labels/reasons match the spec examples
-- [ ] Integration: `flag_sql` evaluated in DuckDB returns the first violated rule in property order; null under min/max/pattern is flagged (MK-09); a clean row is NULL
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥12 tests pass
+- [x] Unit: each facet maps to the right op and bucket; composite PK ordered by `primaryKeyPosition`; labels/reasons match the spec examples
+- [x] Integration: `flag_sql` evaluated in DuckDB returns the first violated rule in property order; null under min/max/pattern is flagged (MK-09); a clean row is NULL
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥12 tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): compile contract constraints to DuckDB row and dataset rules.`
 
 ---
