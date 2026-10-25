@@ -77,13 +77,14 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Root `pyproject.toml`: `[tool.uv] package = false`, `[tool.uv.workspace] members = ["meshkit"]`, dev group `pytest>=8`
-- [ ] `meshkit/pyproject.toml`: name `meshkit`, version `0.1.0`, `requires-python = ">=3.12"`, `license = "AGPL-3.0-only"`, deps `datacontract-cli[duckdb]>=1.2.2,<1.3`, `pyyaml>=6`, hatchling backend
-- [ ] `LICENSE` = full AGPL-3.0 text with a bakemesh header; `.gitignore` lists `warehouse/ external/ .venv/ __pycache__/ .pytest_cache/`
-- [ ] Gate check passes: `uv sync --all-packages && uv run python -c "import meshkit"`
+- [x] Root `pyproject.toml`: `[tool.uv] package = false`, `[tool.uv.workspace] members = ["meshkit"]`, dev group `pytest>=8`
+- [x] `meshkit/pyproject.toml`: name `meshkit`, version `0.1.0`, `requires-python = ">=3.12"`, `license = "AGPL-3.0-only"`, deps `datacontract-cli[duckdb]>=1.2.2,<1.3`, `pyyaml>=6`, hatchling backend
+- [x] `LICENSE` = full AGPL-3.0 text with a bakemesh header; `.gitignore` lists `warehouse/ external/ .venv/ __pycache__/ .pytest_cache/`
+- [x] Gate check passes: `uv sync --all-packages && uv run python -c "import meshkit"`
 
 **Tests**: none
 **Gate**: build
+**Status**: Done
 **Commit**: `build(meshkit): add the uv workspace and the meshkit package skeleton.`
 
 ---
