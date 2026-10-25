@@ -118,13 +118,14 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] `transform_path(contracts/products.v2.odcs.yaml, "products")` → `transform/products.v2/products.sql`
-- [ ] Contracts sorted by file name; `root = dir.parents[1]`; `domain = dir.parent.name`
-- [ ] Gate check passes: `uv run pytest meshkit/tests/unit -q`
-- [ ] Test count: ≥4 tests pass
+- [x] `transform_path(contracts/products.v2.odcs.yaml, "products")` → `transform/products.v2/products.sql`
+- [x] Contracts sorted by file name; `root = dir.parents[1]`; `domain = dir.parent.name`
+- [x] Gate check passes: `uv run pytest meshkit/tests/unit -q`
+- [x] Test count: ≥4 tests pass
 
 **Tests**: unit
 **Gate**: quick
+**Status**: Done
 **Commit**: `feat(meshkit): locate a product's contracts and transforms from its folder.`
 
 ---
