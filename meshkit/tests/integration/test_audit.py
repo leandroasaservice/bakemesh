@@ -102,3 +102,12 @@ def test_the_contracts_schema_checks_run_on_the_staged_table(mesh):
     with pytest.raises(GuaranteeBroken) as exc:
         audit.staged(mesh.product, mesh.contract(quality=[]))
     assert "unit_price" in exc.value.detail
+
+
+def test_an_audit_that_cannot_run_fails_instead_of_passing_unaudited(mesh):
+    c = mesh.contract()  # no database file exists, so datacontract test returns an error result, not a failed one
+    assert not mesh.db.exists()
+    with pytest.raises(GuaranteeBroken) as exc:
+        audit.staged(mesh.product, c)
+    assert exc.value.guarantee == "datacontract test"
+    assert (exc.value.product, exc.value.contract) == ("products", c.path)
