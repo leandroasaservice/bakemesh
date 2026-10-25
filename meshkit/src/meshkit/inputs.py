@@ -6,6 +6,7 @@ contract fails the run before any transform. Upstream rows are never quarantined
 """
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import duckdb
@@ -17,6 +18,15 @@ from meshkit.layout import Product
 from meshkit.rules import ident, literal
 from meshkit.runlog import warn
 from meshkit.types import FAMILIES, conforms, family_of
+
+
+# ODCS slaProperties units meshkit understands for ``frequency``; any other unit disables the check.
+_UNITS = {
+    "min": "minutes", "minute": "minutes", "minutes": "minutes",
+    "h": "hours", "hour": "hours", "hours": "hours",
+    "d": "days", "day": "days", "days": "days",
+    "w": "weeks", "week": "weeks", "weeks": "weeks",
+}  # fmt: skip
 
 
 @dataclass
@@ -94,4 +104,34 @@ def _bind_one(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl)
     cols = ", ".join(ident(p.name) for p in props)
     con.execute(f"CREATE OR REPLACE TEMP VIEW {ident(decl.name)} AS SELECT {cols} FROM {table}")
     (rows,) = con.execute(f"SELECT count(*) FROM {ident(decl.name)}").fetchone()
+    _warn_if_stale(con, up, catalog)
     return BoundInput(decl.name, up, decl.object, rows)
+
+
+def _age(age: timedelta) -> str:
+    if age >= timedelta(days=1):
+        return f"{age.days} days"
+    if age >= timedelta(hours=1):
+        return f"{age // timedelta(hours=1)} hours"
+    return f"{age // timedelta(minutes=1)} minutes"
+
+
+def _warn_if_stale(con: duckdb.DuckDBPyConnection, up: Contract, catalog: str) -> None:
+    """MK-33: warn when the upstream's latest published run is older than its declared ``frequency``."""
+    sla = next((s for s in up.odcs.slaProperties or [] if s.property == "frequency"), None)
+    unit = _UNITS.get(str(sla.unit).lower()) if sla else None
+    if unit is None:
+        return
+    has_runs = con.execute(
+        "SELECT count(*) FROM duckdb_tables() WHERE database_name = ? AND schema_name = 'ops' AND table_name = 'runs'",
+        [catalog],
+    ).fetchone()[0]
+    if not has_runs:
+        return
+    (last,) = con.execute(
+        f"SELECT max(finished_at) FROM {ident(catalog)}.ops.runs WHERE contract_id = ? AND status = 'published'",
+        [up.id],
+    ).fetchone()
+    if last is not None and datetime.now() - last > timedelta(**{unit: float(sla.value)}):
+        age = _age(datetime.now() - last)
+        warn(f"{up.id} v{up.version} is stale: last published {age} ago, promised every {sla.value} {sla.unit}")

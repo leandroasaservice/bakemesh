@@ -1,15 +1,17 @@
 """inputs.bind against real DuckDB files: MK-19, MK-20, MK-25, MK-26, MK-27 (and MK-33 freshness)."""
 
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import duckdb
 import pytest
 import yaml
 
-from meshkit import inputs
-from meshkit.contract import InputDecl
+from meshkit import inputs, runlog
+from meshkit.contract import InputDecl, load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
+from meshkit.records import PortResult, RunContext
 
 UPSTREAM_REL = "catalog/products/contracts/products.v2.odcs.yaml"
 PROPS = [
@@ -235,3 +237,81 @@ def test_two_inputs_from_one_upstream_file_attach_it_once(mesh):
     upstream = [n for n, p, _ in mesh.databases() if Path(p).resolve() == mesh.upstream_db.resolve()]
     assert len(upstream) == 1
     assert mesh.cons.execute("SELECT count(*) FROM levels").fetchone() == (2,)
+
+
+# --- MK-33: freshness (warn-only) -----------------------------------------------------------
+
+DAILY = [{"property": "frequency", "value": 1, "unit": "d"}]
+
+
+def publish_run(mesh, age: timedelta, status="published", db=None):
+    """Record one upstream run in ops.runs of the upstream database, finished ``age`` ago."""
+    c = load(mesh.root / UPSTREAM_REL)
+    con = duckdb.connect(str(db or mesh.upstream_db))
+    ctx = RunContext(f"{status}-{age}", datetime.now(), datetime.now())
+    port = PortResult("products_v2.products", c, 2, 2, 0)
+    runlog.record(con, Product(mesh.root / "catalog" / "products"), ctx, [port], status)
+    con.execute("UPDATE ops.runs SET finished_at = ? WHERE run_id = ?", [datetime.now() - age, ctx.run_id])
+    con.close()
+
+
+def stale_setup(mesh, sla=DAILY, **top):
+    mesh.upstream_contract(**({"slaProperties": sla} if sla is not None else {}), **top)
+    mesh.upstream_data()
+
+
+def warnings(capsys) -> list[str]:
+    return [line for line in capsys.readouterr().err.splitlines() if line.startswith("meshkit: warning: ")]
+
+
+def test_a_stale_upstream_warns_once_naming_it_and_its_age_and_still_binds(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(days=3, hours=1))  # promised daily
+    mesh.connect()
+    (bound,) = bind(mesh, decl())
+    (warning,) = warnings(capsys)
+    assert "catalog-products" in warning and "3 days" in warning
+    assert bound.rows == 2
+
+
+def test_a_fresh_upstream_does_not_warn(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(hours=2))
+    mesh.connect()
+    bind(mesh, decl())
+    assert warnings(capsys) == []
+
+
+def test_an_upstream_without_a_frequency_never_warns(mesh, capsys):
+    stale_setup(mesh, sla=None)
+    publish_run(mesh, timedelta(days=30))
+    mesh.connect()
+    bind(mesh, decl())
+    assert warnings(capsys) == []
+
+
+def test_an_upstream_without_ops_runs_never_warns(mesh, capsys):
+    stale_setup(mesh)  # a promise, but no run was ever logged
+    mesh.connect()
+    (bound,) = bind(mesh, decl())
+    assert warnings(capsys) == [] and bound.rows == 2
+
+
+def test_only_the_latest_published_run_counts(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(days=3))
+    publish_run(mesh, timedelta(minutes=5), status="failed")  # a recent failure is not a fresh publish
+    mesh.connect()
+    bind(mesh, decl())
+    (warning,) = warnings(capsys)
+    assert "3 days" in warning
+
+
+def test_a_stale_same_domain_upstream_warns_too(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(days=2, hours=1))
+    mesh.consumer = Product(mesh.root / "catalog" / "reports")  # writes to catalog.duckdb itself
+    mesh.connect("catalog.duckdb")
+    bind(mesh, decl())
+    (warning,) = warnings(capsys)
+    assert "catalog-products" in warning and "2 days" in warning

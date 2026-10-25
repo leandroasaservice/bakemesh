@@ -384,12 +384,13 @@ Five phases → at Execute, offer one sub-agent worker per phase (skill rule: >3
 
 **Done when**:
 
-- [ ] Stale upstream → one warning naming upstream and age; fresh, no SLA, or no `ops.runs` → silent; never fails the run
-- [ ] Gate check passes: `uv run pytest meshkit/tests -q`
-- [ ] Test count: ≥3 new tests pass
+- [x] Stale upstream → one warning naming upstream and age; fresh, no SLA, or no `ops.runs` → silent; never fails the run
+- [x] Gate check passes: `uv run pytest meshkit/tests -q`
+- [x] Test count: ≥3 new tests pass
 
 **Tests**: integration
 **Gate**: full
+**Status**: Done
 **Commit**: `feat(meshkit): warn when an upstream is staler than its contract promises.`
 
 ---
