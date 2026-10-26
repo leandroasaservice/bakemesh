@@ -10,6 +10,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import duckdb
@@ -120,8 +121,21 @@ def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restore
     assert contract.read_text() == original
 
 
+def till_zero_quantity_rows() -> int:
+    con = duckdb.connect(str(ROOT / "warehouse" / "ordering.duckdb"), read_only=True)
+    try:
+        return con.execute("SELECT count(*) FROM till.transactions WHERE quantity = 0").fetchone()[0]
+    finally:
+        con.close()
+
+
+INTERRUPT_AFTER = "==> run ordering/transactions"  # the quarantine demo's step after the till wrote its 200 extra quantity = 0 rows
+STEP_TIMEOUT = 600  # seconds the demo gets to reach INTERRUPT_AFTER (a full rebuild plus the over-threshold data)
+
+
 def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(built_mesh, built_external):
     tree = porcelain()
+    assert till_zero_quantity_rows() == 3  # the three planted rows (BH-04)
     demo = subprocess.Popen(
         [sys.executable, "demos/quarantine.py"],
         cwd=ROOT,
@@ -131,14 +145,25 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
         start_new_session=True,  # its own process group, so the signal below reaches the whole tree as Ctrl-C does
         preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),  # a runner that ignores SIGINT (a background job) must not leak that into the demo
     )
-    for line in demo.stdout:  # the demo's first step line: the interrupt arrives inside its opening rebuild
-        if line.startswith("==>"):
-            break
+    watchdog = threading.Timer(STEP_TIMEOUT, lambda: os.killpg(demo.pid, signal.SIGKILL))  # a stuck demo fails the test instead of hanging it
+    watchdog.start()
+    seen = []
+    try:
+        for line in demo.stdout:  # wait on output, not on time: the interrupt must land after the till data was rewritten
+            seen.append(line)
+            if line.startswith(INTERRUPT_AFTER):
+                break
+        else:
+            pytest.fail(f"the demo never printed {INTERRUPT_AFTER!r} within {STEP_TIMEOUT}s; output so far: {''.join(seen)!r}")
+    finally:
+        watchdog.cancel()
     os.killpg(demo.pid, signal.SIGINT)
     out, err = demo.communicate(timeout=600)
+    out = "".join(seen) + out
     assert demo.returncode != 0
     assert "PASS" not in out
     assert "restore: rebuild the mesh" in out
+    assert till_zero_quantity_rows() == 3, "the interrupted demo left the till's extra quantity = 0 rows: the restore rebuild did not run"
     assert porcelain() == tree
     assert mesh_state() == built_mesh
     assert external_state() == built_external
