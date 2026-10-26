@@ -229,3 +229,18 @@ def test_renamed_pii_column_is_not_tracked(product, upstream):
 def test_non_pii_upstream_column_may_be_republished_freely(product, upstream):
     own = make(product, **with_props(name="product_id", customProperties=[]))
     assert policies.pii_propagation([own], upstream) == []
+
+
+def test_pii_names_come_from_the_pii_flag_not_from_the_restricted_classification(product, tmp_path):
+    """A restricted upstream column that is not pii does not force the consumer to declare pii."""
+    d = Product(tmp_path / "ordering" / "customers")
+    (d.dir / "contracts").mkdir(parents=True)
+    doc = copy.deepcopy(VALID)
+    doc.update(id="ordering-customers", domain="ordering")
+    doc["schema"][0].update(name="customers", physicalName="customers")
+    del doc["schema"][0]["properties"][1]["customProperties"]  # email: restricted, not pii
+    path = d.dir / "contracts" / "customers.v1.odcs.yaml"
+    path.write_text(yaml.safe_dump(doc, sort_keys=False))
+    upstream = {"customers": (load(path), "customers")}
+    own = make(product, **with_props(customProperties=[]))  # republished 'email' without the pii flag
+    assert policies.pii_propagation([own], upstream) == []
