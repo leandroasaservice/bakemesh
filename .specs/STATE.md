@@ -87,9 +87,9 @@ the site repo and moves to its own repository before implementation; nothing her
 
 ## Handoff
 
-- **Feature**: meshkit done (T1–T20 + Verifier fix rounds, 280 tests, HEAD `5945d33`); report `.specs/features/meshkit/validation.md` (accepted after fixes, not re-verified by a fresh Verifier; 6 non-blocking spec-precision gaps open). Repo is `bakemesh/` itself (git, branch main).
-- **Phase / Task**: Execute — next is bakehouse-mesh B1 (`.specs/features/bakehouse-mesh/tasks.md`, B1–B28, 7 phases, sub-agent worker per phase accepted for meshkit; offer again).
-- **Completed**: meshkit T1–T20; spec decisions made 2026-10-26: NULLs are not duplicate keys (MK-10), `pattern` is a full match (MK-07), failed-run counts documented (MK-29).
-- **Next step**: Offer per-phase workers for bakehouse-mesh, then execute B1.
+- **Feature**: meshkit and bakehouse-mesh are both done. Repo is `bakemesh/` itself (git, branch main, no remote).
+- **Phase / Task**: Execute complete. meshkit T1–T20 (280 tests; `.specs/features/meshkit/validation.md`: accepted after fixes, not re-verified by a fresh Verifier). bakehouse-mesh B1–B28 (433 tests; `.specs/features/bakehouse-mesh/validation.md`: PASS in round 3 of 3, 0 spec-anchored survivors).
+- **Completed**: meshkit T1–T20; bakehouse-mesh B1–B28. Spec decisions made 2026-10-26: NULLs are not duplicate keys (MK-10), `pattern` is a full match (MK-07), failed-run counts documented (MK-29).
+- **Next step**: User's call. Open items: 12 non-blocking spec-precision gaps in bakehouse-mesh (G1–G12; notably G11 whether a demo must also rebuild at its start, G12 thresholds that exist only in design.md) and 6 in meshkit; the repo has no remote or CI by design (AD-008).
 - **Blockers**: none
 - **Uncommitted files**: none after the validation commit

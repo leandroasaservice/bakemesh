@@ -98,6 +98,84 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: N42 policies.py:118 (validation.md iteration 3) (policies)
 - last seen: 2026-10-26T11:43:16Z
 
+### L-015 — Assert every contract-declared pattern and numeric bound by reading the contract or planting a violating row, not only property names, PII flags and classification on clean data
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `contracts` · harmful: 0
+- features: bakehouse-mesh
+- evidence: M20/M44-M48 ordering/franchises/contracts/franchises.v1.odcs.yaml products.v2.odcs.yaml (validation.md F2) (contracts) (+1 more)
+- last seen: 2026-10-26T16:53:01Z
+
+### L-016 — Compare every file a demo restores, including git-ignored generated inputs, not only database row counts and git status
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `demos` · harmful: 0
+- features: bakehouse-mesh
+- evidence: M16 demos/supplier_rename.py (validation.md F1) (demos)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-017 — Pin every task a spec requires, with the command text that carries its behaviour, not only the tasks other tests execute
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `taskfile` · harmful: 0
+- features: bakehouse-mesh
+- evidence: M34/M35/M37/M38 Taskfile.yml (validation.md F3) (taskfile)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-018 — Spec how a no-source-vocabulary rule treats published names that equal the source names in another case
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-07 test_ingredients.py:80-83 (validation.md G1) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-019 — Spec the column names of internal operational tables that tests and generators both read
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-08/BH-01 recipe_book and till column names (validation.md G3, G4) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-020 — Define what counts as rule logic when a spec forbids it, so a scanner is not built on heuristics
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-17 tests/test_mesh.py:40-76 (validation.md G8) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-021 — Name the exact command or tool a demo or check must run when the spec says a check fails
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-21(b)/BH-22 demos/upstream_break.py:60-70 (validation.md G9) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-022 — Spec whether a clean-tree check is absolute or before-and-after and whether ignored files count
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: Success criteria git status clean, demos restore (validation.md G10) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-023 — Spec the input scope and the measure (published or source rows, sum or count) of a derived metric
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-11/BH-13 customer scope and quantity measure (validation.md G6, G7) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-024 — Spec a tolerance range for any sampled proportion a test asserts
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-01/BH-03 opt-in ratio test_customers_sample.py:49 (validation.md G5) (spec)
+- last seen: 2026-10-26T14:45:43Z
+
+### L-025 — Assert the exact threshold value the spec states by reading the contract, since a demo that breaches it far above only proves the breaker trips
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `contracts` · harmful: 0
+- features: bakehouse-mesh
+- evidence: N23 ordering/transactions/contracts/transactions.v1.odcs.yaml (validation.md F5) (contracts)
+- last seen: 2026-10-26T16:53:01Z
+
+### L-026 — Make an interrupt test change state before the signal and compare that state after, so a skipped restore step cannot pass on an untouched mesh
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `demos` · harmful: 0
+- features: bakehouse-mesh
+- evidence: N24 demos/quarantine.py (validation.md F4) (demos)
+- last seen: 2026-10-26T16:53:01Z
+
+### L-027 — Spec every contract quarantine threshold, not only the one a demo exercises
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: bakehouse-mesh
+- evidence: BH-03/BH-07 thresholds (validation.md G12) (spec)
+- last seen: 2026-10-26T16:53:01Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
