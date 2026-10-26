@@ -1,0 +1,98 @@
+# Who the campaign writes to: customers who accepted marketing and have a suggested next cookie, with that
+# cookie's name and price and the franchise they buy from most. first_name and email are republished from
+# ordering.customers, so they stay declared `pii: true` and `restricted` (meshkit refuses them otherwise).
+# catalog.products is read at major 2 (cents), so this product never sees the deprecation warning.
+apiVersion: v3.1.0
+kind: DataContract
+id: marketing.campaign_audience
+name: Campaign audience
+version: 1.0.0
+status: active
+domain: marketing
+team:
+  - username: marketing-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/marketing.duckdb
+    schema: campaign_audience
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: customers
+        contract: ordering/customers/contracts/customers.v1.odcs.yaml
+        object: customers
+      - name: franchises
+        contract: ordering/franchises/contracts/franchises.v1.odcs.yaml
+        object: franchises
+      - name: transactions
+        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        object: transactions
+      - name: next_cookie
+        contract: recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml
+        object: next_cookie
+      - name: products
+        contract: catalog/products/contracts/products.v2.odcs.yaml
+        object: products
+schema:
+  - name: campaign_audience
+    physicalName: campaign_audience
+    description: One row per opted-in customer with a suggested next cookie, with the offer and the home franchise.
+    properties:
+      - name: customer_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: first_name
+        logicalType: string
+        classification: restricted
+        required: true
+        customProperties:
+          - property: pii
+            value: true
+      - name: email
+        logicalType: string
+        classification: restricted
+        required: true
+        customProperties:
+          - property: pii
+            value: true
+      - name: home_franchise_id
+        logicalType: integer
+        classification: internal
+        required: true
+      - name: home_franchise_name
+        logicalType: string
+        classification: internal
+        required: true
+      - name: offer_product_id
+        logicalType: string
+        classification: internal
+        required: true
+      - name: offer_product_name
+        logicalType: string
+        classification: internal
+        required: true
+      - name: offer_price_cents
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: score
+        logicalType: number
+        physicalType: DOUBLE
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+          maximum: 1

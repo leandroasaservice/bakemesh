@@ -327,8 +327,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B15
 **Requirement**: BH-13
 
-**Done when**: every row opted in; row count = opted-in ∩ next_cookie ∩ published customers; home franchise rule holds; offer price equals products v2 `unit_price_cents`; no deprecation warning in stderr · Full gate passes · Test count ≥4
+**Done when**:
+
+- [x] every row opted in; row count = opted-in ∩ next_cookie ∩ published customers; home franchise rule holds; offer price equals products v2 `unit_price_cents`; no deprecation warning in stderr
+- [x] Gate check passes: full gate · Test count ≥4
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(marketing): publish the campaign audience.`
 
 ---
