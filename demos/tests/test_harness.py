@@ -86,6 +86,11 @@ def test_count_connection_is_read_only_and_closed_straight_after(db):
         h.query(db, "INSERT INTO s.t VALUES (100)")
 
 
+def test_count_on_a_mesh_that_is_not_built_says_so(tmp_path):
+    with pytest.raises(h.DemoFailed, match=r"expected the mesh to be built \(run `task up`\), got no .*missing.duckdb"):
+        h.count(tmp_path / "missing.duckdb", "s.t")
+
+
 def test_a_bare_database_name_means_the_warehouse_file_of_that_domain(monkeypatch, tmp_path):
     (tmp_path / "warehouse").mkdir()
     con = duckdb.connect(str(tmp_path / "warehouse" / "dom.duckdb"))

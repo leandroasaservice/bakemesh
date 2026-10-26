@@ -388,6 +388,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B19 · **Requirement**: BH-18
 **Done when**: demo exits 0; `git status --porcelain` empty afterwards; mesh row counts equal the `task up` state · Full gate passes
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(demos): show the ACL stopping a renamed supplier column.`
 
 ### B21: Demo `quarantine`

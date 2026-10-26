@@ -60,9 +60,15 @@ tasks:
         suites=$(for d in meshkit/tests */tests tests; do [ -d "$d" ] && echo "$d"; done | sort -u)
         uv run pytest $suites -q
 
+  demo:supplier-rename:
+    desc: Demo - the supplier renames a column and the ACL stops the feed (BH-18).
+    cmds:
+      - uv run python demos/supplier_rename.py
+
   demos:
     desc: Run the five failure demos in sequence.
-    cmds: []
+    cmds:
+      - task: demo:supplier-rename
 
   clean:
     desc: Delete the generated warehouse and external data.

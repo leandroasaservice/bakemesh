@@ -50,6 +50,7 @@ def query(db: str | Path, sql: str, *params) -> list[tuple]:
     The connection is read-only and closed straight after, so a demo never holds the file.
     """
     path = Path(db) if Path(db).suffix else ROOT / "warehouse" / f"{db}.duckdb"
+    expect(path.exists(), "the mesh to be built (run `task up`)", f"no {path}")
     con = duckdb.connect(str(path), read_only=True)
     try:
         return con.execute(sql, list(params)).fetchall()

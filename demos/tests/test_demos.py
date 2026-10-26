@@ -1,0 +1,75 @@
+"""BH-18..BH-22 e2e: each demo exits 0 and leaves the mesh and the working tree as it found them.
+
+Not parallel-safe: the demos rewrite the shared warehouse. Each case runs the demo through its Taskfile entry, so the
+wiring is covered too. The tree is compared before and after (empty after, whenever it was clean before; the working
+tree is clean in the committed state, so both readings agree).
+"""
+
+import subprocess
+from pathlib import Path
+
+import duckdb
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+DEMOS = ["supplier-rename"]  # one entry per demo, in the order of the Taskfile `demos` task
+HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
+
+
+def run(*cmd: str, timeout: int = 900) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+
+
+def porcelain() -> str:
+    return run("git", "status", "--porcelain").stdout
+
+
+def mesh_state() -> dict[str, int]:
+    """Row count of every table of every domain warehouse file, except the ops log."""
+    state = {}
+    for db in sorted((ROOT / "warehouse").glob("*.duckdb")):
+        con = duckdb.connect(str(db), read_only=True)
+        try:
+            tables = con.execute("SELECT table_schema, table_name FROM information_schema.tables").fetchall()
+            for schema, table in tables:
+                if schema not in HIDDEN_SCHEMAS:
+                    state[f"{db.stem}.{schema}.{table}"] = con.execute(f'SELECT count(*) FROM "{schema}"."{table}"').fetchone()[0]
+        finally:
+            con.close()
+    return state
+
+
+@pytest.fixture(scope="module")
+def built_mesh():
+    assert run("task", "sample", "run").returncode == 0
+    return mesh_state()
+
+
+def test_every_demo_has_a_task_and_the_demos_task_runs_them_in_order():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    assert tasks["demos"]["cmds"] == [{"task": f"demo:{name}"} for name in DEMOS]
+    for name in DEMOS:
+        assert tasks[f"demo:{name}"]["cmds"] == [f"uv run python demos/{name.replace('-', '_')}.py"]
+
+
+def test_the_mesh_state_helper_sees_the_published_tables(built_mesh):
+    assert built_mesh["catalog.ingredients.ingredient_sources"] == 27
+    assert built_mesh["ordering.transactions.transactions"] == 2997
+    assert not any(".ops." in key for key in built_mesh)
+
+
+def run_demo(name: str, built_mesh: dict[str, int]) -> subprocess.CompletedProcess:
+    tree = porcelain()
+    proc = run("task", f"demo:{name}")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert porcelain() == tree, "the demo left changes in the working tree"
+    assert mesh_state() == built_mesh, "the demo did not leave the mesh in its `task up` state"
+    return proc
+
+
+def test_supplier_rename_fails_the_acl_before_the_transform_and_restores_the_mesh(built_mesh):
+    proc = run_demo("supplier-rename", built_mesh)
+    assert "missing ['INGREDIENT']" in proc.stdout  # the ACL's message, shown by the demo
+    assert "ingredients.ingredient_sources still holds 27 rows" in proc.stdout
+    assert "PASS" in proc.stdout
