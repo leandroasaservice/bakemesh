@@ -424,6 +424,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B23 · **Requirement**: BH-22
 **Done when**: versioning exits 0 printing `unit_price` as `allowed`; v1/v2 id sets equal; warning only for Recommendations; clean afterwards · Build gate passes, then `task demos` exits 0
 **Tests**: e2e · **Gate**: build
+**Status**: Done
 **Commit**: `feat(demos): show products v1 and v2 living side by side.`
 
 ---

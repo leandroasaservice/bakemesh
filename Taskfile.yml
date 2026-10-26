@@ -80,6 +80,11 @@ tasks:
     cmds:
       - uv run python demos/upstream_break.py
 
+  demo:contract-v2:
+    desc: Demo - products v1 (deprecated) and v2 live side by side after a major bump (BH-22).
+    cmds:
+      - uv run python demos/contract_v2.py
+
   demos:
     desc: Run the five failure demos in sequence.
     cmds:
@@ -87,6 +92,7 @@ tasks:
       - task: demo:quarantine
       - task: demo:duplicate-key
       - task: demo:upstream-break
+      - task: demo:contract-v2
 
   clean:
     desc: Delete the generated warehouse and external data.

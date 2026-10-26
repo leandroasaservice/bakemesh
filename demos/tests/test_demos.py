@@ -17,7 +17,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMOS = ["supplier-rename", "quarantine", "duplicate-key", "upstream-break"]  # one entry per demo, in the order of the Taskfile `demos` task
+DEMOS = ["supplier-rename", "quarantine", "duplicate-key", "upstream-break", "contract-v2"]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
 
@@ -123,3 +123,13 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
     assert "restore: rebuild the mesh" in out
     assert porcelain() == tree
     assert mesh_state() == built_mesh
+
+
+def test_contract_v2_allows_the_major_bump_and_warns_only_the_consumer_still_on_v1(built_mesh):
+    proc = run_demo("contract-v2", built_mesh)
+    assert "unit_price -- allowed (major 1 → 2)" in proc.stdout
+    assert "products_v2.products both hold ['ck-001', 'ck-002', 'ck-003', 'ck-004', 'ck-005', 'ck-006']" in proc.stdout
+    assert "recommendations/product_affinity: meshkit: warning: catalog.products v1.0.0 is deprecated" in proc.stdout
+    assert "recommendations/next_cookie: meshkit: warning: catalog.products v1.0.0 is deprecated" in proc.stdout
+    assert "marketing/campaign_audience: no deprecation warning" in proc.stdout
+    assert "PASS" in proc.stdout
