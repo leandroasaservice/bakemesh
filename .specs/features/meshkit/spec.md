@@ -107,7 +107,8 @@ only if it honours it.
 7. **MK-07** WHEN a row violates a row rule — `required: true` (null), `logicalTypeOptions.minimum`,
    `exclusiveMinimum`, `maximum`, `exclusiveMaximum` or `pattern` — THEN meshkit SHALL keep that row
    out of the published table, append it to the quarantine table (MK-08) and publish the remaining
-   rows.
+   rows. A `pattern` SHALL match the whole value (full match, as if anchored `^(?:…)$`): a value that
+   only contains a match, e.g. `abc1234x` under `[0-9]{4}`, violates the rule.
 8. **MK-08** WHEN a row is quarantined THEN meshkit SHALL append one row to
    `ops.<schema>__<object>__quarantine` in the product's domain database with columns `run_id`,
    `audit_ts` (one value per run), `rule` (machine label, e.g. `unit_price >=`), `reason` (sentence,
@@ -117,7 +118,10 @@ only if it honours it.
    SHALL be quarantined (never silently dropped and never published).
 10. **MK-10** WHEN a column with `unique: true` has a duplicate value, OR the tuple of `primaryKey`
     columns has a duplicate, THEN meshkit SHALL fail the run and publish nothing for that contract,
-    naming the port, the key column(s) and one duplicated key value.
+    naming the port, the key column(s) and one duplicated key value. NULLs are not duplicates: only
+    repeated non-null values of a `unique: true` column count, and a `primaryKey` tuple containing
+    any NULL is never counted as a duplicate. (A NULL in a `required` column is quarantined by MK-07,
+    not failed here.)
 11. **MK-11** WHEN quarantined rows / input rows × 100 for a port exceeds the contract's
     `customProperties` → `quarantine_threshold_pct` (default 100 when absent) THEN meshkit SHALL fail
     the run and publish nothing for that contract; the quarantined rows SHALL remain appended.
@@ -247,7 +251,12 @@ and my consumers can see what was published, when and how.
 1. **MK-29** WHEN a run ends (success or failure) THEN meshkit SHALL append one row per output port to
    `ops.runs` with `run_id`, `product`, `port`, `contract_id`, `contract_version`, `started_at`,
    `finished_at`, `input_rows`, `published_rows`, `quarantined_rows`, `status`
-   (`published`|`failed`) and `error` (null on success).
+   (`published`|`failed`) and `error` (null on success). WHEN a row has status `failed` THEN its
+   `published_rows` SHALL be 0 (nothing of that port was published by this run), while `input_rows`
+   and `quarantined_rows` SHALL keep the counts of a port whose rows were staged before the failure
+   (e.g. the audit failed, or a later contract failed) and SHALL be 0 for a port that had not
+   finished staging (e.g. a feed, transform or gate failure, including an over-threshold port, whose
+   quarantined rows nevertheless stay appended per MK-11).
 2. **MK-30** WHEN a run ends THEN meshkit SHALL print one summary line per port:
    `<product>.<port> v<version>: published N, quarantined M` or `… FAILED: <reason>`.
 
