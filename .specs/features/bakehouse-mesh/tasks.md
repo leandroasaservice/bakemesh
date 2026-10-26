@@ -293,8 +293,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B13
 **Requirement**: BH-10, BH-12 (warning for this product)
 
-**Done when**: no self-pairs; `shared_customers` and `confidence` recomputed in Python from published transactions + products equal the published values; run stderr contains the products v1 deprecation warning · Full gate passes · Test count ≥3
+**Done when**:
+
+- [x] no self-pairs; `shared_customers` and `confidence` recomputed in Python from published transactions + products equal the published values; run stderr contains the products v1 deprecation warning
+- [x] Gate check passes: full gate · Test count ≥3
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(recommendations): publish cookie co-purchase affinity.`
 
 ---

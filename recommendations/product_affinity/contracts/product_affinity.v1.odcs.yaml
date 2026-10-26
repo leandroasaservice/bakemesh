@@ -1,0 +1,65 @@
+# Which cookies are bought together: for every ordered pair of different cookies, how many distinct
+# customers bought both, and what share of the first cookie's buyers that is. Both inputs are read
+# through their upstream contracts; catalog.products is still read at major 1 (deprecated), so every
+# run prints meshkit's deprecation warning until Recommendations migrates to v2.
+apiVersion: v3.1.0
+kind: DataContract
+id: recommendations.product_affinity
+name: Cookie affinity
+version: 1.0.0
+status: active
+domain: recommendations
+team:
+  - username: recommendations-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/recommendations.duckdb
+    schema: product_affinity
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: products
+        contract: catalog/products/contracts/products.v1.odcs.yaml
+        object: products
+      - name: transactions
+        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        object: transactions
+schema:
+  - name: product_affinity
+    physicalName: product_affinity
+    description: One row per ordered pair of different cookies bought by at least one common customer.
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: internal
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+      - name: paired_product_id
+        logicalType: string
+        classification: internal
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
+      - name: shared_customers
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: confidence
+        logicalType: number
+        physicalType: DOUBLE
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+          maximum: 1
