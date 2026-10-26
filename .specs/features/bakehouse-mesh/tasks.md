@@ -344,8 +344,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B16
 **Requirement**: BH-14
 
-**Done when**: 48 rows; Σ `audience_size` = audience rows; top offer by count then alphabetical; null iff size 0; no PII-flagged column · Full gate passes · Test count ≥4
+**Done when**:
+
+- [x] 48 rows; Σ `audience_size` = audience rows; top offer by count then alphabetical; null iff size 0; no PII-flagged column
+- [x] Gate check passes: full gate · Test count ≥4
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(marketing): summarise the campaign per franchise.`
 
 ---

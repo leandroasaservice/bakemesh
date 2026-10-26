@@ -1,0 +1,56 @@
+# How big the campaign is at each franchise and which offer dominates there. Every franchise appears,
+# including those with no audience. No customer-level column is published, so nothing here is PII.
+apiVersion: v3.1.0
+kind: DataContract
+id: marketing.franchise_campaign_summary
+name: Franchise campaign summary
+version: 1.0.0
+status: active
+domain: marketing
+team:
+  - username: marketing-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/marketing.duckdb
+    schema: franchise_campaign_summary
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: campaign_audience
+        contract: marketing/campaign_audience/contracts/campaign_audience.v1.odcs.yaml
+        object: campaign_audience
+      - name: franchises
+        contract: ordering/franchises/contracts/franchises.v1.odcs.yaml
+        object: franchises
+schema:
+  - name: franchise_campaign_summary
+    physicalName: franchise_campaign_summary
+    description: One row per franchise with its campaign audience size and its most frequent offer.
+    properties:
+      - name: franchise_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: franchise_name
+        logicalType: string
+        classification: internal
+        required: true
+      - name: audience_size
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: top_offer_product_name
+        logicalType: string
+        classification: internal

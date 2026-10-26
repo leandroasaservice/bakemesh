@@ -29,6 +29,7 @@ tasks:
       - uv run python recommendations/product_affinity/run.py
       - uv run python recommendations/next_cookie/run.py
       - uv run python marketing/campaign_audience/run.py
+      - uv run python marketing/franchise_campaign_summary/run.py
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).
