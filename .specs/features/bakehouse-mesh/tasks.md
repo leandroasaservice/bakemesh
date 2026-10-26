@@ -176,9 +176,10 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] v1 and v2 hold the same 6 ids; `unit_price × 100 = unit_price_cents`; both contracts published by one `run.py`
-- [ ] Gate check passes: full gate · Test count ≥2 new
+- [x] v1 and v2 hold the same 6 ids; `unit_price × 100 = unit_price_cents`; both contracts published by one `run.py`
+- [x] Gate check passes: full gate · Test count ≥2 new
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(catalog): keep products v1 published as deprecated beside v2.`
 
 ---

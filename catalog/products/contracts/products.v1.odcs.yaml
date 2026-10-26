@@ -1,0 +1,70 @@
+# The cookie menu, major 1: prices in decimal US dollars. Deprecated since products v2 (integer cents);
+# it stays published until every consumer has migrated. Its input is declared once, in the v2 contract.
+apiVersion: v3.1.0
+kind: DataContract
+id: catalog.products
+name: Cookie menu
+version: 1.0.0
+status: deprecated
+domain: catalog
+team:
+  - username: catalog-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/catalog.duckdb
+    schema: products
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: superseded_by
+    value: catalog/products/contracts/products.v2.odcs.yaml
+schema:
+  - name: products
+    physicalName: products
+    description: One row per cookie on the menu, with its price in US dollars and whether it can be baked today.
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        required: true
+        unique: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: product_name
+        logicalType: string
+        classification: public
+        required: true
+      - name: unit_price
+        logicalType: number
+        physicalType: DECIMAL(10,2)
+        classification: public
+        required: true
+        logicalTypeOptions:
+          minimum: 0.01
+      - name: is_available
+        logicalType: boolean
+        classification: public
+        required: true
+  - name: recipe_lines
+    physicalName: recipe_lines
+    description: Which ingredients go into which cookie.
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+      - name: ingredient_name
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
