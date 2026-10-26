@@ -1,0 +1,56 @@
+version: "3"
+
+# Each generator task appends its command to `sample`; each product task appends its `run.py`
+# to `run`, in BH-15 order. `task sample run` always builds everything implemented so far.
+
+tasks:
+  setup:
+    desc: Install the workspace (meshkit and the four domains).
+    cmds:
+      - uv sync --all-packages
+
+  sample:
+    desc: Generate every source data set (external CSV feeds and operational schemas).
+    cmds: []
+
+  run:
+    desc: Run every data product, in dependency order.
+    cmds: []
+
+  up:
+    desc: Build the whole mesh from a clean checkout (setup, sample, run).
+    cmds:
+      - task: setup
+      - task: sample
+      - task: run
+
+  lint:
+    desc: Lint every contract with datacontract-cli.
+    cmds:
+      - |
+        for f in */*/contracts/*.odcs.yaml; do
+          [ -e "$f" ] || continue
+          uv run datacontract lint "$f" || exit 1
+        done
+
+  breaking:
+    desc: Fail on a breaking contract change that keeps its major version (REF defaults to main).
+    cmds:
+      - uv run python -m meshkit.versioning --ref {{.REF | default "main"}}
+
+  test:
+    desc: Build the mesh, then run every test suite.
+    cmds:
+      - task: up
+      - |
+        suites=$(for d in meshkit/tests */tests tests; do [ -d "$d" ] && echo "$d"; done | sort -u)
+        uv run pytest $suites -q
+
+  demos:
+    desc: Run the five failure demos in sequence.
+    cmds: []
+
+  clean:
+    desc: Delete the generated warehouse and external data.
+    cmds:
+      - rm -rf warehouse external

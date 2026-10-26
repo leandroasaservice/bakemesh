@@ -92,8 +92,9 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] `task --list` shows every task; `task up` exits 0 on the empty mesh; `task clean` removes `warehouse/` and `external/`
+- [x] `task --list` shows every task; `task up` exits 0 on the empty mesh; `task clean` removes `warehouse/` and `external/`
 **Tests**: none · **Gate**: build
+**Status**: Done
 **Commit**: `build: add the mesh Taskfile.`
 
 ---
