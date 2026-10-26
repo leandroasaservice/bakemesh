@@ -406,6 +406,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B21 · **Requirement**: BH-20
 **Done when**: fails naming `transaction_id` and `42`; published unchanged; clean afterwards · Full gate passes
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(demos): show a duplicate key blocking the publish.`
 
 ### B23: Demo `upstream_break`

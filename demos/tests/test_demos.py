@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMOS = ["supplier-rename", "quarantine"]  # one entry per demo, in the order of the Taskfile `demos` task
+DEMOS = ["supplier-rename", "quarantine", "duplicate-key"]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
 
@@ -80,5 +80,12 @@ def test_quarantine_labels_each_baseline_rule_then_the_breaker_blocks_the_publis
     for label in ("INGREDIENT not_null", "LATITUDE <=", "CONTINENT pattern", "email pattern", "quantity >="):
         assert label in proc.stdout
     assert "quarantine threshold" in proc.stdout and "203 of 3000" in proc.stdout
+    assert "transactions.transactions still holds 2997 rows" in proc.stdout
+    assert "PASS" in proc.stdout
+
+
+def test_duplicate_key_blocks_the_publish_naming_the_key_and_the_value(built_mesh):
+    proc = run_demo("duplicate-key", built_mesh)
+    assert "transaction_id" in proc.stdout and "duplicate value 42" in proc.stdout
     assert "transactions.transactions still holds 2997 rows" in proc.stdout
     assert "PASS" in proc.stdout

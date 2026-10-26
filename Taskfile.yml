@@ -70,11 +70,17 @@ tasks:
     cmds:
       - uv run python demos/quarantine.py
 
+  demo:duplicate-key:
+    desc: Demo - the till duplicates a transaction id and the publish is blocked (BH-20).
+    cmds:
+      - uv run python demos/duplicate_key.py
+
   demos:
     desc: Run the five failure demos in sequence.
     cmds:
       - task: demo:supplier-rename
       - task: demo:quarantine
+      - task: demo:duplicate-key
 
   clean:
     desc: Delete the generated warehouse and external data.
