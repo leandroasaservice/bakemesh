@@ -1,0 +1,63 @@
+# Catalog's own model of where ingredients come from: one row per supplier and ingredient.
+# Nothing here speaks the supplier's language; the translation lives in the transform.
+apiVersion: v3.1.0
+kind: DataContract
+id: catalog.ingredients
+name: Ingredient sources
+version: 1.0.0
+status: active
+domain: catalog
+team:
+  - username: catalog-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/catalog.duckdb
+    schema: ingredients
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 10
+  - property: inputs
+    value:
+      - name: supplier_feed
+        contract: catalog/ingredients/contracts/supplier_feed.acl.odcs.yaml
+        object: ingredients_feed
+schema:
+  - name: ingredient_sources
+    physicalName: ingredient_sources
+    description: Which supplier can provide which ingredient, and whether Catalog approved them.
+    properties:
+      - name: supplier_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+      - name: ingredient_name
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
+        logicalTypeOptions:
+          pattern: "^[a-z ]+$"
+      - name: supplier_name
+        logicalType: string
+        classification: internal
+        required: true
+      - name: origin_continent
+        logicalType: string
+        classification: internal
+        required: true
+      - name: origin_city
+        logicalType: string
+        classification: internal
+      - name: is_approved
+        logicalType: boolean
+        classification: internal
+        required: true

@@ -125,9 +125,10 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] 27 rows published; ACL quarantine = 3 with the null, latitude and continent rules; no supplier-vocabulary column or `Y`/`N` value published; `task lint` passes
-- [ ] Gate check passes: full gate · Test count ≥4
+- [x] 27 rows published; ACL quarantine = 3 with the null, latitude and continent rules; no supplier-vocabulary column or `Y`/`N` value published; `task lint` passes
+- [x] Gate check passes: full gate · Test count ≥4
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(catalog): publish ingredients behind an anti-corruption layer.`
 
 ---

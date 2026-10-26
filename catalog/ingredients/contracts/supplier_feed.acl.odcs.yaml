@@ -1,0 +1,61 @@
+# Anti-corruption layer for the supplier's ingredient feed. Catalog owns this contract alone:
+# it describes the supplier's vocabulary (their column names, their Y/N codes) as it arrives, so
+# a supplier change stops here and rows that break these rules never enter Catalog's model.
+apiVersion: v3.1.0
+kind: DataContract
+id: catalog.supplier-feed
+name: Supplier ingredient feed (ACL)
+version: 1.0.0
+status: active
+domain: catalog
+team:
+  - username: catalog-team
+    role: owner
+servers:
+  - server: supplier
+    type: local
+    format: csv
+    path: external/supplier/ingredients_feed.csv
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 20
+schema:
+  - name: ingredients_feed
+    properties:
+      - name: SUPPLIER_ID
+        logicalType: integer
+        required: true
+      - name: SUPPLIER_NAME
+        logicalType: string
+        required: true
+      - name: INGREDIENT
+        logicalType: string
+        required: true
+      - name: CONTINENT
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "^(Africa|Asia|Europe|North America|South America|Oceania)$"
+      - name: CITY
+        logicalType: string
+      - name: DISTRICT
+        logicalType: string
+      - name: SIZE
+        logicalType: string
+        logicalTypeOptions:
+          pattern: "^(S|M|L|XL)$"
+      - name: LONGITUDE
+        logicalType: number
+        logicalTypeOptions:
+          minimum: -180
+          maximum: 180
+      - name: LATITUDE
+        logicalType: number
+        logicalTypeOptions:
+          minimum: -90
+          maximum: 90
+      - name: APPROVED
+        logicalType: string
+        required: true
+        logicalTypeOptions:
+          pattern: "^(Y|N)$"

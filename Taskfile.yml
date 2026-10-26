@@ -16,7 +16,8 @@ tasks:
 
   run:
     desc: Run every data product, in dependency order.
-    cmds: []
+    cmds:
+      - uv run python catalog/ingredients/run.py
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).
