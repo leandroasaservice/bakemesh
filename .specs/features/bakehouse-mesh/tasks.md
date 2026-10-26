@@ -363,6 +363,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**: both tests pass; the order in `Taskfile.yml` matches BH-15 verbatim (asserted) · Build gate passes · Test count ≥3
 **Tests**: e2e · **Gate**: build
+**Status**: Done
 **Commit**: `test: check the mesh builds in order and domains hold no enforcement code.`
 
 ---
