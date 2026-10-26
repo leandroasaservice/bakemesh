@@ -14,6 +14,7 @@ tasks:
     cmds:
       - uv run python catalog/ingredients/generate_sample.py
       - uv run python catalog/products/generate_sample.py
+      - uv run python ordering/franchises/generate_sample.py
 
   run:
     desc: Run every data product, in dependency order.

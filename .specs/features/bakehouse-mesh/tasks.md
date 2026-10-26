@@ -191,8 +191,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B7
 **Requirement**: BH-01 (franchises)
 
-**Done when**: 48 rows, sizes in S/M/L/XL, deterministic · Gate quick passes · Test count ≥2
+**Done when**:
+
+- [x] 48 rows, sizes in S/M/L/XL, deterministic
+- [x] Gate check passes: `uv run pytest ordering/tests -q -k sample` · Test count ≥2
 **Tests**: integration · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(ordering): generate the franchise register for the tills.`
 
 ---
