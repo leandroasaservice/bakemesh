@@ -1,0 +1,91 @@
+# What the tills sold. The card number never leaves the till: only its last four digits are published,
+# declared `pii: true` and `restricted`. The `quality` check below is run by `datacontract test`.
+apiVersion: v3.1.0
+kind: DataContract
+id: ordering.transactions
+name: Transactions
+version: 1.0.0
+status: active
+domain: ordering
+team:
+  - username: ordering-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/ordering.duckdb
+    schema: transactions
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 5
+schema:
+  - name: transactions
+    physicalName: transactions
+    description: One row per sale at a till, with the cookie sold by name.
+    quality:
+      - type: sql
+        description: total_price = quantity × unit_price
+        query: SELECT COUNT(*) FROM {model} WHERE total_price <> quantity * unit_price
+        mustBe: 0
+    properties:
+      - name: transaction_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: customer_id
+        logicalType: integer
+        classification: internal
+        required: true
+      - name: franchise_id
+        logicalType: integer
+        classification: internal
+        required: true
+      - name: transacted_at
+        logicalType: timestamp
+        classification: internal
+        required: true
+      - name: product_name
+        logicalType: string
+        classification: internal
+        required: true
+      - name: quantity
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: unit_price
+        logicalType: number
+        physicalType: DECIMAL(10,2)
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: total_price
+        logicalType: number
+        physicalType: DECIMAL(10,2)
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: payment_method
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^(visa|mastercard|amex)$"
+      - name: card_last4
+        logicalType: string
+        classification: restricted
+        required: true
+        logicalTypeOptions:
+          pattern: "^[0-9]{4}$"
+        customProperties:
+          - property: pii
+            value: true

@@ -276,8 +276,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B12
 **Requirement**: BH-04, BH-05
 
-**Done when**: 2,997 published; ids 100, 1500, 2900 quarantined on `quantity >=`; no `card_number` column; `card_last4` matches `^[0-9]{4}$`; the quality check appears as passed in a `datacontract test` of the published contract · Full gate passes · Test count ≥4
+**Done when**:
+
+- [x] 2,997 published; ids 100, 1500, 2900 quarantined on `quantity >=`; no `card_number` column; `card_last4` matches `^[0-9]{4}$`; the quality check appears as passed in a `datacontract test` of the published contract
+- [x] Gate check passes: full gate · Test count ≥4
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(ordering): publish transactions without the card number.`
 
 ---
