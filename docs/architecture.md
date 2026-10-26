@@ -1,0 +1,177 @@
+# Architecture
+
+bakemesh is a data mesh for a fictional cookie franchise. Four domains own their data, publish it as
+data products, and read each other only through the products' contracts. A platform library,
+`meshkit`, enforces those contracts on every run. The commands are in the [README](../README.md); the
+contract fields meshkit reads are in [contracts.md](contracts.md).
+
+## Domains and products
+
+A domain is a folder; a product is a folder inside it: `<domain>/<product>/`. Each product holds
+`contracts/` (ODCS data contracts), `transform/<contract file stem>/<object>.sql` (one `SELECT` per
+published table), `generate_sample.py` (writes the synthetic source data) and a `run.py` of a few lines
+that hands the folder to `meshkit.run_product`. No domain file implements a contract check; that is
+meshkit's job.
+
+| Domain | Product | Publishes (schema.object) | Reads |
+| --- | --- | --- | --- |
+| Catalog | `ingredients` | `ingredients.ingredient_sources` | the supplier's CSV, through an anti-corruption layer (ACL) contract |
+| Catalog | `products` | v1 (deprecated): `products.products`, `products.recipe_lines`; v2: `products_v2.products`, `products_v2.recipe_lines` | `ingredients`, plus its own `recipe_book` schema |
+| Ordering | `franchises` | `franchises.franchises` | its own `till` schema |
+| Ordering | `customers` | `customers.customers` | its own `till` schema |
+| Ordering | `transactions` | `transactions.transactions` | its own `till` schema |
+| Recommendations | `product_affinity` | `product_affinity.product_affinity` | `products` v1, `transactions` |
+| Recommendations | `next_cookie` | `next_cookie.next_cookie` | `transactions`, `products` v1, `product_affinity` |
+| Marketing | `campaign_audience` | `campaign_audience.campaign_audience` | `customers`, `franchises`, `transactions`, `next_cookie`, `products` v2 |
+| Marketing | `franchise_campaign_summary` | `franchise_campaign_summary.franchise_campaign_summary` | `campaign_audience`, `franchises` |
+
+That is nine products, ten output contracts (`products` publishes two, one per major version) and one
+ACL contract (`supplier_feed.acl.odcs.yaml`), eleven contract files in all.
+
+- **Catalog** guards itself from the supplier and serves the menu. `ingredients` translates the
+  supplier's vocabulary (`SUPPLIER_ID`, `INGREDIENT`, `APPROVED` as `Y`/`N`, ...) into Catalog's own
+  (`supplier_id`, `ingredient_name`, `is_approved` as a boolean); no supplier column name survives into
+  the published table. `products` publishes the six cookies with `is_available`, true when every
+  ingredient of the recipe has at least one approved supplier.
+- **Ordering** publishes what the tills recorded: franchises, customers (with PII declared) and
+  transactions (only the last four card digits, `card_last4`, are published).
+- **Recommendations** correlates the other domains. `product_affinity` counts, per ordered pair of
+  cookies, the customers who bought both; `next_cookie` suggests each customer one available cookie
+  they have not bought, paired with the cookie they buy most.
+- **Marketing** builds the campaign. `campaign_audience` holds the opted-in customers that have a
+  suggestion, with an offer and a home franchise; `franchise_campaign_summary` counts the audience per
+  franchise.
+
+## Flow between products
+
+```mermaid
+graph LR
+    CSV[(external/supplier/<br/>ingredients_feed.csv)] -- ACL contract --> ING[catalog/ingredients]
+    RB[(catalog.duckdb<br/>recipe_book.*)] --> PRD[catalog/products<br/>v1 deprecated · v2]
+    ING -- ingredients.v1 --> PRD
+    TILL[(ordering.duckdb<br/>till.*)] --> FR[ordering/franchises]
+    TILL --> CU[ordering/customers]
+    TILL --> TX[ordering/transactions]
+    PRD -- products.v1 --> AFF[recommendations/product_affinity]
+    TX -- transactions.v1 --> AFF
+    TX -- transactions.v1 --> NC[recommendations/next_cookie]
+    AFF -- product_affinity.v1 --> NC
+    PRD -- products.v1 --> NC
+    CU -- customers.v1 --> CA[marketing/campaign_audience]
+    FR -- franchises.v1 --> CA
+    TX -- transactions.v1 --> CA
+    NC -- next_cookie.v1 --> CA
+    PRD -- products.v2 --> CA
+    CA -- campaign_audience.v1 --> SUM[marketing/franchise_campaign_summary]
+    FR -- franchises.v1 --> SUM
+```
+
+An arrow labelled with a contract is a declared `inputs` entry of the reading product (see
+[contracts.md](contracts.md#customproperties)): meshkit finds the table through that contract's
+`servers` entry, exposes only the columns the contract declares, and fails the run before any
+transform if the table does not honour it. The CSV arrow is the same declaration, pointing at an ACL
+contract. An unlabelled arrow is a domain reading its own operational schema; no other domain may read
+`till` or `recipe_book`. Every edge, as declared in the contracts' `inputs`:
+
+| Edge | Declared in | View name in the SQL | Notes |
+| --- | --- | --- | --- |
+| supplier CSV to `ingredients` | `ingredients.v1` | `supplier_feed` | ACL contract `catalog.supplier-feed`; rows that break its rules go to quarantine, never into the view |
+| `ingredients` to `products` | `products.v2` | `ingredients` | Same domain: read in place (no second attach). Declared once, in v2; meshkit unions the inputs of all of a product's contracts, so v1 uses it too |
+| `recipe_book` to `products` | none | `recipe_book.*` | Own operational schema, uncontracted |
+| `till` to `franchises`, `customers`, `transactions` | none | `till.*` | Own operational schema, uncontracted; each transform renames till columns into the published model |
+| `products` v1 to `product_affinity` | `product_affinity.v1` | `products` | Deprecated upstream: meshkit prints a warning and continues |
+| `transactions` to `product_affinity` | `product_affinity.v1` | `transactions` | Transaction cookie names are joined to the catalog by name; unknown names are ignored |
+| `transactions` to `next_cookie` | `next_cookie.v1` | `transactions` | Basis cookie: most bought by quantity |
+| `product_affinity` to `next_cookie` | `next_cookie.v1` | `product_affinity` | Same domain: read in place |
+| `products` v1 to `next_cookie` | `next_cookie.v1` | `products` | Deprecated upstream: warning |
+| `customers` to `campaign_audience` | `campaign_audience.v1` | `customers` | `first_name` and `email` are PII and are republished as PII |
+| `franchises` to `campaign_audience` | `campaign_audience.v1` | `franchises` | Home franchise name |
+| `transactions` to `campaign_audience` | `campaign_audience.v1` | `transactions` | Home franchise: the one with most of the customer's transactions |
+| `next_cookie` to `campaign_audience` | `campaign_audience.v1` | `next_cookie` | The offer |
+| `products` v2 to `campaign_audience` | `campaign_audience.v1` | `products` | Marketing has migrated to v2: no warning, price in cents |
+| `campaign_audience` to `franchise_campaign_summary` | `franchise_campaign_summary.v1` | `campaign_audience` | Same domain: read in place |
+| `franchises` to `franchise_campaign_summary` | `franchise_campaign_summary.v1` | `franchises` | One summary row per franchise, including those without an audience |
+
+`products` v1 and v2 describe the same six cookies and are both published, so Recommendations can
+migrate on its own schedule while Marketing already reads v2 (see [the contract-v2
+demo](demos.md#contract-v2)).
+
+The Taskfile lists the products in dependency order; meshkit does not derive an order from the
+contracts. `task run` publishes: `catalog/ingredients`, `catalog/products`, `ordering/franchises`,
+`ordering/customers`, `ordering/transactions`, `recommendations/product_affinity`,
+`recommendations/next_cookie`, `marketing/campaign_audience`, `marketing/franchise_campaign_summary`.
+
+## Where data lives
+
+```text
+external/supplier/ingredients_feed.csv     the supplier's feed (generated; outside every domain)
+warehouse/catalog.duckdb                   one DuckDB file per domain
+warehouse/ordering.duckdb
+warehouse/recommendations.duckdb
+warehouse/marketing.duckdb
+```
+
+`warehouse/` and `external/` are generated and git-ignored; `task clean` deletes both and `task up`
+recreates them from the generators, which use fixed seeds and so produce identical rows every time.
+
+Inside a domain's file, the contract's `servers` entry is the only place a location is written:
+
+| Schema | Written by | Contents |
+| --- | --- | --- |
+| one per output contract, named by the contract's server `schema` (`ingredients`, `products`, `products_v2`, `customers`, ...) | meshkit, on publish | The published tables, one per schema object: the only schema other domains read |
+| `<schema>__staging` | meshkit | Clean rows awaiting the audit; dropped after the swap or on failure |
+| `ops` | meshkit | `runs`, and the quarantine tables (below) |
+| `till` (Ordering), `recipe_book` (Catalog) | the domain's `generate_sample.py` | The operational source data of a source-aligned product; internal and uncontracted |
+
+The `ops` schema holds:
+
+- `ops.runs`: one row per output port per run, with `run_id`, `product`, `port`, `contract_id`,
+  `contract_version`, `started_at`, `finished_at`, `input_rows`, `published_rows`, `quarantined_rows`,
+  `status` (`published` or `failed`) and `error`.
+- `ops.<schema>__<object>__quarantine`: the rows an output port kept out of its published table, e.g.
+  `ops.transactions__transactions__quarantine` or `ops.products_v2__products__quarantine`.
+- `ops.acl__<input name>__quarantine`: the rows of an external feed kept out of the ACL view, e.g.
+  `ops.acl__supplier_feed__quarantine`.
+
+A quarantine table has the columns `run_id`, `audit_ts`, `rule`, `reason` and `payload` (the row as
+JSON; a PII column holds its SHA-256 hex digest instead of the value). It is append-only: every run
+adds its own rows under its own `run_id`, so the latest run's quarantine is
+`WHERE run_id = <latest run_id from ops.runs>`. Quarantine and the run log stay until `task clean`.
+
+## The run pipeline
+
+`run.py` calls `meshkit.run_product(<product folder>)`. The mesh root is two folders above it and the
+domain is its parent folder's name. The steps, in the order `meshkit/src/meshkit/product.py` runs them:
+
+1. **Lint.** `datacontract lint` on every `contracts/*.odcs.yaml`; the run stops before reading data if
+   any fails.
+2. **Policies.** The checks that need no data: every input name is declared once, each contract has an
+   owner and the right `domain`, output servers are the domain's own DuckDB file, output properties
+   are classified, every output object has a primary key and a transform file, and `pii` implies
+   `restricted`. All violations are reported in one message.
+3. **Open** `warehouse/<domain>.duckdb` for writing.
+4. **Bind inputs.** Every input across the product's contracts becomes a temporary view named after
+   the input: upstream contracts first (location from the upstream's contract, only its declared
+   columns, existence and type families checked, deprecation warning or retired failure), then ACL
+   feeds (header check, type casts, row quarantine, circuit breaker).
+5. **PII propagation.** A published property named like an upstream `pii: true` property must itself
+   be `pii: true`.
+6. **Build and stage**, for each output contract and each of its objects: run the transform; check the
+   result has exactly the declared columns and the declared type families; flag the rows that break a
+   row rule and append them to the quarantine table; trip the circuit breaker if too large a share
+   was quarantined; check that published plus quarantined equals the input rows; check `unique` and
+   primary-key duplicates; write the clean rows to `<schema>__staging`. Nothing here touches the
+   published schema.
+7. **Close** the connection, because `datacontract test` opens the database file itself.
+8. **Audit and publish**, one contract at a time in file-name order (so `products.v1` before
+   `products.v2`): `datacontract test` against the staging schema (this is what runs the contract's own
+   `quality` checks), reopen the file, replace the contract's published tables from staging in one
+   transaction, close.
+9. **Record** the run in `ops.runs` and print one line per port:
+   `<product>.<schema>.<object> v<version>: published N, quarantined M`. ACL quarantine is not counted
+   here; it sits in its own `ops.acl__...` table.
+
+Any broken guarantee ends the run with exit code 1 and a single stderr line of the form
+`meshkit: <product>.<port> [<contract file>] broke <guarantee>: <detail>`. Staging is discarded, a
+`failed` row per unpublished port goes to `ops.runs`, and the tables published earlier are untouched.
+A contract already published earlier in the same run (the file-name order of step 8) stays published.
