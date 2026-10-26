@@ -315,3 +315,69 @@ def test_a_stale_same_domain_upstream_warns_too(mesh, capsys):
     bind(mesh, decl())
     (warning,) = warnings(capsys)
     assert "catalog-products" in warning and "2 days" in warning
+
+
+def promise(value, unit):
+    return [{"property": "frequency", "value": value, "unit": unit}]
+
+
+def test_the_stale_threshold_is_exactly_the_promised_value(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(hours=36))  # 1.5 days against a one-day promise
+    mesh.connect()
+    bind(mesh, decl())
+    (warning,) = warnings(capsys)
+    assert "1 days" in warning
+
+
+def test_an_upstream_just_inside_its_promise_stays_silent(mesh, capsys):
+    stale_setup(mesh)
+    publish_run(mesh, timedelta(hours=23))
+    mesh.connect()
+    bind(mesh, decl())
+    assert warnings(capsys) == []
+
+
+UNIT_ALIASES = [
+    # (alias, one unit as a timedelta): the age is 1.5 units (stale) or 0.5 units (fresh)
+    ("min", timedelta(minutes=1)), ("minute", timedelta(minutes=1)), ("minutes", timedelta(minutes=1)),
+    ("h", timedelta(hours=1)), ("hour", timedelta(hours=1)), ("hours", timedelta(hours=1)),
+    ("d", timedelta(days=1)), ("day", timedelta(days=1)), ("days", timedelta(days=1)),
+    ("w", timedelta(weeks=1)), ("week", timedelta(weeks=1)), ("weeks", timedelta(weeks=1)),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("alias", "unit"), UNIT_ALIASES)
+def test_each_frequency_unit_alias_means_its_unit_of_time(mesh, capsys, alias, unit):
+    stale_setup(mesh, sla=promise(1, alias))
+    publish_run(mesh, unit * 1.5)
+    mesh.connect()
+    bind(mesh, decl())
+    assert len(warnings(capsys)) == 1
+
+
+@pytest.mark.parametrize(("alias", "unit"), UNIT_ALIASES)
+def test_an_upstream_within_a_frequency_in_any_unit_alias_stays_silent(mesh, capsys, alias, unit):
+    stale_setup(mesh, sla=promise(1, alias))
+    publish_run(mesh, unit * 0.5)
+    mesh.connect()
+    bind(mesh, decl())
+    assert warnings(capsys) == []
+
+
+@pytest.mark.parametrize(
+    ("sla", "age", "text"),
+    [
+        (promise(1, "h"), timedelta(hours=2, minutes=59), "2 hours"),
+        (promise(1, "hours"), timedelta(hours=23, minutes=30), "23 hours"),
+        (promise(1, "min"), timedelta(minutes=7, seconds=50), "7 minutes"),
+        (promise(30, "minutes"), timedelta(minutes=59), "59 minutes"),
+    ],
+)
+def test_the_warning_states_the_age_in_whole_hours_or_minutes_rounded_down(mesh, capsys, sla, age, text):
+    stale_setup(mesh, sla=sla)
+    publish_run(mesh, age)
+    mesh.connect()
+    bind(mesh, decl())
+    (warning,) = warnings(capsys)
+    assert f"last published {text} ago" in warning
