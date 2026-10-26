@@ -135,7 +135,7 @@ All under `bakemesh/meshkit/src/meshkit/`. Tests are under `bakemesh/meshkit/tes
   - `@dataclass Rule(column, op, value=None)`; `op` ∈ `not_null, >=, >, <=, <, pattern, unique, primary_key`.
   - `row_rules(obj) -> list[Rule]` in property order: `required`→`not_null`; `logicalTypeOptions` `minimum`→`>=`, `exclusiveMinimum`→`>`, `maximum`→`<=`, `exclusiveMaximum`→`<`, `pattern`→`pattern`.
   - `dataset_rules(obj) -> list[Rule]`: one `unique` per `unique: true` property; one `primary_key` over all `primaryKey: true` columns (ordered by `primaryKeyPosition`, then property order).
-  - `predicate_sql(rule) -> str`: TRUE when the row passes; `pattern` → `regexp_matches(col, '<re>')`.
+  - `predicate_sql(rule) -> str`: TRUE when the row passes; `pattern` → `regexp_full_match(col, '<re>')` (the whole value must match, MK-07).
   - `flag_sql(rules) -> str`: `CASE WHEN NOT coalesce(p1, false) THEN '<label1>' … ELSE NULL END`, earliest rule first.
   - `reason_sql(rules) -> str`: same shape with reason sentences.
   - `label(rule)` → `"unit_price >="`; `reason(rule)` → `"unit_price must be >= 0"`.

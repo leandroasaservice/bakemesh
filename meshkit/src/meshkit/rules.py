@@ -100,7 +100,7 @@ def predicate_sql(rule: Rule) -> str:
     if rule.op == "not_null":
         return f"{col} IS NOT NULL"
     if rule.op == "pattern":
-        return f"regexp_matches({col}, {literal(rule.value)})"
+        return f"regexp_full_match({col}, {literal(rule.value)})"
     if rule.op in (">=", ">", "<=", "<"):
         return f"{col} {rule.op} {literal(rule.value)}"
     raise ValueError(f"not a row rule: {rule.op!r}")

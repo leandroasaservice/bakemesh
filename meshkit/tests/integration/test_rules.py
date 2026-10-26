@@ -71,6 +71,36 @@ def test_null_under_a_pattern_is_flagged(con):
     assert row[1] == "sku pattern"
 
 
+def pattern_rules(pattern):
+    return row_rules(obj({"name": "sku", "logicalType": "string", "logicalTypeOptions": {"pattern": pattern}}))
+
+
+def test_an_unanchored_pattern_must_match_the_whole_value(con):  # MK-07: full match, not a search
+    rules = pattern_rules("[0-9]{4}")
+    out = verdicts(con, rules, [(1, 1.0, "1234"), (2, 1.0, "abc1234x"), (3, 1.0, "x1234"), (4, 1.0, "1234x")])
+    assert [(i, flag) for i, flag, _ in out] == [(1, None), (2, "sku pattern"), (3, "sku pattern"), (4, "sku pattern")]
+    assert out[1][2] == "sku must match pattern '[0-9]{4}'"  # label and reason are unchanged
+
+
+def test_an_alternation_pattern_matches_the_whole_value_not_one_branch(con):
+    rules = pattern_rules("a|b")
+    out = verdicts(con, rules, [(1, 1.0, "a"), (2, 1.0, "b"), (3, 1.0, "ab"), (4, 1.0, "ca")])
+    assert [flag for _, flag, _ in out] == [None, None, "sku pattern", "sku pattern"]
+
+
+def test_an_anchored_pattern_still_matches_the_whole_value(con):
+    rules = pattern_rules("^[A-Z]{3}$")
+    out = verdicts(con, rules, [(1, 1.0, "ABC"), (2, 1.0, "ABCD"), (3, 1.0, "abc"), (4, 1.0, " ABC")])
+    assert [flag for _, flag, _ in out] == [None, "sku pattern", "sku pattern", "sku pattern"]
+
+
+def test_a_pattern_anchored_only_at_the_start_still_needs_a_full_match(con):
+    rules = pattern_rules("^A")  # an author who meant "starts with A" must write ^A.*
+    out = verdicts(con, rules, [(1, 1.0, "A"), (2, 1.0, "AB"), (3, 1.0, "A.*")])
+    assert [flag for _, flag, _ in out] == [None, "sku pattern", "sku pattern"]
+    assert verdicts(con, pattern_rules("^A.*"), [(1, 1.0, "AB")])[0][1] is None
+
+
 def test_null_in_a_required_column_is_flagged_not_null(con):
     rules = row_rules(obj({"name": "sku", "logicalType": "string", "required": True}))
     assert verdicts(con, rules, [(1, 1.0, None)]) == [(1, "sku not_null", "sku must not be null")]
