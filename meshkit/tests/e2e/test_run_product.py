@@ -334,6 +334,33 @@ def test_a_failing_contract_check_in_the_audit_publishes_nothing(mesh):
     assert [r[0] for r in mesh.failed("catalog")] == ["products_v2.products"]
 
 
+def test_a_failed_audit_logs_zero_published_rows_and_the_counts_it_reached(mesh):
+    mesh.catalog_product(quality=[NO_A5])
+    mesh.feed(*FEED, "A5,5.00,e@x.io")  # A3 dies at the ACL; A1, A2, A4, A5 reach the gate, A4 is quarantined, A5 trips the audit
+    run = mesh.run_catalog()
+    err = assert_one_line_failure(run, "datacontract test", "no sku A5")
+    assert mesh.failed("catalog") == [("products_v2.products", 4, 0, 1, err.removeprefix("meshkit: "))]  # MK-29
+
+
+def test_a_gate_failure_logs_zero_counts_even_though_its_quarantined_rows_stay(mesh):
+    mesh.catalog_product(threshold=10)  # 1 of 3 rows is 33%
+    run = mesh.run_catalog()
+    err = assert_one_line_failure(run, "quarantine threshold", "1 of 3")
+    assert mesh.failed("catalog") == [("products_v2.products", 0, 0, 0, err.removeprefix("meshkit: "))]  # MK-29: staging never finished
+    assert mesh.sql_rows("catalog", 'SELECT count(*) FROM ops."products_v2__products__quarantine"') == [(1,)]
+
+
+def test_a_staged_contract_that_is_never_published_logs_its_counts_with_zero_published(mesh):
+    mesh.catalog_product(v1=True)
+    mesh.feed(*FEED, "A5,5.00,e@x.io")
+    mesh.sql(mesh.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed")  # v1 is staged, v2 cannot be built
+    assert mesh.run_catalog().code == 1
+    assert [r[:4] for r in mesh.failed("catalog")] == [
+        ("products_v1.products", 4, 0, 1),  # staged (4 rows in, A4 quarantined), never published
+        ("products_v2.products", 0, 0, 0),  # failed in the build, before any row was counted
+    ]  # MK-29
+
+
 def test_an_upstream_that_breaks_its_contract_fails_the_consumer_before_its_transform(catalog):
     catalog.sales_product()
     assert catalog.run_sales().code == 0
