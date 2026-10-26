@@ -121,6 +121,13 @@ def test_the_contract_declares_the_quarantine_threshold_of_5_percent():
     assert properties["quarantine_threshold_pct"] == 5  # BH-19: the value the quarantine demo exceeds
 
 
+def test_the_contract_declares_the_price_and_quantity_minimums():
+    [transactions] = yaml.safe_load(CONTRACT.read_text())["schema"]
+    by_name = {p["name"]: p for p in transactions["properties"]}
+    minimums = {name: by_name[name]["logicalTypeOptions"]["minimum"] for name in ("quantity", "unit_price", "total_price")}
+    assert minimums == {"quantity": 1, "unit_price": 0, "total_price": 0}  # BH-04
+
+
 def test_datacontract_test_of_the_published_contract_passes_with_the_quality_check_passed(monkeypatch):
     monkeypatch.chdir(ROOT)  # the contract's database path is relative to the mesh root
     run = DataContract(data_contract_file=str(CONTRACT)).test()
