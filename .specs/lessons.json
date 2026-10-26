@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 15,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::assert the exact edge value for every inclusive and exclusive bound upper as well as lower not just one side",
+      "text": "Assert the exact-edge value for every inclusive and exclusive bound, upper as well as lower, not just one side",
+      "signal": "surviving_mutant",
+      "scope": "rules",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M44/M49 meshkit/src/meshkit/rules.py:105 (validation.md) (rules)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-002",
+      "key": "surviving_mutant::test the fail closed path when an external engine returns an error result instead of a failed one",
+      "text": "Test the fail-closed path when an external engine returns an error result instead of a failed one",
+      "signal": "surviving_mutant",
+      "scope": "audit",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M29 meshkit/src/meshkit/audit.py:17 (validation.md) (audit)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::prove a stage runs before data is read by feeding input that would leave a visible trace if the stage ran late",
+      "text": "Prove a stage runs before data is read by feeding input that would leave a visible trace if the stage ran late",
+      "signal": "surviving_mutant",
+      "scope": "orchestration",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M70/M71 meshkit/src/meshkit/product.py:81-83 (validation.md) (orchestration)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-004",
+      "key": "surviving_mutant::cover dataset level checks with a case where an already excluded row duplicates a retained row",
+      "text": "Cover dataset-level checks with a case where an already-excluded row duplicates a retained row",
+      "signal": "surviving_mutant",
+      "scope": "gate",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M59 meshkit/src/meshkit/gate.py:98 (validation.md) (gate)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-005",
+      "key": "surviving_mutant::test both directions of every not equal guard fewer and more",
+      "text": "Test both directions of every not-equal guard, fewer and more",
+      "signal": "surviving_mutant",
+      "scope": "gate",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M07 meshkit/src/meshkit/gate.py:88 (validation.md) (gate)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-006",
+      "key": "spec_precision_gap::spec the accepted unit vocabulary and the output format wherever code parses or prints a duration",
+      "text": "Spec the accepted unit vocabulary and the output format wherever code parses or prints a duration",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MK-33 inputs.py:24-29 (validation.md G1) (spec)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-007",
+      "key": "spec_precision_gap::spec how nulls and already quarantined rows count in uniqueness checks",
+      "text": "Spec how NULLs and already-quarantined rows count in uniqueness checks",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MK-10 gate.py:97-99 (validation.md G4) (spec)"
+      ],
+      "created": "2026-10-25T23:35:25Z",
+      "last_seen": "2026-10-25T23:35:25Z"
+    },
+    {
+      "id": "L-008",
+      "key": "spec_precision_gap::spec the match mode of pattern constraints full match or partial",
+      "text": "Spec the match mode of pattern constraints, full match or partial",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MK-07 rules.py:103 (validation.md G6) (spec)"
+      ],
+      "created": "2026-10-25T23:35:26Z",
+      "last_seen": "2026-10-25T23:35:26Z"
+    },
+    {
+      "id": "L-009",
+      "key": "spec_precision_gap::spec whether a quarantine payload holds raw input values or typed values",
+      "text": "Spec whether a quarantine payload holds raw input values or typed values",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MK-17 acl.py:80-85 (validation.md G2) (spec)"
+      ],
+      "created": "2026-10-25T23:35:26Z",
+      "last_seen": "2026-10-25T23:35:26Z"
+    },
+    {
+      "id": "L-010",
+      "key": "spec_precision_gap::spec the counts a failed run log row records",
+      "text": "Spec the counts a failed run-log row records",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "MK-29 product.py:128 (validation.md G7) (spec)"
+      ],
+      "created": "2026-10-25T23:35:26Z",
+      "last_seen": "2026-10-25T23:35:26Z"
+    },
+    {
+      "id": "L-011",
+      "key": "surviving_mutant::test a percentage breaker with a share just above the limit not only equal to it and far above",
+      "text": "Test a percentage breaker with a share just above the limit, not only equal to it and far above",
+      "signal": "surviving_mutant",
+      "scope": "gate",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N17/N18 meshkit/src/meshkit/gate.py:79 acl.py:90 (validation.md iteration 2) (gate)"
+      ],
+      "created": "2026-10-26T11:30:09Z",
+      "last_seen": "2026-10-26T11:30:09Z"
+    },
+    {
+      "id": "L-012",
+      "key": "surviving_mutant::test an age or staleness threshold with a value between one and two limits not only far beyond it",
+      "text": "Test an age or staleness threshold with a value between one and two limits, not only far beyond it",
+      "signal": "surviving_mutant",
+      "scope": "inputs",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N27 inputs.py:135 (validation.md iteration 3) (inputs)"
+      ],
+      "created": "2026-10-26T11:43:16Z",
+      "last_seen": "2026-10-26T11:43:16Z"
+    },
+    {
+      "id": "L-013",
+      "key": "surviving_mutant::exercise every accepted unit alias and every rendering branch of a parsed duration not just the one used in the fixture",
+      "text": "Exercise every accepted unit alias and every rendering branch of a parsed duration, not just the one used in the fixture",
+      "signal": "surviving_mutant",
+      "scope": "inputs",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N23/N24/N26 inputs.py:24-29,111-116 (validation.md iteration 3) (inputs)"
+      ],
+      "created": "2026-10-26T11:43:16Z",
+      "last_seen": "2026-10-26T11:43:16Z"
+    },
+    {
+      "id": "L-014",
+      "key": "surviving_mutant::when a rule keys on a declared flag include a case where a correlated attribute is set without the flag",
+      "text": "When a rule keys on a declared flag, include a case where a correlated attribute is set without the flag",
+      "signal": "surviving_mutant",
+      "scope": "policies",
+      "status": "candidate",
+      "features": [
+        "meshkit"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N42 policies.py:118 (validation.md iteration 3) (policies)"
+      ],
+      "created": "2026-10-26T11:43:16Z",
+      "last_seen": "2026-10-26T11:43:16Z"
+    }
+  ]
+}
