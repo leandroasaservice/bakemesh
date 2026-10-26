@@ -21,6 +21,7 @@ tasks:
     cmds:
       - uv run python catalog/ingredients/run.py
       - uv run python catalog/products/run.py
+      - uv run python ordering/franchises/run.py
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).

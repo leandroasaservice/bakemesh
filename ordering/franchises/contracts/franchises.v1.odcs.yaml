@@ -1,0 +1,73 @@
+# The franchises that run a till: where they are and how big they are. Nothing personal in here.
+apiVersion: v3.1.0
+kind: DataContract
+id: ordering.franchises
+name: Franchises
+version: 1.0.0
+status: active
+domain: ordering
+team:
+  - username: ordering-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/ordering.duckdb
+    schema: franchises
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 10
+schema:
+  - name: franchises
+    physicalName: franchises
+    description: One row per franchise with a till, with its location and size.
+    properties:
+      - name: franchise_id
+        logicalType: integer
+        classification: public
+        primaryKey: true
+        required: true
+        unique: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: franchise_name
+        logicalType: string
+        classification: public
+        required: true
+      - name: city
+        logicalType: string
+        classification: public
+        required: true
+      - name: district
+        logicalType: string
+        classification: public
+      - name: country
+        logicalType: string
+        classification: public
+        required: true
+      - name: size
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^(S|M|L|XL)$"
+      - name: longitude
+        logicalType: number
+        physicalType: DOUBLE
+        classification: public
+        required: true
+        logicalTypeOptions:
+          minimum: -180
+          maximum: 180
+      - name: latitude
+        logicalType: number
+        physicalType: DOUBLE
+        classification: public
+        required: true
+        logicalTypeOptions:
+          minimum: -90
+          maximum: 90

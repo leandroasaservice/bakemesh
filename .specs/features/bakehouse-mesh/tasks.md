@@ -208,8 +208,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B8
 **Requirement**: BH-02
 
-**Done when**: 48 rows published, no PII-flagged column · Full gate passes · Test count ≥2
+**Done when**:
+
+- [x] 48 rows published, no PII-flagged column
+- [x] Gate check passes: full gate · Test count ≥2
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(ordering): publish franchises.`
 
 ---
