@@ -453,6 +453,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B26 · **Requirement**: BH-24
 **Done when**: each MK guarantee a contract author can trigger is listed with the contract field that triggers it
 **Tests**: none · **Gate**: build
+**Status**: Done
 **Commit**: `docs: document the contract conventions meshkit enforces.`
 
 ### B28: `docs/demos.md`
