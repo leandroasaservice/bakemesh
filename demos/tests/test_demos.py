@@ -5,11 +5,11 @@ wiring is covered too. The tree is compared before and after (empty after, whene
 tree is clean in the committed state, so both readings agree).
 """
 
+import hashlib
 import os
 import signal
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import duckdb
@@ -44,10 +44,20 @@ def mesh_state() -> dict[str, int]:
     return state
 
 
+def external_state() -> dict[str, str]:
+    """Content hash of every file under external/ (the git-ignored supplier feed the demos rewrite)."""
+    return {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted((ROOT / "external").rglob("*")) if f.is_file()}
+
+
 @pytest.fixture(scope="module")
 def built_mesh():
     assert run("task", "sample", "run").returncode == 0
     return mesh_state()
+
+
+@pytest.fixture(scope="module")
+def built_external(built_mesh):
+    return external_state()
 
 
 def test_every_demo_has_a_task_and_the_demos_task_runs_them_in_order():
@@ -63,24 +73,29 @@ def test_the_mesh_state_helper_sees_the_published_tables(built_mesh):
     assert not any(".ops." in key for key in built_mesh)
 
 
-def run_demo(name: str, built_mesh: dict[str, int]) -> subprocess.CompletedProcess:
+def test_the_external_state_helper_sees_the_supplier_feed(built_external):
+    assert list(built_external) == ["external/supplier/ingredients_feed.csv"]
+
+
+def run_demo(name: str, built_mesh: dict[str, int], built_external: dict[str, str]) -> subprocess.CompletedProcess:
     tree = porcelain()
     proc = run("task", f"demo:{name}")
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert porcelain() == tree, "the demo left changes in the working tree"
     assert mesh_state() == built_mesh, "the demo did not leave the mesh in its `task up` state"
+    assert external_state() == built_external, "the demo did not restore the files under external/"
     return proc
 
 
-def test_supplier_rename_fails_the_acl_before_the_transform_and_restores_the_mesh(built_mesh):
-    proc = run_demo("supplier-rename", built_mesh)
+def test_supplier_rename_fails_the_acl_before_the_transform_and_restores_the_mesh(built_mesh, built_external):
+    proc = run_demo("supplier-rename", built_mesh, built_external)
     assert "missing ['INGREDIENT']" in proc.stdout  # the ACL's message, shown by the demo
     assert "ingredients.ingredient_sources still holds 27 rows" in proc.stdout
     assert "PASS" in proc.stdout
 
 
-def test_quarantine_labels_each_baseline_rule_then_the_breaker_blocks_the_publish(built_mesh):
-    proc = run_demo("quarantine", built_mesh)
+def test_quarantine_labels_each_baseline_rule_then_the_breaker_blocks_the_publish(built_mesh, built_external):
+    proc = run_demo("quarantine", built_mesh, built_external)
     for label in ("INGREDIENT not_null", "LATITUDE <=", "CONTINENT pattern", "email pattern", "quantity >="):
         assert label in proc.stdout
     assert "quarantine threshold" in proc.stdout and "203 of 3000" in proc.stdout
@@ -88,24 +103,24 @@ def test_quarantine_labels_each_baseline_rule_then_the_breaker_blocks_the_publis
     assert "PASS" in proc.stdout
 
 
-def test_duplicate_key_blocks_the_publish_naming_the_key_and_the_value(built_mesh):
-    proc = run_demo("duplicate-key", built_mesh)
+def test_duplicate_key_blocks_the_publish_naming_the_key_and_the_value(built_mesh, built_external):
+    proc = run_demo("duplicate-key", built_mesh, built_external)
     assert "transaction_id" in proc.stdout and "duplicate value 42" in proc.stdout
     assert "transactions.transactions still holds 2997 rows" in proc.stdout
     assert "PASS" in proc.stdout
 
 
-def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restores_the_contract(built_mesh):
+def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restores_the_contract(built_mesh, built_external):
     contract = ROOT / "catalog" / "products" / "contracts" / "products.v1.odcs.yaml"
     original = contract.read_text()
-    proc = run_demo("upstream-break", built_mesh)
+    proc = run_demo("upstream-break", built_mesh, built_external)
     assert "catalog.products v1.0.0 object products: column product_name is missing" in proc.stdout  # (a)
     assert "property-added-or-removed at schema.products.properties.product_name" in proc.stdout  # (b)
     assert "PASS" in proc.stdout
     assert contract.read_text() == original
 
 
-def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(built_mesh):
+def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(built_mesh, built_external):
     tree = porcelain()
     demo = subprocess.Popen(
         [sys.executable, "demos/quarantine.py"],
@@ -114,8 +129,11 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
         stderr=subprocess.PIPE,
         text=True,
         start_new_session=True,  # its own process group, so the signal below reaches the whole tree as Ctrl-C does
+        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),  # a runner that ignores SIGINT (a background job) must not leak that into the demo
     )
-    time.sleep(5)  # inside the demo's opening rebuild: the mesh is half built when the interrupt arrives
+    for line in demo.stdout:  # the demo's first step line: the interrupt arrives inside its opening rebuild
+        if line.startswith("==>"):
+            break
     os.killpg(demo.pid, signal.SIGINT)
     out, err = demo.communicate(timeout=600)
     assert demo.returncode != 0
@@ -123,10 +141,11 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
     assert "restore: rebuild the mesh" in out
     assert porcelain() == tree
     assert mesh_state() == built_mesh
+    assert external_state() == built_external
 
 
-def test_contract_v2_allows_the_major_bump_and_warns_only_the_consumer_still_on_v1(built_mesh):
-    proc = run_demo("contract-v2", built_mesh)
+def test_contract_v2_allows_the_major_bump_and_warns_only_the_consumer_still_on_v1(built_mesh, built_external):
+    proc = run_demo("contract-v2", built_mesh, built_external)
     assert "unit_price -- allowed (major 1 → 2)" in proc.stdout
     assert "products_v2.products both hold ['ck-001', 'ck-002', 'ck-003', 'ck-004', 'ck-005', 'ck-006']" in proc.stdout
     assert "recommendations/product_affinity: meshkit: warning: catalog.products v1.0.0 is deprecated" in proc.stdout
