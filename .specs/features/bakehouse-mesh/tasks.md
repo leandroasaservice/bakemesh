@@ -310,8 +310,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B14
 **Requirement**: BH-11, BH-12
 
-**Done when**: never suggests a bought or unavailable product; basis = most-bought (tie → lowest id); suggestion = top-confidence candidate (tie → lowest id); a customer with no candidate has no row; deprecation warning printed · Full gate passes · Test count ≥5
+**Done when**:
+
+- [x] never suggests a bought or unavailable product; basis = most-bought (tie → lowest id); suggestion = top-confidence candidate (tie → lowest id); a customer with no candidate has no row; deprecation warning printed
+- [x] Gate check passes: full gate · Test count ≥5
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(recommendations): suggest each customer's next cookie.`
 
 ---

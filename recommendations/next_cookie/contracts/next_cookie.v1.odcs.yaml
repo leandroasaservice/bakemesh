@@ -1,0 +1,63 @@
+# The one cookie each customer has not tried yet: take the cookie they bought most, look at which
+# available cookie that one is most often bought with, and suggest it. A customer for whom no such
+# cookie exists gets no row. catalog.products is still read at major 1 (deprecated).
+apiVersion: v3.1.0
+kind: DataContract
+id: recommendations.next_cookie
+name: Next cookie
+version: 1.0.0
+status: active
+domain: recommendations
+team:
+  - username: recommendations-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/recommendations.duckdb
+    schema: next_cookie
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: transactions
+        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        object: transactions
+      - name: products
+        contract: catalog/products/contracts/products.v1.odcs.yaml
+        object: products
+      - name: product_affinity
+        contract: recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml
+        object: product_affinity
+schema:
+  - name: next_cookie
+    physicalName: next_cookie
+    description: One row per customer who has an available, untried cookie paired with their most-bought one.
+    properties:
+      - name: customer_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: product_id
+        logicalType: string
+        classification: internal
+        required: true
+      - name: basis_product_id
+        logicalType: string
+        classification: internal
+        required: true
+      - name: score
+        logicalType: number
+        physicalType: DOUBLE
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+          maximum: 1
