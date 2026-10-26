@@ -193,6 +193,45 @@ def test_taskfile_lists_the_products_in_bh15_order_verbatim():
     }
 
 
+def test_taskfile_sample_runs_the_five_generators_in_the_bh01_order():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    # the five generators in the design's order: the catalog ones, then BH-01's franchises, customers, transactions
+    assert tasks["sample"]["cmds"] == [
+        "uv run python catalog/ingredients/generate_sample.py",
+        "uv run python catalog/products/generate_sample.py",
+        "uv run python ordering/franchises/generate_sample.py",
+        "uv run python ordering/customers/generate_sample.py",
+        "uv run python ordering/transactions/generate_sample.py",
+    ]
+
+
+def test_taskfile_lint_lints_every_contract_through_a_glob_that_matches_them_all():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    [script] = tasks["lint"]["cmds"]
+    [pattern] = re.findall(r"for f in (\S+); do", script)
+    assert pattern == "*/*/contracts/*.odcs.yaml"
+    assert "uv run datacontract lint " in script
+    contracts = {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
+    on_disk = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.odcs.yaml") if not {".venv", "node_modules"} & set(p.parts)}
+    assert len(contracts) == 11 and contracts == on_disk, "the lint glob must match every contract in the mesh"
+
+
+def test_taskfile_breaking_checks_against_main_unless_a_ref_is_given():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    assert tasks["breaking"]["cmds"] == ['uv run python -m meshkit.versioning --ref {{.REF | default "main"}}']
+
+
+def test_taskfile_test_builds_the_mesh_then_runs_the_meshkit_domain_and_mesh_suites():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    up, script = tasks["test"]["cmds"]
+    assert up == {"task": "up"}
+    [loop] = re.findall(r"for d in (.+?); do", script)
+    assert loop.split() == ["meshkit/tests", "*/tests", "tests"]
+    assert "uv run pytest $suites" in script
+    suites = {p.relative_to(ROOT).as_posix() for glob in loop.split() for p in ROOT.glob(glob) if p.is_dir()}
+    assert suites >= {"meshkit/tests", "tests", "demos/tests", *(f"{domain}/tests" for domain in DOMAINS)}
+
+
 def test_task_up_from_clean_exits_0_and_runs_setup_generators_then_the_products_in_bh15_order():
     clean = subprocess.run(["task", "clean"], cwd=ROOT, capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
