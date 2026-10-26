@@ -415,6 +415,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B22 · **Requirement**: BH-21
 **Done when**: (a) product_affinity fails naming `catalog.products`, `1.0.0`, `product_name`; (b) versioning exits 1 naming `product_name`; contract file restored; clean afterwards · Full gate passes
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(demos): show a consumer failing fast on a broken upstream.`
 
 ### B24: Demo `contract_v2`

@@ -5,7 +5,11 @@ wiring is covered too. The tree is compared before and after (empty after, whene
 tree is clean in the committed state, so both readings agree).
 """
 
+import os
+import signal
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import duckdb
@@ -13,7 +17,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMOS = ["supplier-rename", "quarantine", "duplicate-key"]  # one entry per demo, in the order of the Taskfile `demos` task
+DEMOS = ["supplier-rename", "quarantine", "duplicate-key", "upstream-break"]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
 
@@ -89,3 +93,33 @@ def test_duplicate_key_blocks_the_publish_naming_the_key_and_the_value(built_mes
     assert "transaction_id" in proc.stdout and "duplicate value 42" in proc.stdout
     assert "transactions.transactions still holds 2997 rows" in proc.stdout
     assert "PASS" in proc.stdout
+
+
+def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restores_the_contract(built_mesh):
+    contract = ROOT / "catalog" / "products" / "contracts" / "products.v1.odcs.yaml"
+    original = contract.read_text()
+    proc = run_demo("upstream-break", built_mesh)
+    assert "catalog.products v1.0.0 object products: column product_name is missing" in proc.stdout  # (a)
+    assert "property-added-or-removed at schema.products.properties.product_name" in proc.stdout  # (b)
+    assert "PASS" in proc.stdout
+    assert contract.read_text() == original
+
+
+def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(built_mesh):
+    tree = porcelain()
+    demo = subprocess.Popen(
+        [sys.executable, "demos/quarantine.py"],
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,  # its own process group, so the signal below reaches the whole tree as Ctrl-C does
+    )
+    time.sleep(5)  # inside the demo's opening rebuild: the mesh is half built when the interrupt arrives
+    os.killpg(demo.pid, signal.SIGINT)
+    out, err = demo.communicate(timeout=600)
+    assert demo.returncode != 0
+    assert "PASS" not in out
+    assert "restore: rebuild the mesh" in out
+    assert porcelain() == tree
+    assert mesh_state() == built_mesh

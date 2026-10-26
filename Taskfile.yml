@@ -75,12 +75,18 @@ tasks:
     cmds:
       - uv run python demos/duplicate_key.py
 
+  demo:upstream-break:
+    desc: Demo - a broken upstream table stops its consumer, and a breaking contract edit is rejected (BH-21).
+    cmds:
+      - uv run python demos/upstream_break.py
+
   demos:
     desc: Run the five failure demos in sequence.
     cmds:
       - task: demo:supplier-rename
       - task: demo:quarantine
       - task: demo:duplicate-key
+      - task: demo:upstream-break
 
   clean:
     desc: Delete the generated warehouse and external data.
