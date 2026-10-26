@@ -91,11 +91,13 @@ def _stage_object(
             f"published {clean_rows} + quarantined {quarantined} != input {input_rows}",
         )
 
-    # 5. Dataset rules on the clean rows.
+    # 5. Dataset rules on the clean rows; a NULL is never a duplicate (MK-10).
     for rule in dataset_rules(obj):
         cols = ", ".join(ident(n) for n in rule.columns)
+        not_null = " AND ".join(f"{ident(n)} IS NOT NULL" for n in rule.columns)
         dup = con.execute(
-            f"SELECT {cols} FROM _flagged WHERE _rule IS NULL GROUP BY {cols} HAVING count(*) > 1 LIMIT 1"
+            f"SELECT {cols} FROM _flagged WHERE _rule IS NULL AND {not_null} "
+            f"GROUP BY {cols} HAVING count(*) > 1 LIMIT 1"
         ).fetchone()
         if dup:
             value = repr(dup[0]) if len(dup) == 1 else repr(tuple(dup))

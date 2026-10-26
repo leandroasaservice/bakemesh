@@ -255,6 +255,48 @@ def test_same_value_in_different_composite_key_tuples_is_not_a_duplicate(mesh):
     assert result.published_rows == 2
 
 
+def test_null_values_in_a_unique_column_are_not_duplicates(mesh):
+    mesh.source([("ABC", 1.0, None), ("DEF", 1.0, None), ("GHI", 1.0, 7)])
+    unique_stock = {**STOCK, "unique": True}
+    (result,) = mesh.run(products(mesh, props=(SKU, PRICE, unique_stock)))  # MK-10: NULLs are not duplicates
+    assert result.published_rows == 3
+    assert mesh.staged() == [("ABC", 1.0, None), ("DEF", 1.0, None), ("GHI", 1.0, 7)]
+
+
+def test_a_repeated_non_null_value_still_fails_when_nulls_are_present_too(mesh):
+    mesh.source([("ABC", 1.0, None), ("DEF", 1.0, 7), ("GHI", 1.0, None), ("JKL", 1.0, 7)])
+    unique_stock = {**STOCK, "unique": True}
+    err = broken(mesh, products(mesh, props=(SKU, PRICE, unique_stock)))
+    assert err.guarantee == "unique" and err.port == PORT
+    assert "(stock)" in err.detail and "7" in err.detail and "None" not in err.detail
+    assert "products_v2__staging" not in mesh.schemas()
+
+
+def test_a_composite_key_tuple_with_a_null_component_is_not_a_duplicate(mesh):
+    mesh.source([("ABC", 1.0, None), ("ABC", 2.0, None), ("DEF", 1.0, 1)])
+    key1 = {**SKU, "primaryKeyPosition": 1}
+    key2 = {**STOCK, "primaryKey": True, "primaryKeyPosition": 2}
+    (result,) = mesh.run(products(mesh, props=(key1, PRICE, key2)))  # ('ABC', NULL) twice is not a duplicate key
+    assert result.published_rows == 3
+
+
+def test_a_composite_key_tuple_with_a_null_first_component_is_not_a_duplicate(mesh):
+    mesh.source([("ABC", 1.0, None), ("ABC", 2.0, None), ("DEF", 1.0, 1)])
+    key1 = {**STOCK, "primaryKey": True, "primaryKeyPosition": 1}
+    key2 = {**SKU, "primaryKeyPosition": 2}
+    (result,) = mesh.run(products(mesh, props=(key2, PRICE, key1)))  # (NULL, 'ABC') twice is not a duplicate key
+    assert result.published_rows == 3
+
+
+def test_a_composite_key_tuple_without_nulls_still_fails_next_to_null_tuples(mesh):
+    mesh.source([("ABC", 1.0, None), ("ABC", 2.0, None), ("DEF", 1.0, 1), ("DEF", 2.0, 1)])
+    key1 = {**SKU, "primaryKeyPosition": 1}
+    key2 = {**STOCK, "primaryKey": True, "primaryKeyPosition": 2}
+    err = broken(mesh, products(mesh, props=(key1, PRICE, key2)))
+    assert err.guarantee == "primary key"
+    assert "(sku, stock)" in err.detail and "('DEF', 1)" in err.detail
+
+
 def test_a_quarantined_row_repeating_a_clean_rows_key_does_not_fail_the_run(mesh):
     mesh.source([("ABC", 1.0, 1), ("ABC", -1.0, 2)])  # the second ABC breaks unit_price >= 0, so only one ABC is clean
     (result,) = mesh.run(products(mesh))
