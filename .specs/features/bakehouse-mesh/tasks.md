@@ -159,9 +159,10 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] `products_v2.products` 6 rows with `unit_price_cents`; only Tokyo Tidbits `is_available = false` (derived in the test from published ingredients + recipe lines); `recipe_lines` matches the recipe book
-- [ ] Gate check passes: full gate · Test count ≥3
+- [x] `products_v2.products` 6 rows with `unit_price_cents`; only Tokyo Tidbits `is_available = false` (derived in the test from published ingredients + recipe lines); `recipe_lines` matches the recipe book
+- [x] Gate check passes: full gate · Test count ≥3
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(catalog): publish the cookie menu as products v2.`
 
 ---

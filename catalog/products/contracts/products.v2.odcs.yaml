@@ -1,0 +1,73 @@
+# The cookie menu, major 2: prices move from decimal dollars to integer cents (a breaking change,
+# hence a new major in a new file and a new schema). Version 1 stays published, deprecated, beside it.
+# This file declares the product's one input; meshkit unions inputs across the product's contracts.
+apiVersion: v3.1.0
+kind: DataContract
+id: catalog.products
+name: Cookie menu
+version: 2.0.0
+status: active
+domain: catalog
+team:
+  - username: catalog-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/catalog.duckdb
+    schema: products_v2
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: ingredients
+        contract: catalog/ingredients/contracts/ingredients.v1.odcs.yaml
+        object: ingredient_sources
+schema:
+  - name: products
+    physicalName: products
+    description: One row per cookie on the menu, with its price in cents and whether it can be baked today.
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        required: true
+        unique: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: product_name
+        logicalType: string
+        classification: public
+        required: true
+      - name: unit_price_cents
+        logicalType: integer
+        classification: public
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: is_available
+        logicalType: boolean
+        classification: public
+        required: true
+  - name: recipe_lines
+    physicalName: recipe_lines
+    description: Which ingredients go into which cookie.
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+      - name: ingredient_name
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
