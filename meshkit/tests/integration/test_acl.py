@@ -178,6 +178,16 @@ def test_a_quarantine_share_over_the_threshold_fails_keeping_the_quarantined_row
     assert mesh.views() == []
 
 
+def test_a_share_just_above_the_threshold_fails(mesh):
+    mesh.contract(customProperties=[{"property": "quarantine_threshold_pct", "value": 24}])
+    mesh.feed("ABC,1.50,3,a@x.io", "DEF,2.00,x,b@x.io", "GHI,3.00,5,c@x.io", "JKL,4.00,6,d@x.io")  # 1 of 4 = 25%
+    err = broken(mesh)
+    assert err.guarantee == "quarantine threshold"
+    assert "1 of 4" in err.detail
+    assert len(mesh.quarantine()) == 1
+    assert mesh.views() == []
+
+
 def test_a_share_exactly_at_the_threshold_does_not_fail(mesh):
     mesh.contract(customProperties=[{"property": "quarantine_threshold_pct", "value": 25}])
     mesh.feed("ABC,1.50,3,a@x.io", "DEF,2.00,x,b@x.io", "GHI,3.00,5,c@x.io", "JKL,4.00,6,d@x.io")  # 1 of 4 = 25%

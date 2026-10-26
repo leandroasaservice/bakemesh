@@ -188,6 +188,15 @@ def test_over_threshold_fails_keeping_quarantine_rows_and_staging_nothing(mesh):
     assert "products_v2__staging" not in mesh.schemas()
 
 
+def test_a_share_just_above_the_threshold_trips_the_breaker(mesh):
+    mesh.source([("ABC", 1.0, 1), ("DEF", 1.0, 1), ("GHI", 1.0, 1), ("JKL", -1.0, 1)])  # 25% bad
+    c = products(mesh, customProperties=[{"property": "quarantine_threshold_pct", "value": 24}])
+    err = broken(mesh, c)
+    assert err.guarantee == "quarantine threshold" and err.port == PORT
+    assert "1 of 4" in err.detail
+    assert len(mesh.quarantine()) == 1
+
+
 def test_share_equal_to_the_threshold_does_not_trip_the_breaker(mesh):
     mesh.source([("ABC", 1.0, 1), ("DEF", 1.0, 1), ("GHI", 1.0, 1), ("JKL", -1.0, 1)])  # 25% bad
     c = products(mesh, customProperties=[{"property": "quarantine_threshold_pct", "value": 25}])
