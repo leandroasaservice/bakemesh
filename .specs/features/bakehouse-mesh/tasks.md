@@ -259,8 +259,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B11
 **Requirement**: BH-01 (transactions), BH-19/BH-20 inputs
 
-**Done when**: 3,000 rows referencing existing customers/franchises, cookie names only, 16-digit card numbers, total rule holds on all rows; `duplicate-key` adds one copy of id 42; `over-threshold` gives 203 zero-quantity rows; deterministic · Gate quick passes · Test count ≥5
+**Done when**:
+
+- [x] 3,000 rows referencing existing customers/franchises, cookie names only, 16-digit card numbers, total rule holds on all rows; `duplicate-key` adds one copy of id 42; `over-threshold` gives 203 zero-quantity rows; deterministic
+- [x] Gate check passes: `uv run pytest ordering/tests -q -k sample` · Test count ≥5
 **Tests**: integration · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(ordering): generate till transactions with demo scenarios.`
 
 ---
