@@ -115,6 +115,12 @@ def test_the_contract_declares_only_card_last4_pii_and_restricted_and_carries_th
     assert by_name["card_last4"]["logicalTypeOptions"]["pattern"] == "^[0-9]{4}$"
 
 
+def test_the_contract_declares_the_quarantine_threshold_of_5_percent():
+    contract = yaml.safe_load(CONTRACT.read_text())
+    properties = {c["property"]: c["value"] for c in contract["customProperties"]}
+    assert properties["quarantine_threshold_pct"] == 5  # BH-19: the value the quarantine demo exceeds
+
+
 def test_datacontract_test_of_the_published_contract_passes_with_the_quality_check_passed(monkeypatch):
     monkeypatch.chdir(ROOT)  # the contract's database path is relative to the mesh root
     run = DataContract(data_contract_file=str(CONTRACT)).test()
