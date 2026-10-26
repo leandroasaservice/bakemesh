@@ -76,8 +76,9 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] `uv sync --all-packages` succeeds and `uv run python -c "import meshkit"` works from each domain folder
+- [x] `uv sync --all-packages` succeeds and `uv run python -c "import meshkit"` works from each domain folder
 **Tests**: none · **Gate**: build
+**Status**: Done
 **Commit**: `build: add the four domains as workspace members that depend on meshkit.`
 
 ---

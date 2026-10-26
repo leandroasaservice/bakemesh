@@ -13,6 +13,10 @@ resolution-markers = [
 [manifest]
 members = [
     "bakemesh",
+    "bakemesh-catalog",
+    "bakemesh-marketing",
+    "bakemesh-ordering",
+    "bakemesh-recommendations",
     "meshkit",
 ]
 
@@ -66,6 +70,50 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8" }]
+
+[[package]]
+name = "bakemesh-catalog"
+version = "0.1.0"
+source = { virtual = "catalog" }
+dependencies = [
+    { name = "meshkit" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "meshkit", editable = "meshkit" }]
+
+[[package]]
+name = "bakemesh-marketing"
+version = "0.1.0"
+source = { virtual = "marketing" }
+dependencies = [
+    { name = "meshkit" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "meshkit", editable = "meshkit" }]
+
+[[package]]
+name = "bakemesh-ordering"
+version = "0.1.0"
+source = { virtual = "ordering" }
+dependencies = [
+    { name = "meshkit" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "meshkit", editable = "meshkit" }]
+
+[[package]]
+name = "bakemesh-recommendations"
+version = "0.1.0"
+source = { virtual = "recommendations" }
+dependencies = [
+    { name = "meshkit" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "meshkit", editable = "meshkit" }]
 
 [[package]]
 name = "boto3"
