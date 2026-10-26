@@ -142,9 +142,10 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] Six cookies `ck-001`..`ck-006` with the Bakehouse names; Tokyo Tidbits' recipe includes matcha; every recipe ingredient exists in the feed; deterministic
-- [ ] Gate check passes: `uv run pytest catalog/tests -q -k sample` · Test count ≥3
+- [x] Six cookies `ck-001`..`ck-006` with the Bakehouse names; Tokyo Tidbits' recipe includes matcha; every recipe ingredient exists in the feed; deterministic
+- [x] Gate check passes: `uv run pytest catalog/tests -q -k sample` · Test count ≥3
 **Tests**: integration · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(catalog): generate the cookie recipe book.`
 
 ---
