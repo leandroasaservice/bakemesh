@@ -1,0 +1,36 @@
+# bakemesh
+
+Bakehouse is a cookie franchise, rebuilt as a small data mesh on a laptop: four domains (Catalog,
+Ordering, Recommendations, Marketing) publish nine data products to each other through ODCS data
+contracts, one domain guards itself from an external supplier feed with an anti-corruption layer, and
+all of them run on one platform library, `meshkit`, which enforces the contracts on DuckDB. The data is
+synthetic, and the mesh can be broken on purpose to watch each guarantee fail safely.
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/) (installs Python 3.12 or newer and the workspace)
+- [Task](https://taskfile.dev/)
+
+## Commands
+
+Run everything from the repository root.
+
+```sh
+task up         # install the workspace, generate the sample data, publish all nine products
+task test       # build the mesh, then run every test suite
+task demos      # run the five failure demos in sequence; each one rebuilds the mesh when it ends
+task breaking   # fail on a breaking contract change that keeps its major version (REF=<git ref>, default main)
+task clean      # delete the generated warehouse/ and external/ directories
+```
+
+`task --list` shows the rest, including `task lint` and one `task demo:<name>` per demo.
+
+## Docs
+
+- [Architecture](docs/architecture.md): domains, products, how data flows between them, where it lives.
+- [Contracts](docs/contracts.md): the conventions meshkit enforces and the guarantee each contract field triggers.
+- [Demos](docs/demos.md): what each failure demo breaks and what to look for in its output.
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE).

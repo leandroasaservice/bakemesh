@@ -435,6 +435,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B24 · **Requirement**: BH-24
 **Done when**: no reference material beyond commands and the docs index; every command listed exists in `task --list`
 **Tests**: none · **Gate**: build
+**Status**: Done
 **Commit**: `docs: add the README with the mesh commands.`
 
 ### B26: `docs/architecture.md`
