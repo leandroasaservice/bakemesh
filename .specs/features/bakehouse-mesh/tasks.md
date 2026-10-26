@@ -377,6 +377,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**: `restoring` restores files after a normal exit, an exception and a `KeyboardInterrupt`; `expect_failure` rejects exit 0 and missing needles · Quick gate passes · Test count ≥5
 **Tests**: unit · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(demos): add the harness that runs, asserts and restores each demo.`
 
 ---
