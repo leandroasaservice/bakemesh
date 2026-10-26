@@ -462,6 +462,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B27 · **Requirement**: BH-24
 **Done when**: one section per demo, matching BH-18..BH-22
 **Tests**: none · **Gate**: build
+**Status**: Done
 **Commit**: `docs: explain the five failure demos.`
 
 ---
