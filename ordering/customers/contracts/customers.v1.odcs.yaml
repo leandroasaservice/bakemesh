@@ -1,0 +1,83 @@
+# The customers of the tills. Everything that identifies a person is declared `pii: true` and
+# `restricted`; meshkit hashes those columns when it quarantines a row, so bad rows stay inspectable
+# without leaking the person.
+apiVersion: v3.1.0
+kind: DataContract
+id: ordering.customers
+name: Customers
+version: 1.0.0
+status: active
+domain: ordering
+team:
+  - username: ordering-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/ordering.duckdb
+    schema: customers
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 5
+schema:
+  - name: customers
+    physicalName: customers
+    description: One row per customer who has bought at a till, and whether they accept marketing.
+    properties:
+      - name: customer_id
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: first_name
+        logicalType: string
+        classification: restricted
+        required: true
+        customProperties:
+          - property: pii
+            value: true
+      - name: last_name
+        logicalType: string
+        classification: restricted
+        required: true
+        customProperties:
+          - property: pii
+            value: true
+      - name: email
+        logicalType: string
+        classification: restricted
+        required: true
+        logicalTypeOptions:
+          pattern: '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'
+        customProperties:
+          - property: pii
+            value: true
+      - name: phone
+        logicalType: string
+        classification: restricted
+        customProperties:
+          - property: pii
+            value: true
+      - name: postal_code
+        logicalType: string
+        classification: restricted
+        customProperties:
+          - property: pii
+            value: true
+      - name: city
+        logicalType: string
+        classification: internal
+        required: true
+      - name: country
+        logicalType: string
+        classification: internal
+        required: true
+      - name: marketing_opt_in
+        logicalType: boolean
+        classification: internal
+        required: true

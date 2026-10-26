@@ -242,8 +242,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B10
 **Requirement**: BH-03
 
-**Done when**: 298 published; quarantine holds ids 17 and 211 on `email` pattern with the email hashed in the payload · Full gate passes · Test count ≥3
+**Done when**:
+
+- [x] 298 published; quarantine holds ids 17 and 211 on `email` pattern with the email hashed in the payload
+- [x] Gate check passes: full gate · Test count ≥3
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(ordering): publish customers with their PII declared.`
 
 ---

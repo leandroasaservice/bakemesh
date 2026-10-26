@@ -23,6 +23,7 @@ tasks:
       - uv run python catalog/ingredients/run.py
       - uv run python catalog/products/run.py
       - uv run python ordering/franchises/run.py
+      - uv run python ordering/customers/run.py
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).
