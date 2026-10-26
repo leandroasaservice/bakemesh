@@ -3,6 +3,7 @@
 Expectations come from the spec (BH-01/BH-02) and from the till's own rows read in Python, not from the transform SQL.
 """
 
+import re
 from pathlib import Path
 
 import duckdb
@@ -48,6 +49,16 @@ def test_every_size_is_s_m_l_or_xl_and_coordinates_are_on_the_globe():
     rows = query("SELECT size, longitude, latitude FROM franchises.franchises")
     assert {size for size, _, _ in rows} <= {"S", "M", "L", "XL"}
     assert all(-180 <= lon <= 180 and -90 <= lat <= 90 for _, lon, lat in rows)
+
+
+def test_the_contract_declares_the_size_set_and_the_coordinate_ranges_the_spec_states():
+    contract = yaml.safe_load(CONTRACT.read_text())
+    [franchises] = contract["schema"]
+    options = {p["name"]: p.get("logicalTypeOptions", {}) for p in franchises["properties"]}
+    pattern = re.compile(options["size"]["pattern"])
+    assert {s for s in ("S", "M", "L", "XL", "XS", "XXL", "s", "", "SM", "S ") if pattern.search(s)} == {"S", "M", "L", "XL"}
+    assert (options["longitude"]["minimum"], options["longitude"]["maximum"]) == (-180, 180)
+    assert (options["latitude"]["minimum"], options["latitude"]["maximum"]) == (-90, 90)
 
 
 def test_the_primary_key_is_unique_and_the_run_is_logged_with_nothing_quarantined():

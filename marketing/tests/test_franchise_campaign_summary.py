@@ -104,6 +104,13 @@ def test_the_run_succeeds_and_the_contract_declares_no_pii_column(run_result):
     assert all(p["classification"] != "restricted" for p in schema["properties"])
 
 
+def test_the_contract_declares_the_audience_size_minimum_the_spec_states():
+    [schema] = yaml.safe_load(CONTRACT.read_text())["schema"]
+    audience_size = next(p for p in schema["properties"] if p["name"] == "audience_size")
+    assert audience_size["logicalType"] == "integer"
+    assert audience_size["logicalTypeOptions"]["minimum"] == 0
+
+
 def test_the_contract_reads_the_audience_and_the_franchises():
     contract = yaml.safe_load(CONTRACT.read_text())
     props = {c["property"]: c["value"] for c in contract["customProperties"]}

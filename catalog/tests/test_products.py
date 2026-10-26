@@ -4,6 +4,7 @@ Expectations come from the spec (BH-08/BH-09, AD-007) and are computed here in P
 published ingredients, not from the transform SQL.
 """
 
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -115,6 +116,16 @@ def test_one_run_published_both_contracts():
         ("products_v2.products", "2.0.0"),
         ("products_v2.recipe_lines", "2.0.0"),
     ]
+
+
+def test_the_v2_contract_declares_the_product_id_pattern_and_the_price_minimum_the_spec_states():
+    v2 = yaml.safe_load((CONTRACTS / "products.v2.odcs.yaml").read_text())
+    products = next(o for o in v2["schema"] if o["name"] == "products")
+    options = {p["name"]: p.get("logicalTypeOptions", {}) for p in products["properties"]}
+    assert options["product_id"]["pattern"] == "^ck-[0-9]{3}$"
+    pattern = re.compile(options["product_id"]["pattern"])
+    assert [bool(pattern.search(s)) for s in ("ck-001", "ck-999", "ck-1", "ck-0001", "xck-001", "ck-abc", "")] == [True, True, False, False, False, False, False]
+    assert options["unit_price_cents"]["minimum"] == 1
 
 
 def test_v1_is_deprecated_and_names_v2_as_its_successor():

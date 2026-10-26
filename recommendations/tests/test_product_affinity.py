@@ -85,6 +85,13 @@ def test_values_stay_in_the_contract_ranges_and_shared_customers_is_symmetric():
     assert all(got[(a, b)][0] == got[(b, a)][0] for (a, b) in got)
 
 
+def test_the_contract_declares_the_shared_customers_minimum_and_the_confidence_range_the_spec_states():
+    [schema] = yaml.safe_load(CONTRACT.read_text())["schema"]
+    options = {p["name"]: p.get("logicalTypeOptions", {}) for p in schema["properties"]}
+    assert options["shared_customers"]["minimum"] == 1
+    assert (options["confidence"]["minimum"], options["confidence"]["maximum"]) == (0, 1)
+
+
 def test_the_run_prints_the_products_v1_deprecation_warning_and_succeeds(run_result):
     assert run_result.returncode == 0, run_result.stderr
     assert DEPRECATION in run_result.stderr.splitlines()
