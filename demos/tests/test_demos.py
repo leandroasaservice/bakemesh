@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMOS = ["supplier-rename"]  # one entry per demo, in the order of the Taskfile `demos` task
+DEMOS = ["supplier-rename", "quarantine"]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
 
@@ -72,4 +72,13 @@ def test_supplier_rename_fails_the_acl_before_the_transform_and_restores_the_mes
     proc = run_demo("supplier-rename", built_mesh)
     assert "missing ['INGREDIENT']" in proc.stdout  # the ACL's message, shown by the demo
     assert "ingredients.ingredient_sources still holds 27 rows" in proc.stdout
+    assert "PASS" in proc.stdout
+
+
+def test_quarantine_labels_each_baseline_rule_then_the_breaker_blocks_the_publish(built_mesh):
+    proc = run_demo("quarantine", built_mesh)
+    for label in ("INGREDIENT not_null", "LATITUDE <=", "CONTINENT pattern", "email pattern", "quantity >="):
+        assert label in proc.stdout
+    assert "quarantine threshold" in proc.stdout and "203 of 3000" in proc.stdout
+    assert "transactions.transactions still holds 2997 rows" in proc.stdout
     assert "PASS" in proc.stdout

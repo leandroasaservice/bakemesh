@@ -65,10 +65,16 @@ tasks:
     cmds:
       - uv run python demos/supplier_rename.py
 
+  demo:quarantine:
+    desc: Demo - row quarantine, then the circuit breaker blocks a publish (BH-19).
+    cmds:
+      - uv run python demos/quarantine.py
+
   demos:
     desc: Run the five failure demos in sequence.
     cmds:
       - task: demo:supplier-rename
+      - task: demo:quarantine
 
   clean:
     desc: Delete the generated warehouse and external data.

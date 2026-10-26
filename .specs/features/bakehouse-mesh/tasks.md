@@ -397,6 +397,7 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B20 · **Requirement**: BH-19
 **Done when**: baseline counts 3/2/3 asserted with rule labels; breaker run fails, published 2,997 unchanged, new quarantine 203; clean afterwards · Full gate passes
 **Tests**: e2e · **Gate**: full
+**Status**: Done
 **Commit**: `feat(demos): show row quarantine and the circuit breaker.`
 
 ### B22: Demo `duplicate_key`
