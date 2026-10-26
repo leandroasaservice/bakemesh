@@ -225,8 +225,12 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 **Depends on**: B9
 **Requirement**: BH-01 (customers)
 
-**Done when**: 300 rows, the two planted emails, both opt-in values present, deterministic · Gate quick passes · Test count ≥3
+**Done when**:
+
+- [x] 300 rows, the two planted emails, both opt-in values present, deterministic
+- [x] Gate check passes: `uv run pytest ordering/tests -q -k sample` · Test count ≥3
 **Tests**: integration · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(ordering): generate till customers.`
 
 ---
