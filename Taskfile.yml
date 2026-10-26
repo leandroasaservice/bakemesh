@@ -11,7 +11,8 @@ tasks:
 
   sample:
     desc: Generate every source data set (external CSV feeds and operational schemas).
-    cmds: []
+    cmds:
+      - uv run python catalog/ingredients/generate_sample.py
 
   run:
     desc: Run every data product, in dependency order.

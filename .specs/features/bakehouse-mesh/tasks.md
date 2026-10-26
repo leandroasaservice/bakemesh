@@ -108,9 +108,10 @@ Product-task template (B4, B6, B7, B9, B11, B13–B17): the contract(s) in `cont
 
 **Done when**:
 
-- [ ] 30 rows; exactly the three planted bad rows; matcha's only supplier `APPROVED=N`; byte-identical on rerun; `rename-column` header has `INGREDIENT_NAME`, no `INGREDIENT`
-- [ ] Gate check passes: `uv run pytest catalog/tests -q -k sample` · Test count ≥4
+- [x] 30 rows; exactly the three planted bad rows; matcha's only supplier `APPROVED=N`; byte-identical on rerun; `rename-column` header has `INGREDIENT_NAME`, no `INGREDIENT`
+- [x] Gate check passes: `uv run pytest catalog/tests -q -k sample` · Test count ≥4
 **Tests**: integration · **Gate**: quick
+**Status**: Done
 **Commit**: `feat(catalog): generate the supplier's ingredient feed as an external CSV.`
 
 ---
