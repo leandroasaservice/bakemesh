@@ -63,6 +63,7 @@ rows with `quantity = 0` and runs `ordering/transactions`.
 **What to look for.**
 
 ```text
+==> start from a freshly built mesh
 ==> baseline: what each product quarantined on its last run, labelled with the rule that caught it
   ingredients: 3 quarantined {'LATITUDE <=': 1, 'INGREDIENT not_null': 1, 'CONTINENT pattern': 1}
   customers: 2 quarantined {'email pattern': 2}
@@ -120,6 +121,7 @@ the edited file. The contract file is restored afterwards, and the mesh is rebui
 
 ```text
 ==> (a) baseline: recommendations.product_affinity publishes 30 rows from catalog.products v1
+==> (a) Catalog renames product_name to name in products.products, bypassing its own contract gate
 ==> (a) run recommendations/product_affinity: its input view is bound to the upstream contract
   failed as expected (exit 1): meshkit: product_affinity.products [.../products.v1.odcs.yaml] broke input conformance: upstream catalog.products v1.0.0 object products: column product_name is missing
   recommendations.product_affinity still holds 30 rows
