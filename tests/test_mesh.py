@@ -1,6 +1,6 @@
 """BH-15 / BH-17 mesh-level checks. Not parallel-safe: `task up` rebuilds the shared warehouse.
 
-BH-15: `task up` on a clean checkout installs the workspace, runs every generator, then runs the nine products in a
+BH-15: `task up` on a clean checkout installs the workspace, runs every generator, then runs the ten products in a
 fixed order and exits 0. BH-17: no domain file outside `tests/` imports anything but meshkit, the standard library
 and duckdb, and none implements a contract check (no `datacontract`, no quarantine or rule logic).
 """
@@ -17,9 +17,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-DOMAINS = ("catalog", "ordering", "recommendations", "marketing")
+DOMAINS = ("catalog", "ordering", "recommendations", "marketing", "procurement")
 
-# BH-15, verbatim.
+# BH-15, verbatim, then procurement (which reads only Catalog and Ordering).
 PRODUCT_ORDER = [
     "catalog/ingredients",
     "catalog/products",
@@ -30,6 +30,7 @@ PRODUCT_ORDER = [
     "recommendations/next_cookie",
     "marketing/campaign_audience",
     "marketing/franchise_campaign_summary",
+    "procurement/supply_risk",
 ]
 RUN_COMMANDS = [f"uv run python {product}/run.py" for product in PRODUCT_ORDER]
 
@@ -213,7 +214,7 @@ def test_taskfile_lint_lints_every_contract_through_a_glob_that_matches_them_all
     assert "uv run datacontract lint " in script
     contracts = {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
     on_disk = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.odcs.yaml") if not {".venv", "node_modules"} & set(p.parts)}
-    assert len(contracts) == 11 and contracts == on_disk, "the lint glob must match every contract in the mesh"
+    assert len(contracts) == 12 and contracts == on_disk, "the lint glob must match every contract in the mesh"
 
 
 def test_taskfile_breaking_checks_against_main_unless_a_ref_is_given():

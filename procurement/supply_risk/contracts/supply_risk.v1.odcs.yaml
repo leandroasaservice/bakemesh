@@ -1,0 +1,178 @@
+# How exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an
+# ingredient with one approved supplier or none. Joins Catalog's approved suppliers and recipes (products
+# read at major 2) to Ordering's sales. Sales are matched to the menu by product_name, because the tills
+# record the cookie by name. A cookie is `blocked` exactly when Catalog marks it unavailable; the second
+# quality check of product_risk holds the two definitions together.
+apiVersion: v3.1.0
+kind: DataContract
+id: procurement.supply_risk
+name: Supply risk
+version: 1.0.0
+status: active
+domain: procurement
+team:
+  - username: procurement-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/procurement.duckdb
+    schema: supply_risk
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 0
+  - property: inputs
+    value:
+      - name: ingredients
+        contract: catalog/ingredients/contracts/ingredients.v1.odcs.yaml
+        object: ingredient_sources
+      - name: products
+        contract: catalog/products/contracts/products.v2.odcs.yaml
+        object: products
+      - name: recipe_lines
+        contract: catalog/products/contracts/products.v2.odcs.yaml
+        object: recipe_lines
+      - name: transactions
+        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        object: transactions
+schema:
+  - name: product_risk
+    physicalName: product_risk
+    description: One row per cookie on the menu, with its supply risk and the revenue the tills took on it.
+    quality:
+      - type: sql
+        description: risk_level follows from the ingredient counts
+        query: >-
+          SELECT COUNT(*) FROM {model} WHERE risk_level <> CASE WHEN blocked_ingredients > 0 THEN 'blocked'
+          WHEN single_source_ingredients > 0 THEN 'single_source' ELSE 'diversified' END
+        mustBe: 0
+      - type: sql
+        description: a cookie is blocked exactly when Catalog marks it unavailable
+        query: SELECT COUNT(*) FROM {model} WHERE (risk_level = 'blocked') = is_available
+        mustBe: 0
+      - type: sql
+        description: revenue at risk is the whole revenue of an at-risk cookie and 0 otherwise
+        query: >-
+          SELECT COUNT(*) FROM {model} WHERE revenue_at_risk_cents <>
+          CASE WHEN risk_level = 'diversified' THEN 0 ELSE revenue_cents END
+        mustBe: 0
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        required: true
+        unique: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: product_name
+        logicalType: string
+        classification: public
+        required: true
+      - name: is_available
+        logicalType: boolean
+        classification: public
+        required: true
+      - name: ingredient_count
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: blocked_ingredients
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: single_source_ingredients
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: risk_level
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^(blocked|single_source|diversified)$"
+      - name: sales_count
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: units_sold
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: revenue_cents
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: revenue_at_risk_cents
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+  - name: ingredient_exposure
+    physicalName: ingredient_exposure
+    description: One row per recipe line, with the approved supply behind that ingredient.
+    quality:
+      - type: sql
+        description: supply_status follows from approved_suppliers
+        query: >-
+          SELECT COUNT(*) FROM {model} WHERE supply_status <> CASE WHEN approved_suppliers = 0 THEN 'blocked'
+          WHEN approved_suppliers = 1 THEN 'single_source' ELSE 'diversified' END
+        mustBe: 0
+    properties:
+      - name: product_id
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 1
+        required: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: ingredient_name
+        logicalType: string
+        classification: public
+        primaryKey: true
+        primaryKeyPosition: 2
+        required: true
+        logicalTypeOptions:
+          pattern: "^[a-z ]+$"
+      - name: approved_suppliers
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: unapproved_suppliers
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: approved_origin_continents
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: supply_status
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^(blocked|single_source|diversified)$"

@@ -5,7 +5,7 @@ version: "3"
 
 tasks:
   setup:
-    desc: Install the workspace (meshkit and the four domains).
+    desc: Install the workspace (meshkit and the five domains).
     cmds:
       - uv sync --all-packages
 
@@ -30,6 +30,7 @@ tasks:
       - uv run python recommendations/next_cookie/run.py
       - uv run python marketing/campaign_audience/run.py
       - uv run python marketing/franchise_campaign_summary/run.py
+      - uv run python procurement/supply_risk/run.py
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).

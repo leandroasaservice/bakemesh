@@ -1,7 +1,7 @@
 # bakemesh
 
-Bakehouse is a cookie franchise, rebuilt as a small data mesh on a laptop: four domains (Catalog,
-Ordering, Recommendations, Marketing) publish nine data products to each other through ODCS data
+Bakehouse is a cookie franchise, rebuilt as a small data mesh on a laptop: five domains (Catalog,
+Ordering, Recommendations, Marketing, Procurement) publish ten data products to each other through ODCS data
 contracts, one domain guards itself from an external supplier feed with an anti-corruption layer, and
 all of them run on one platform library, `meshkit`, which enforces the contracts on DuckDB. The data is
 synthetic, and the mesh can be broken on purpose to watch each guarantee fail safely.
@@ -16,7 +16,7 @@ synthetic, and the mesh can be broken on purpose to watch each guarantee fail sa
 Run everything from the repository root.
 
 ```sh
-task up         # install the workspace, generate the sample data, publish all nine products
+task up         # install the workspace, generate the sample data, publish all ten products
 task test       # build the mesh, then run every test suite
 task demos      # run the five failure demos in sequence; each one rebuilds the mesh when it ends
 task breaking   # fail on a breaking contract change that keeps its major version (REF=<git ref>, default main)
@@ -40,6 +40,7 @@ task clean      # delete the generated warehouse/ and external/ directories
 | [ordering](ordering/README.md) | [franchises](ordering/franchises/README.md), [customers](ordering/customers/README.md), [transactions](ordering/transactions/README.md) |
 | [recommendations](recommendations/README.md) | [product_affinity](recommendations/product_affinity/README.md), [next_cookie](recommendations/next_cookie/README.md) |
 | [marketing](marketing/README.md) | [campaign_audience](marketing/campaign_audience/README.md), [franchise_campaign_summary](marketing/franchise_campaign_summary/README.md) |
+| [procurement](procurement/README.md) | [supply_risk](procurement/supply_risk/README.md) |
 
 ## License
 

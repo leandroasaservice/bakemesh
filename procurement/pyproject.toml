@@ -1,0 +1,12 @@
+[project]
+name = "procurement"
+version = "0.1.0"
+description = "Bakehouse procurement domain: supply risk of the cookie menu."
+requires-python = ">=3.12"
+dependencies = ["meshkit>=0.1,<0.2"]
+
+[tool.uv.sources]
+meshkit = { workspace = true }
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
