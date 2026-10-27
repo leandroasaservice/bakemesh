@@ -120,8 +120,8 @@ SQL, and checks:
 - `shared_customers` and `confidence` equal the recomputed values, for exactly the same set of pairs;
 - values stay in the contract ranges and `shared_customers` is symmetric;
 - the contract declares `shared_customers` minimum 1 and `confidence` 0..1;
-- the run exits 0 and prints the products v1 deprecation line above;
-- the contract's id, version, status, two inputs and pair primary key;
+- the run exits 0, prints the products v1 deprecation line above and no traceback;
+- the contract's id, version, status, two inputs and pair primary key, and a `classification` on every column;
 - `ops.runs` records the latest published run with contract version 1.0.0, the published row count
   and 0 quarantined rows.
 
