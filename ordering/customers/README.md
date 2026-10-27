@@ -1,0 +1,118 @@
+# ordering/customers
+
+The customers of the tills: one row per customer who has bought at a till, with their name, contact details,
+city, country and whether they accept marketing (`marketing_opt_in`). It is the people register of the mesh,
+and the only Ordering product that is mostly PII. Owner (contract `team`): `ordering-team`.
+Part of the [ordering domain](../README.md).
+
+## Contract
+
+| File | Id | Version | Status | Role | Server |
+| --- | --- | --- | --- | --- | --- |
+| [`customers.v1.odcs.yaml`](contracts/customers.v1.odcs.yaml) | `ordering.customers` | 1.0.0 | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `customers` |
+
+The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
+
+## Inputs
+
+There is no `inputs` entry. The product reads `till.customers`, a table in the domain's own operational `till`
+schema in `warehouse/ordering.duckdb`, written by [`generate_sample.py`](generate_sample.py). meshkit opens that
+file for writing and the transform refers to the table by its schema name; no view is bound. The `till`
+schema is internal to Ordering and uncontracted.
+
+The till keeps its own column names; the transform renames three of them into the published vocabulary:
+
+| Till column (`till.customers`) | Published column |
+| --- | --- |
+| `email_address` | `email` |
+| `phone_number` | `phone` |
+| `postal_zip_code` | `postal_code` |
+
+The other columns (`customer_id`, `first_name`, `last_name`, `city`, `country`, `marketing_opt_in`) keep their names.
+
+## Output
+
+Table `customers.customers`. `quarantine_threshold_pct`: **5**.
+
+| Column | Type | Classification | PII | Constraints |
+| --- | --- | --- | --- | --- |
+| `customer_id` | integer | internal | no | primary key, required, unique |
+| `first_name` | string | restricted | yes | required |
+| `last_name` | string | restricted | yes | required |
+| `email` | string | restricted | yes | required, pattern `^[^@\s]+@[^@\s]+\.[a-z]{2,}$` |
+| `phone` | string | restricted | yes | optional |
+| `postal_code` | string | restricted | yes | optional |
+| `city` | string | internal | no | required |
+| `country` | string | internal | no | required |
+| `marketing_opt_in` | boolean | internal | no | required |
+
+**PII.** Five columns carry `customProperties` `pii: true` and `classification: restricted`: `first_name`,
+`last_name`, `email`, `phone`, `postal_code`. meshkit refuses a contract where `pii` is not paired with
+`restricted`. The published table holds these values as they are (they are the product's content); the
+contract is what tells consumers to treat them as personal data. A product that republishes a column of the
+same name must declare it `pii: true` too (name-based check, see
+[contracts.md](../../docs/contracts.md#classification-and-pii)). In quarantine the PII is not kept in clear,
+see below.
+
+## What the transform does
+
+[`transform/customers.v1/customers.sql`](transform/customers.v1/customers.sql) is one `SELECT` from
+`till.customers`: it selects the nine columns and applies the three renames above. It does not filter, clean
+or derive anything. In particular a malformed email passes through untouched: the contract's `email` pattern
+quarantines it, the transform does not repair it.
+
+## Data quality in action
+
+- **Row rules (quarantine).** On the sample data two customers break the `email` pattern and are quarantined
+  with the rule label `email pattern`:
+  - id 17, email `dana.whitfield.example.com` (no `@`)
+  - id 211, email `omar@@mail.example.org` (two `@`)
+- **PII in quarantine.** The `payload` of a quarantined row is the row as JSON, with the published column
+  names. Each of the five PII columns holds the SHA-256 hex digest of its value instead of the value (a null,
+  e.g. a missing phone, stays null); the other columns (`customer_id`, `city`, `country`, `marketing_opt_in`)
+  are kept. The tests check that the original email appears nowhere in the payload.
+- **Dataset rules (fail the run).** A repeated `customer_id` fails with `broke unique`. If more than 5 % of the
+  input rows are quarantined (more than 15 of 300), the run fails with `broke quarantine threshold`, nothing
+  is published and the previous snapshot keeps serving.
+- **Expected counts on the sample data:** 300 input, **298 published, 2 quarantined**
+  (`ops.runs`: `ordering.customers`, `1.0.0`, 300, 298, 2). The quarantine table
+  `ops.customers__customers__quarantine` is append-only; filter by the latest `run_id`.
+
+## Sample data
+
+[`generate_sample.py`](generate_sample.py) writes `till.customers` with `CREATE OR REPLACE TABLE`, so it
+replaces only that table.
+
+- Synthetic and deterministic: 300 customers, ids 1 to 300, names and cities drawn from fixed lists by a
+  generator seeded with `20261025`. About 60 % have opted in to marketing; phone is missing for some customers
+  and postal code for others (the contract makes both optional). Emails are `first.last<id>@<domain>` in lower
+  case, except the two planted ones above. Rewriting gives identical rows.
+- `--root PATH`: the mesh root whose `warehouse/ordering.duckdb` is written (default: this repository).
+- No `--scenario` flag.
+- It has no dependency on the other generators, but `ordering/transactions` needs `till.customers` to exist,
+  so run it before the transactions generator.
+
+```sh
+uv run python ordering/customers/generate_sample.py [--root PATH]
+```
+
+## Run and test
+
+```sh
+uv run python ordering/customers/run.py      # publish customers.customers
+task up                                      # setup, generate every sample, publish every product
+uv run pytest ordering/tests/test_customers.py ordering/tests/test_customers_sample.py -q
+```
+
+`run.py` prints `customers.customers.customers v1.0.0: published 298, quarantined 2` on the sample data.
+
+| Test file | What it checks |
+| --- | --- |
+| [`test_customers.py`](../tests/test_customers.py) | Needs the built mesh. 298 of the 300 customers published, all with a well-formed email; quarantine holds ids 17 and 211 under `email pattern`; the quarantined payload holds the SHA-256 of every PII column and not the email; the contract declares exactly the five PII columns as `restricted`; published rows equal the till rows with the renames; the run log shows 300 / 298 / 2 |
+| [`test_customers_sample.py`](../tests/test_customers_sample.py) | Runs the generator against a temporary root. 300 ids from 1 to 300; exactly customers 17 and 211 have a malformed email; both opt-in values present and never null (roughly 40 to 80 % opted in); phone and postal code present for most customers but not all; a rerun gives identical rows |
+
+## Failure demos
+
+No demo breaks this product. The [`quarantine`](../../docs/demos.md#quarantine) demo reads its baseline
+quarantine (`customers: 2 quarantined {'email pattern': 2}`) before it breaks `ordering/transactions`, and
+shows that the customers' PII appears in quarantine as SHA-256 digests.
