@@ -50,36 +50,50 @@ def _sql_findings(code: str) -> list[str]:
     return [f"rule logic in SQL: {m.group(0)!r}" for m in SQL_RULE.finditer(SQL_COMMENT.sub(" ", code))]
 
 
+def _import_findings(node: ast.AST) -> list[str]:
+    if isinstance(node, ast.Import):
+        modules = [alias.name for alias in node.names]
+    elif isinstance(node, ast.ImportFrom):
+        modules = ["." * node.level + (node.module or "")]
+    else:
+        return []
+    found = []
+    for module in modules:
+        if module.split(".")[0] not in ALLOWED_IMPORTS:
+            found.append(f"imports {module!r}, not meshkit, the standard library or duckdb")
+        if module.split(".")[0] == "re":
+            found.append("imports re: pattern rules belong to the contract")
+    return found
+
+
+def _check_findings(node: ast.AST) -> list[str]:
+    found = []
+    if isinstance(node, ast.Assert):
+        found.append("assert statement (a check)")
+    if isinstance(node, ast.Raise) and not (
+        isinstance(node.exc, ast.Call) and getattr(node.exc.func, "id", None) == "SystemExit"
+    ):
+        found.append("raises something other than SystemExit (a check)")
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and RULE_FUNCTION.match(node.name):
+        found.append(f"function {node.name!r} reads as a check")
+    return found
+
+
+def _rule_findings(node: ast.AST) -> list[str]:
+    found = []
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        found.extend(_sql_findings(node.value))
+    for name in (getattr(node, "id", None), getattr(node, "attr", None)):
+        if name and "quarantine" in name.lower():
+            found.append(f"uses {name!r}: quarantine is meshkit's")
+    return found
+
+
 def scan_python(source: str) -> list[str]:
     """Violations of BH-17 in one Python file's source."""
-    found = []
-    if "datacontract" in source.lower():
-        found.append("references datacontract")
+    found = ["references datacontract"] if "datacontract" in source.lower() else []
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            modules = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            modules = ["." * node.level + (node.module or "")]
-        else:
-            modules = []
-        for module in modules:
-            if module.split(".")[0] not in ALLOWED_IMPORTS:
-                found.append(f"imports {module!r}, not meshkit, the standard library or duckdb")
-            if module.split(".")[0] == "re":
-                found.append("imports re: pattern rules belong to the contract")
-        if isinstance(node, ast.Assert):
-            found.append("assert statement (a check)")
-        if isinstance(node, ast.Raise) and not (
-            isinstance(node.exc, ast.Call) and getattr(node.exc.func, "id", None) == "SystemExit"
-        ):
-            found.append("raises something other than SystemExit (a check)")
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and RULE_FUNCTION.match(node.name):
-            found.append(f"function {node.name!r} reads as a check")
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            found.extend(_sql_findings(node.value))
-        for name in (getattr(node, "id", None), getattr(node, "attr", None)):
-            if name and "quarantine" in name.lower():
-                found.append(f"uses {name!r}: quarantine is meshkit's")
+        found += _import_findings(node) + _check_findings(node) + _rule_findings(node)
     return found
 
 
