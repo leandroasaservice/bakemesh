@@ -62,8 +62,8 @@ is one `SELECT` over the view `supplier_feed`:
 
 1. `SUPPLIER_ID` becomes `supplier_id`; `SUPPLIER_NAME` becomes `supplier_name`;
    `CONTINENT` becomes `origin_continent`; `CITY` becomes `origin_city`.
-2. `INGREDIENT` becomes `ingredient_name` after `lower(trim(...))`, so `Butter`, `EGGS` and
-   ` cinnamon` are published as `butter`, `eggs` and `cinnamon`.
+2. `INGREDIENT` becomes `ingredient_name` after `lower(trim(...))`, so `"Butter"`, `"EGGS"` and
+   `" cinnamon"` are published as `butter`, `eggs` and `cinnamon`.
 3. `APPROVED = 'Y'` becomes the boolean `is_approved`; any other value of `APPROVED` gives `false`
    (the ACL pattern already limits it to `Y` or `N`).
 4. `DISTRICT`, `SIZE`, `LONGITUDE` and `LATITUDE` are not selected.
