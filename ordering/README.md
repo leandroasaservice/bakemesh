@@ -48,6 +48,7 @@ graph LR
     FR -- franchises.v1 --> CA
     TX -- transactions.v1 --> CA
     FR -- franchises.v1 --> SUM[marketing/franchise_campaign_summary]
+    TX -- transactions.v1 --> SR[procurement/supply_risk]
 ```
 
 | Consumer | Reads (view name in its SQL) | Declared in |
@@ -56,6 +57,7 @@ graph LR
 | `recommendations/next_cookie` | `transactions` | [`next_cookie.v1.odcs.yaml`](../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml) |
 | `marketing/campaign_audience` | `customers`, `franchises`, `transactions` | [`campaign_audience.v1.odcs.yaml`](../marketing/campaign_audience/contracts/campaign_audience.v1.odcs.yaml) |
 | `marketing/franchise_campaign_summary` | `franchises` | [`franchise_campaign_summary.v1.odcs.yaml`](../marketing/franchise_campaign_summary/contracts/franchise_campaign_summary.v1.odcs.yaml) |
+| `procurement/supply_risk` | `transactions` | [`supply_risk.v1.odcs.yaml`](../procurement/supply_risk/contracts/supply_risk.v1.odcs.yaml) |
 
 For each of these, meshkit finds the table through the Ordering contract's `servers` entry, exposes only
 the columns the contract declares, and fails the consumer's run before its transform if the table does not
@@ -77,8 +79,8 @@ task up       # setup, sample, run
   customers, transactions. That order is a real dependency: the transactions generator reads the ids in
   `till.customers` and `till.franchises`.
 - In `task run`, Ordering's three products come after `catalog/products` and before every consumer
-  (`recommendations/*`, `marketing/*`). The three Ordering runs do not read each other, but the consumers
-  read all of them.
+  (`recommendations/*`, `marketing/*`, `procurement/*`). The three Ordering runs do not read each other,
+  but the consumers read all of them.
 
 ## Tests
 

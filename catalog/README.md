@@ -32,6 +32,8 @@ recipe_book.* (catalog.duckdb, uncontracted, own schema) -----+
         products.v1 (deprecated) --> recommendations/product_affinity
         products.v1 (deprecated) --> recommendations/next_cookie
         products.v2              --> marketing/campaign_audience
+        products.v2              --> procurement/supply_risk  (products, recipe_lines)
+catalog/ingredients  --- ingredients.v1 --->  procurement/supply_risk
 ```
 
 The edges are the `inputs` entries declared in the contracts:
@@ -44,9 +46,12 @@ The edges are the `inputs` entries declared in the contracts:
 | `products` v1 to `recommendations/product_affinity` | `product_affinity.v1.odcs.yaml` | deprecated upstream: meshkit prints a warning and continues |
 | `products` v1 to `recommendations/next_cookie` | `next_cookie.v1.odcs.yaml` | deprecated upstream: warning |
 | `products` v2 to `marketing/campaign_audience` | `campaign_audience.v1.odcs.yaml` | no warning |
+| `products` v2 to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (inputs `products`, `recipe_lines`) | no warning |
+| `ingredients` to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (input `ingredients`) | the only reader of `ingredients` outside Catalog |
 
-Catalog reads no other domain. No other domain reads `ingredients`, `recipe_book` or the ACL view;
-other domains see only the published `products` tables, and only through the `products` contracts.
+Catalog reads no other domain. No other domain reads `recipe_book` or the ACL view; other domains see
+only the published tables, and only through the contracts: `products` (Recommendations at v1, Marketing
+and Procurement at v2) and `ingredients` (Procurement).
 
 ## Data location
 
@@ -67,7 +72,7 @@ other domains see only the published `products` tables, and only through the `pr
 The Taskfile `run` task runs the products in dependency order, and Catalog comes first:
 
 ```text
-catalog/ingredients  ->  catalog/products  ->  ordering/...  ->  recommendations/...  ->  marketing/...
+catalog/ingredients  ->  catalog/products  ->  ordering/...  ->  recommendations/...  ->  marketing/...  ->  procurement/...
 ```
 
 `ingredients` must run before `products` because `products` reads the published

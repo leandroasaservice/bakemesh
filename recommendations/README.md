@@ -71,7 +71,7 @@ before `next_cookie`:
 ```text
 catalog/ingredients -> catalog/products -> ordering/franchises -> ordering/customers -> ordering/transactions
   -> recommendations/product_affinity -> recommendations/next_cookie
-  -> marketing/campaign_audience -> marketing/franchise_campaign_summary
+  -> marketing/campaign_audience -> marketing/franchise_campaign_summary -> procurement/supply_risk
 ```
 
 ```bash

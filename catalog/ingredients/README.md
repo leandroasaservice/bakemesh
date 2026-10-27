@@ -13,7 +13,9 @@ team: `catalog-team` (owner, both contracts). Part of the [catalog domain](../RE
 | [`supplier_feed.acl.odcs.yaml`](contracts/supplier_feed.acl.odcs.yaml) | `catalog.supplier-feed` | 1.0.0 | active | ACL (input) | CSV `external/supplier/ingredients_feed.csv` |
 
 The output contract declares `slaProperties` `frequency` of 1 day. Readers of the table (here:
-[`products`](../products/README.md)) get a staleness warning if its last published run is older.
+[`products`](../products/README.md) in the same domain and
+[`supply_risk`](../../procurement/supply_risk/README.md) in Procurement) get a staleness warning if its
+last published run is older.
 
 ## Inputs
 

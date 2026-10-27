@@ -1,6 +1,6 @@
 # Architecture
 
-bakemesh is a data mesh for a fictional cookie franchise. Four domains own their data, publish it as
+bakemesh is a data mesh for a fictional cookie franchise. Five domains own their data, publish it as
 data products, and read each other only through the products' contracts. A platform library,
 `meshkit`, enforces those contracts on every run. The commands are in the [README](../README.md); the
 contract fields meshkit reads are in [contracts.md](contracts.md).
@@ -9,8 +9,9 @@ contract fields meshkit reads are in [contracts.md](contracts.md).
 
 A domain is a folder; a product is a folder inside it: `<domain>/<product>/`. Each product holds
 `contracts/` (ODCS data contracts), `transform/<contract file stem>/<object>.sql` (one `SELECT` per
-published table), `generate_sample.py` (writes the synthetic source data) and a `run.py` of a few lines
-that hands the folder to `meshkit.run_product`. No domain file implements a contract check; that is
+published table) and a `run.py` of a few lines that hands the folder to `meshkit.run_product`. The five
+source-aligned products (Catalog's and Ordering's) also hold a `generate_sample.py` that writes their
+synthetic source data; the derived products have none. No domain file implements a contract check; that is
 meshkit's job.
 
 | Domain | Product | Publishes (schema.object) | Reads |
@@ -24,9 +25,10 @@ meshkit's job.
 | Recommendations | `next_cookie` | `next_cookie.next_cookie` | `transactions`, `products` v1, `product_affinity` |
 | Marketing | `campaign_audience` | `campaign_audience.campaign_audience` | `customers`, `franchises`, `transactions`, `next_cookie`, `products` v2 |
 | Marketing | `franchise_campaign_summary` | `franchise_campaign_summary.franchise_campaign_summary` | `campaign_audience`, `franchises` |
+| Procurement | `supply_risk` | `supply_risk.product_risk`, `supply_risk.ingredient_exposure` | `ingredients`, `products` v2 (`products`, `recipe_lines`), `transactions` |
 
-That is nine products, ten output contracts (`products` publishes two, one per major version) and one
-ACL contract (`supplier_feed.acl.odcs.yaml`), eleven contract files in all.
+That is ten products, eleven output contracts (`products` publishes two, one per major version) and one
+ACL contract (`supplier_feed.acl.odcs.yaml`), twelve contract files in all.
 
 - **Catalog** guards itself from the supplier and serves the menu. `ingredients` translates the
   supplier's vocabulary (`SUPPLIER_ID`, `INGREDIENT`, `APPROVED` as `Y`/`N`, ...) into Catalog's own
@@ -41,6 +43,9 @@ ACL contract (`supplier_feed.acl.odcs.yaml`), eleven contract files in all.
 - **Marketing** builds the campaign. `campaign_audience` holds the opted-in customers that have a
   suggestion, with an offer and a home franchise; `franchise_campaign_summary` counts the audience per
   franchise.
+- **Procurement** watches the supply behind the menu. `supply_risk` scores each cookie by its
+  ingredients' approved suppliers (`blocked`, `single_source` or `diversified`), sums what the tills
+  sold of it as the revenue at risk, and lists each recipe line's supplier counts. Nothing reads it yet.
 
 ## Flow between products
 
@@ -64,6 +69,9 @@ graph LR
     PRD -- products.v2 --> CA
     CA -- campaign_audience.v1 --> SUM[marketing/franchise_campaign_summary]
     FR -- franchises.v1 --> SUM
+    ING -- ingredients.v1 --> SR[procurement/supply_risk]
+    PRD -- products.v2 --> SR
+    TX -- transactions.v1 --> SR
 ```
 
 An arrow labelled with a contract is a declared `inputs` entry of the reading product (see
@@ -91,6 +99,9 @@ contract. An unlabelled arrow is a domain reading its own operational schema; no
 | `products` v2 to `campaign_audience` | `campaign_audience.v1` | `products` | Marketing has migrated to v2: no warning, price in cents |
 | `campaign_audience` to `franchise_campaign_summary` | `franchise_campaign_summary.v1` | `campaign_audience` | Same domain: read in place |
 | `franchises` to `franchise_campaign_summary` | `franchise_campaign_summary.v1` | `franchises` | One summary row per franchise, including those without an audience |
+| `ingredients` to `supply_risk` | `supply_risk.v1` | `ingredients` | Approved suppliers per ingredient; an ingredient no supplier offers counts as blocked |
+| `products` v2 to `supply_risk` | `supply_risk.v1` | `products`, `recipe_lines` | Two inputs on one contract, one per object; no warning |
+| `transactions` to `supply_risk` | `supply_risk.v1` | `transactions` | Sales joined to the menu by `product_name`; unknown names are ignored |
 
 `products` v1 and v2 describe the same six cookies and are both published, so Recommendations can
 migrate on its own schedule while Marketing already reads v2 (see [the contract-v2
@@ -99,7 +110,8 @@ demo](demos.md#contract-v2)).
 The Taskfile lists the products in dependency order; meshkit does not derive an order from the
 contracts. `task run` publishes: `catalog/ingredients`, `catalog/products`, `ordering/franchises`,
 `ordering/customers`, `ordering/transactions`, `recommendations/product_affinity`,
-`recommendations/next_cookie`, `marketing/campaign_audience`, `marketing/franchise_campaign_summary`.
+`recommendations/next_cookie`, `marketing/campaign_audience`, `marketing/franchise_campaign_summary`,
+`procurement/supply_risk`.
 
 ## Where data lives
 
@@ -109,6 +121,7 @@ warehouse/catalog.duckdb                   one DuckDB file per domain
 warehouse/ordering.duckdb
 warehouse/recommendations.duckdb
 warehouse/marketing.duckdb
+warehouse/procurement.duckdb
 ```
 
 `warehouse/` and `external/` are generated and git-ignored; `task clean` deletes both and `task up`

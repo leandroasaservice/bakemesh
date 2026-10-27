@@ -66,12 +66,13 @@ generator: its input data comes from the upstream products listed above.
 ## Run order
 
 `task run` publishes the products in a fixed order (the Taskfile lists them; meshkit does not derive it
-from the contracts). Marketing runs last, after everything it reads:
+from the contracts). Marketing runs after everything it reads; only `procurement/supply_risk`, which
+reads no Marketing product, comes after it:
 
 ```text
 catalog/ingredients -> catalog/products -> ordering/franchises -> ordering/customers -> ordering/transactions
 -> recommendations/product_affinity -> recommendations/next_cookie
--> marketing/campaign_audience -> marketing/franchise_campaign_summary
+-> marketing/campaign_audience -> marketing/franchise_campaign_summary -> procurement/supply_risk
 ```
 
 `campaign_audience` must run before `franchise_campaign_summary`, which reads its published table.
