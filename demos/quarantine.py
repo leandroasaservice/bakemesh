@@ -44,11 +44,18 @@ def main() -> int:
         expect(published == 2997, "2,997 published transactions", str(published))
 
         step("the till writes 200 more quantity = 0 rows: 203 of 3,000 breach quantity >= 1")
-        generated = sh("uv", "run", "python", "ordering/transactions/generate_sample.py", "--scenario", "over-threshold")
+        generated = sh(
+            "uv", "run", "python", "ordering/transactions/generate_sample.py", "--scenario", "over-threshold"
+        )
         expect(generated.returncode == 0, "the over-threshold till data to be written", generated.stderr.strip())
 
         step("run ordering/transactions: 6.8% quarantined is over the contract's 5% threshold")
-        expect_failure(sh("uv", "run", "python", "ordering/transactions/run.py"), "meshkit: ", "quarantine threshold", "203 of 3000")
+        expect_failure(
+            sh("uv", "run", "python", "ordering/transactions/run.py"),
+            "meshkit: ",
+            "quarantine threshold",
+            "203 of 3000",
+        )
 
         step("the breaker kept the last good snapshot and the bad rows are in quarantine")
         after = count("ordering", "transactions.transactions")

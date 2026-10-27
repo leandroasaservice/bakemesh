@@ -5,11 +5,11 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-
-from meshkit import audit
 from meshkit.contract import load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
+
+from meshkit import audit
 
 NO_NEGATIVE_PRICES = {
     "type": "sql",
@@ -76,7 +76,11 @@ def test_failing_quality_check_fails_naming_the_check_and_the_reason(mesh):
 
 
 def test_every_failed_check_is_named(mesh):
-    small_prices = {**NO_NEGATIVE_PRICES, "description": "prices are small", "query": "SELECT count(*) FROM products WHERE unit_price > 100"}
+    small_prices = {
+        **NO_NEGATIVE_PRICES,
+        "description": "prices are small",
+        "query": "SELECT count(*) FROM products WHERE unit_price > 100",
+    }
     mesh.tables(staged=[("ABC", 500.0), ("DEF", -2.0)], published=[])
     with pytest.raises(GuaranteeBroken) as exc:
         audit.staged(mesh.product, mesh.contract(quality=[NO_NEGATIVE_PRICES, small_prices]))

@@ -6,12 +6,12 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-
-from meshkit import inputs, runlog
 from meshkit.contract import InputDecl, load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import PortResult, RunContext
+
+from meshkit import inputs, runlog
 
 UPSTREAM_REL = "catalog/products/contracts/products.v2.odcs.yaml"
 PROPS = [
@@ -181,9 +181,7 @@ def test_declaring_an_object_the_upstream_contract_lacks_fails_naming_it(mesh):
 
 def test_a_deprecated_upstream_warns_naming_it_and_its_successor_then_binds(mesh, capsys):
     successor = "catalog/products/contracts/products.v3.odcs.yaml"
-    mesh.upstream_contract(
-        status="deprecated", customProperties=[{"property": "superseded_by", "value": successor}]
-    )
+    mesh.upstream_contract(status="deprecated", customProperties=[{"property": "superseded_by", "value": successor}])
     mesh.upstream_data()
     mesh.connect()
     (bound,) = bind(mesh, decl())

@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from meshkit.contract import InputDecl, is_pii, load, prop_custom
 from meshkit.errors import GuaranteeBroken
 

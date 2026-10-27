@@ -43,7 +43,9 @@ def customer_rows() -> list[tuple]:
         city, country, postal_prefix = rng.choice(CITIES)
         email = MALFORMED.get(customer_id) or f"{first}.{last}{customer_id}@{rng.choice(EMAIL_DOMAINS)}".lower()
         # Phone and postal code are optional in the till: some customers never gave them.
-        phone = f"+{rng.randint(10, 99)}-{rng.randint(100, 999)}-{rng.randint(1000, 9999)}" if rng.random() < 0.85 else None
+        phone = (
+            f"+{rng.randint(10, 99)}-{rng.randint(100, 999)}-{rng.randint(1000, 9999)}" if rng.random() < 0.85 else None
+        )
         postal = f"{postal_prefix}{rng.randint(10, 99)}" if rng.random() < 0.9 else None
         rows.append((customer_id, first, last, email, phone, postal, city, country, rng.random() < OPT_IN_SHARE))
     return rows
@@ -68,7 +70,9 @@ def write_customers(root: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)"
+    )
     args = parser.parse_args(argv)
     print(f"wrote till.customers into {write_customers(args.root)}")
     return 0

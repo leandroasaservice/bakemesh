@@ -6,13 +6,14 @@ from datetime import datetime
 
 import duckdb
 import pytest
-from open_data_contract_standard.model import SchemaObject
-
 from meshkit.quarantine import append
 from meshkit.records import RunContext
+from open_data_contract_standard.model import SchemaObject
 
 TABLE = "products_v2__products__quarantine"
-RUN = RunContext(run_id="abc123", audit_ts=datetime(2026, 10, 25, 12, 0, 0), started_at=datetime(2026, 10, 25, 11, 59, 0))
+RUN = RunContext(
+    run_id="abc123", audit_ts=datetime(2026, 10, 25, 12, 0, 0), started_at=datetime(2026, 10, 25, 11, 59, 0)
+)
 
 COLUMNS = SchemaObject.model_validate(
     {

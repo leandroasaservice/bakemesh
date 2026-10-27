@@ -7,12 +7,12 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-
-from meshkit import acl
 from meshkit.contract import InputDecl
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import RunContext
+
+from meshkit import acl
 
 RUN = RunContext("run1", datetime(2026, 10, 25, 12, 0, 0), datetime(2026, 10, 25, 11, 59, 0))
 CONTRACT_REL = "catalog/products/contracts/supplier_feed.odcs.yaml"

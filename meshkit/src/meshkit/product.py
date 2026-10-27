@@ -31,7 +31,11 @@ def run_product(product_dir: Path) -> int:
     try:
         run.execute()
     except GuaranteeBroken as e:
-        err = e if e.product else GuaranteeBroken(e.guarantee, e.detail, product=run.product.name, port=e.port, contract=e.contract)
+        err = (
+            e
+            if e.product
+            else GuaranteeBroken(e.guarantee, e.detail, product=run.product.name, port=e.port, contract=e.contract)
+        )
         published, failed = run.fail(err)
         for line in runlog.summary(run.product, published) + runlog.summary(run.product, failed, err):
             print(line)
@@ -112,7 +116,10 @@ class _Run:
         path = self.product.resolve(decl.contract)
         if not path.is_file():
             raise GuaranteeBroken(
-                "input conformance", f"upstream contract not found: {decl.contract}", product=self.product.name, port=decl.name
+                "input conformance",
+                f"upstream contract not found: {decl.contract}",
+                product=self.product.name,
+                port=decl.name,
             )
         return load(path)
 
@@ -125,7 +132,9 @@ class _Run:
             r
             for c in pending
             for r in (
-                [replace(r, published_rows=0) for r in self.staged[c.path]] if c.path in self.staged else _empty_ports(c)
+                [replace(r, published_rows=0) for r in self.staged[c.path]]
+                if c.path in self.staged
+                else _empty_ports(c)
             )
         ]
         if isinstance(error, GuaranteeBroken) and error.guarantee == "storage":
@@ -137,7 +146,10 @@ class _Run:
             if self.published:
                 runlog.record(con, self.product, self.ctx, self.published, "published")
             runlog.record(con, self.product, self.ctx, failed, "failed", error)
-        except (GuaranteeBroken, duckdb.Error) as e:  # e.g. the database is locked: the original error is the one to report
+        except (
+            GuaranteeBroken,
+            duckdb.Error,
+        ) as e:  # e.g. the database is locked: the original error is the one to report
             runlog.warn(f"could not record the failed run: {' '.join(str(e).split())}")
         finally:
             self.close()

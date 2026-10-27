@@ -54,12 +54,16 @@ def test_every_cookie_has_a_positive_usd_price_and_a_recipe(db):
 
 
 def test_tokyo_tidbits_recipe_includes_matcha(db):
-    tokyo = [i for (i,) in rows(db, "SELECT ingredient_name FROM recipe_book.recipe_lines WHERE cookie_code = 'ck-004'")]
+    tokyo = [
+        i for (i,) in rows(db, "SELECT ingredient_name FROM recipe_book.recipe_lines WHERE cookie_code = 'ck-004'")
+    ]
     assert "matcha" in tokyo
 
 
 def test_every_recipe_ingredient_exists_in_the_supplier_feed(tmp_path, db):
-    subprocess.run([sys.executable, str(INGREDIENTS), "--root", str(tmp_path)], check=True, capture_output=True, text=True)
+    subprocess.run(
+        [sys.executable, str(INGREDIENTS), "--root", str(tmp_path)], check=True, capture_output=True, text=True
+    )
     with (tmp_path / "external" / "supplier" / "ingredients_feed.csv").open(newline="") as f:
         offered = {r["INGREDIENT"].strip().lower() for r in csv.DictReader(f) if r["INGREDIENT"].strip()}
     used = {i for (i,) in rows(db, "SELECT DISTINCT ingredient_name FROM recipe_book.recipe_lines")}

@@ -17,9 +17,7 @@ BASE = {
     "version": "1.0.0",
     "status": "active",
     "domain": "catalog",
-    "servers": [
-        {"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}
-    ],
+    "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}],
     "schema": [
         {
             "name": "products",

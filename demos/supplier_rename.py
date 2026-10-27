@@ -21,7 +21,9 @@ def main() -> int:
         expect(generated.returncode == 0, "the rename-column feed to be written", generated.stderr.strip())
 
         step("run catalog/ingredients: the ACL contract is the only reader of the feed")
-        stderr = expect_failure(sh("uv", "run", "python", "catalog/ingredients/run.py"), "meshkit: ", "missing ['INGREDIENT']")
+        stderr = expect_failure(
+            sh("uv", "run", "python", "catalog/ingredients/run.py"), "meshkit: ", "missing ['INGREDIENT']"
+        )
         expect(stderr.count("meshkit: ") == 1, "exactly one meshkit error line", repr(stderr))
 
         step("the published table is untouched: nothing downstream sees the supplier's change")

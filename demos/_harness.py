@@ -92,7 +92,9 @@ def restoring(*paths: str | Path):
 def rebuild() -> None:
     """Bring the mesh back to its ``task up`` state: regenerate every data set and run every product."""
     proc = sh("task", "sample", "run")
-    expect(proc.returncode == 0, "`task sample run` to rebuild the mesh", f"exit {proc.returncode}: {proc.stderr.strip()}")
+    expect(
+        proc.returncode == 0, "`task sample run` to rebuild the mesh", f"exit {proc.returncode}: {proc.stderr.strip()}"
+    )
 
 
 def step(text: str) -> None:

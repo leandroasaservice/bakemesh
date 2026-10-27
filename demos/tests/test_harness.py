@@ -43,7 +43,9 @@ def test_expect_failure_rejects_exit_0_even_when_the_needles_are_there():
 
 
 def test_expect_failure_rejects_a_missing_needle_and_names_it():
-    with pytest.raises(h.DemoFailed, match=r"expected stderr to contain \['transaction_id'\], got stderr 'something else'"):
+    with pytest.raises(
+        h.DemoFailed, match=r"expected stderr to contain \['transaction_id'\], got stderr 'something else'"
+    ):
         h.expect_failure(proc(1, stderr="something else"), "something", "transaction_id")
 
 
@@ -147,7 +149,9 @@ def test_restoring_yields_a_backup_of_each_original_for_comparison(files):
     assert a.read_text() == "original a"
 
 
-def test_restoring_removes_a_file_the_block_created_and_resolves_relative_paths_from_the_mesh_root(tmp_path, monkeypatch):
+def test_restoring_removes_a_file_the_block_created_and_resolves_relative_paths_from_the_mesh_root(
+    tmp_path, monkeypatch
+):
     monkeypatch.setattr(h, "ROOT", tmp_path)
     with h.restoring("new.txt"):
         (tmp_path / "new.txt").write_text("created")

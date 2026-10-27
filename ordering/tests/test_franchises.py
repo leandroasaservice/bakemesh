@@ -25,7 +25,9 @@ def query(sql: str, *params) -> list[tuple]:
 
 def test_the_48_franchises_of_the_till_are_published_with_their_values():
     published = query(f"SELECT {', '.join(COLUMNS)} FROM franchises.franchises ORDER BY franchise_id")
-    till = query("SELECT franchise_id, name, city, district, country, size, longitude, latitude FROM till.franchises ORDER BY franchise_id")
+    till = query(
+        "SELECT franchise_id, name, city, district, country, size, longitude, latitude FROM till.franchises ORDER BY franchise_id"
+    )
     assert len(published) == 48
     assert published == till  # same rows; only `name` is renamed to `franchise_name`
 
@@ -56,7 +58,12 @@ def test_the_contract_declares_the_size_set_and_the_coordinate_ranges_the_spec_s
     [franchises] = contract["schema"]
     options = {p["name"]: p.get("logicalTypeOptions", {}) for p in franchises["properties"]}
     pattern = re.compile(options["size"]["pattern"])
-    assert {s for s in ("S", "M", "L", "XL", "XS", "XXL", "s", "", "SM", "S ") if pattern.search(s)} == {"S", "M", "L", "XL"}
+    assert {s for s in ("S", "M", "L", "XL", "XS", "XXL", "s", "", "SM", "S ") if pattern.search(s)} == {
+        "S",
+        "M",
+        "L",
+        "XL",
+    }
     assert (options["longitude"]["minimum"], options["longitude"]["maximum"]) == (-180, 180)
     assert (options["latitude"]["minimum"], options["latitude"]["maximum"]) == (-90, 90)
 
@@ -68,6 +75,7 @@ def test_the_primary_key_is_unique_and_the_run_is_logged_with_nothing_quarantine
         "SELECT run_id FROM ops.runs WHERE product = 'franchises' AND status = 'published' ORDER BY finished_at DESC LIMIT 1"
     )[0][0]
     rows = query(
-        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?", latest
+        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?",
+        latest,
     )
     assert rows == [("ordering.franchises", "1.0.0", 48, 48, 0)]

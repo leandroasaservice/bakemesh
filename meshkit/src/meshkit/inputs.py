@@ -19,7 +19,6 @@ from meshkit.rules import ident, literal
 from meshkit.runlog import warn
 from meshkit.types import FAMILIES, conforms, family_of
 
-
 # ODCS slaProperties units meshkit understands for ``frequency``; any other unit disables the check.
 _UNITS = {
     "min": "minutes", "minute": "minutes", "minutes": "minutes",

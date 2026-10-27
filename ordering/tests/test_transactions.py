@@ -104,7 +104,9 @@ def test_the_contract_declares_only_card_last4_pii_and_restricted_and_carries_th
     assert (contract["id"], contract["version"], contract["status"]) == ("ordering.transactions", "1.0.0", "active")
     [transactions] = contract["schema"]
     pii = {
-        p["name"] for p in transactions["properties"] if {c["property"]: c["value"] for c in p.get("customProperties", [])}.get("pii") is True
+        p["name"]
+        for p in transactions["properties"]
+        if {c["property"]: c["value"] for c in p.get("customProperties", [])}.get("pii") is True
     }
     restricted = {p["name"] for p in transactions["properties"] if p["classification"] == "restricted"}
     assert pii == restricted == {"card_last4"}
@@ -124,7 +126,9 @@ def test_the_contract_declares_the_quarantine_threshold_of_5_percent():
 def test_the_contract_declares_the_price_and_quantity_minimums():
     [transactions] = yaml.safe_load(CONTRACT.read_text())["schema"]
     by_name = {p["name"]: p for p in transactions["properties"]}
-    minimums = {name: by_name[name]["logicalTypeOptions"]["minimum"] for name in ("quantity", "unit_price", "total_price")}
+    minimums = {
+        name: by_name[name]["logicalTypeOptions"]["minimum"] for name in ("quantity", "unit_price", "total_price")
+    }
     assert minimums == {"quantity": 1, "unit_price": 0, "total_price": 0}  # BH-04
 
 
@@ -138,6 +142,7 @@ def test_datacontract_test_of_the_published_contract_passes_with_the_quality_che
 
 def test_the_run_log_counts_2997_published_and_3_quarantined(latest_run):
     rows = query(
-        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?", latest_run
+        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?",
+        latest_run,
     )
     assert rows == [("ordering.transactions", "1.0.0", 3000, 2997, 3)]

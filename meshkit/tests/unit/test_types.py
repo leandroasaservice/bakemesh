@@ -1,9 +1,8 @@
 """MK-04 type-family table, MK-15 ACL casts, MK-20 upstream conformance."""
 
 import pytest
-from open_data_contract_standard.model import SchemaProperty
-
 from meshkit.types import cast_type, conforms, family_of
+from open_data_contract_standard.model import SchemaProperty
 
 INTEGER_TYPES = [
     "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT",

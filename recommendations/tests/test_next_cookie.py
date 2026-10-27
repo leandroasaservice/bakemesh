@@ -40,14 +40,21 @@ def run_result() -> subprocess.CompletedProcess:
 @pytest.fixture(scope="module")
 def world(run_result) -> dict:
     """The published inputs, read in Python: bought quantities per customer, availability, and the affinity table."""
-    products = {pid: (name, avail) for pid, name, avail in query("catalog", "SELECT product_id, product_name, is_available FROM products.products")}
+    products = {
+        pid: (name, avail)
+        for pid, name, avail in query("catalog", "SELECT product_id, product_name, is_available FROM products.products")
+    }
     by_name = {name: pid for pid, (name, _) in products.items()}
     qty: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for customer_id, product_name, quantity in query("ordering", "SELECT customer_id, product_name, quantity FROM transactions.transactions"):
+    for customer_id, product_name, quantity in query(
+        "ordering", "SELECT customer_id, product_name, quantity FROM transactions.transactions"
+    ):
         if product_name in by_name:
             qty[customer_id][by_name[product_name]] += quantity
     affinity: dict[str, dict[str, float]] = defaultdict(dict)
-    for a, b, confidence in query("recommendations", "SELECT product_id, paired_product_id, confidence FROM product_affinity.product_affinity"):
+    for a, b, confidence in query(
+        "recommendations", "SELECT product_id, paired_product_id, confidence FROM product_affinity.product_affinity"
+    ):
         affinity[a][b] = confidence
     return {"products": products, "qty": qty, "affinity": affinity}
 
@@ -70,7 +77,9 @@ def expected(world) -> dict[int, tuple[str, str, float]]:
 
 
 def published() -> dict[int, tuple[str, str, float]]:
-    rows = query("recommendations", "SELECT customer_id, product_id, basis_product_id, score FROM next_cookie.next_cookie")
+    rows = query(
+        "recommendations", "SELECT customer_id, product_id, basis_product_id, score FROM next_cookie.next_cookie"
+    )
     return {c: (p, b, s) for c, p, b, s in rows}
 
 
@@ -123,7 +132,11 @@ def test_the_run_prints_the_products_v1_deprecation_warning_and_succeeds(run_res
 
 def test_the_contract_declares_its_three_inputs_with_customer_id_as_the_primary_key():
     contract = yaml.safe_load(CONTRACT.read_text())
-    assert (contract["id"], contract["version"], contract["status"]) == ("recommendations.next_cookie", "1.0.0", "active")
+    assert (contract["id"], contract["version"], contract["status"]) == (
+        "recommendations.next_cookie",
+        "1.0.0",
+        "active",
+    )
     props = {c["property"]: c["value"] for c in contract["customProperties"]}
     assert {i["contract"] for i in props["inputs"]} == {
         "ordering/transactions/contracts/transactions.v1.odcs.yaml",

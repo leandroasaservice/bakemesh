@@ -14,9 +14,9 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
+from meshkit.contract import load
 
 import meshkit
-from meshkit.contract import load
 
 ACL_REL = "catalog/products/contracts/supplier_feed.odcs.yaml"
 CATALOG_V2_REL = "catalog/products/contracts/products.v2.odcs.yaml"
@@ -26,7 +26,12 @@ FEED = ["A1,1.50,a@x.io", "A2,2.00,b@x.io", "A3,not-a-number,c@x.io", "A4,-1.00,
 GOOD_PRODUCTS = [("A1", Decimal("1.50"), "a@x.io"), ("A2", Decimal("2.00"), "b@x.io")]
 V2_SQL = "SELECT sku, price AS unit_price, email AS supplier_email FROM supplier_feed"
 V1_SQL = "SELECT sku, price AS unit_price FROM supplier_feed"
-NO_A5 = {"type": "sql", "description": "no sku A5", "query": "SELECT count(*) FROM products WHERE sku = 'A5'", "mustBe": 0}
+NO_A5 = {
+    "type": "sql",
+    "description": "no sku A5",
+    "query": "SELECT count(*) FROM products WHERE sku = 'A5'",
+    "mustBe": 0,
+}
 
 
 def team(domain):
@@ -62,7 +67,9 @@ def catalog_doc(major=2, props=PRODUCT_PROPS, quality=(), threshold=None):
     """products.v<major>; v2 owns the declaration of the product's one input (the ACL feed)."""
     custom = []
     if major == 2:
-        custom.append({"property": "inputs", "value": [{"name": "supplier_feed", "contract": ACL_REL, "object": "supplier_feed"}]})
+        custom.append(
+            {"property": "inputs", "value": [{"name": "supplier_feed", "contract": ACL_REL, "object": "supplier_feed"}]}
+        )
     if threshold is not None:
         custom.append({"property": "quarantine_threshold_pct", "value": threshold})
     doc = {
@@ -198,7 +205,10 @@ def test_a_clean_run_publishes_gates_and_logs_every_port(mesh):
     mesh.catalog_product()
     run = mesh.run_catalog()
     assert run.code == 0 and run.err == ""
-    assert mesh.sql_rows("catalog", "SELECT sku, unit_price, supplier_email FROM products_v2.products ORDER BY sku") == GOOD_PRODUCTS
+    assert (
+        mesh.sql_rows("catalog", "SELECT sku, unit_price, supplier_email FROM products_v2.products ORDER BY sku")
+        == GOOD_PRODUCTS
+    )
     # MK-30: one summary line per port.
     assert run.out.strip().splitlines() == ["products.products_v2.products v2.0.0: published 2, quarantined 1"]
     # MK-29: one ops.runs row per port.
@@ -209,8 +219,12 @@ def test_a_clean_run_publishes_gates_and_logs_every_port(mesh):
     assert (in_rows, pub, quar, status, error) == (3, 2, 1, "published", None)
     assert started <= finished
     # The bad rows sit in quarantine, once per stage, under this run's id (MK-08, MK-17).
-    assert mesh.sql_rows("catalog", 'SELECT run_id, rule FROM ops."products_v2__products__quarantine"') == [(run_id, "unit_price >=")]
-    assert mesh.sql_rows("catalog", 'SELECT run_id, rule FROM ops."acl__supplier_feed__quarantine"') == [(run_id, "price type")]
+    assert mesh.sql_rows("catalog", 'SELECT run_id, rule FROM ops."products_v2__products__quarantine"') == [
+        (run_id, "unit_price >=")
+    ]
+    assert mesh.sql_rows("catalog", 'SELECT run_id, rule FROM ops."acl__supplier_feed__quarantine"') == [
+        (run_id, "price type")
+    ]
     assert mesh.staging_schemas("catalog") == []
 
 
@@ -230,7 +244,9 @@ def test_an_empty_transform_result_publishes_an_empty_table(mesh):
     run = mesh.run_catalog()
     assert run.code == 0
     assert mesh.sql_rows("catalog", "SELECT count(*) FROM products_v2.products") == [(0,)]
-    assert mesh.sql_rows("catalog", "SELECT input_rows, published_rows, quarantined_rows, status FROM ops.runs") == [(0, 0, 0, "published")]
+    assert mesh.sql_rows("catalog", "SELECT input_rows, published_rows, quarantined_rows, status FROM ops.runs") == [
+        (0, 0, 0, "published")
+    ]
 
 
 # --- MK-14 on each failure kind: exit 1, one line, published unchanged, a failed ops.runs row ----
@@ -244,20 +260,30 @@ def test_a_lint_failure_stops_before_any_data_is_read(catalog):
     run = catalog.run_catalog()
     assert_one_line_failure(run, "products", "contract lint", "products.v2.odcs.yaml")  # MK-01: file and lint error
     assert catalog.published("catalog", "products_v2") == before
-    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [(1,)]  # feed unread
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [
+        (1,)
+    ]  # feed unread
     ((port, *_),) = catalog.failed("catalog")
     assert port == "products_v2.products"
 
 
 def test_a_policy_violation_is_refused_naming_the_contract_and_property(catalog):
     before = catalog.published("catalog", "products_v2")
-    unclassified = [PRODUCT_PROPS[0], {k: v for k, v in PRODUCT_PROPS[1].items() if k != "classification"}, PRODUCT_PROPS[2]]
+    unclassified = [
+        PRODUCT_PROPS[0],
+        {k: v for k, v in PRODUCT_PROPS[1].items() if k != "classification"},
+        PRODUCT_PROPS[2],
+    ]
     catalog.contract(catalog.catalog, "products.v2.odcs.yaml", catalog_doc(2, props=unclassified))
     catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
     run = catalog.run_catalog()
-    assert_one_line_failure(run, "products", "governance policy", "products.v2.odcs.yaml", "unit_price", "classification")
+    assert_one_line_failure(
+        run, "products", "governance policy", "products.v2.odcs.yaml", "unit_price", "classification"
+    )
     assert catalog.published("catalog", "products_v2") == before
-    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [(1,)]  # feed unread
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [
+        (1,)
+    ]  # feed unread
     assert [r[0] for r in catalog.failed("catalog")] == ["products_v2.products"]
 
 
@@ -266,16 +292,22 @@ def test_a_missing_transform_file_is_refused_before_any_data_is_read(catalog):
     (catalog.catalog / "transform" / "products.v2" / "products.sql").unlink()
     catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
     run = catalog.run_catalog()
-    assert_one_line_failure(run, "products", "governance policy", "products.v2.odcs.yaml", "transform/products.v2/products.sql")  # MK-02
+    assert_one_line_failure(
+        run, "products", "governance policy", "products.v2.odcs.yaml", "transform/products.v2/products.sql"
+    )  # MK-02
     assert catalog.published("catalog", "products_v2") == before
-    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [(1,)]  # feed unread
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [
+        (1,)
+    ]  # feed unread
 
 
 def test_a_broken_external_feed_fails_before_any_transform(catalog):
     before = catalog.published("catalog", "products_v2")
     catalog.feed("A1,1.50,a@x.io", header="sku,cost,email")  # the provider renamed 'price'
     run = catalog.run_catalog()
-    assert_one_line_failure(run, "products", "supplier_feed", "supplier_feed.odcs.yaml", "external feed", "missing ['price']")
+    assert_one_line_failure(
+        run, "products", "supplier_feed", "supplier_feed.odcs.yaml", "external feed", "missing ['price']"
+    )
     assert catalog.published("catalog", "products_v2") == before
     assert catalog.failed("catalog") == [("products_v2.products", 0, 0, 0, run.err.strip().removeprefix("meshkit: "))]
 
@@ -284,7 +316,9 @@ def test_a_transform_sql_error_quotes_the_file(catalog):
     before = catalog.published("catalog", "products_v2")
     catalog.sql(catalog.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed")
     run = catalog.run_catalog()
-    assert_one_line_failure(run, "products.products_v2.products", "products.v2.odcs.yaml", "transform", "no_such_column", "products.sql")
+    assert_one_line_failure(
+        run, "products.products_v2.products", "products.v2.odcs.yaml", "transform", "no_such_column", "products.sql"
+    )
     assert catalog.published("catalog", "products_v2") == before
     assert [r[0] for r in catalog.failed("catalog")] == ["products_v2.products"]
     assert catalog.staging_schemas("catalog") == []
@@ -292,7 +326,12 @@ def test_a_transform_sql_error_quotes_the_file(catalog):
 
 def test_a_transform_with_an_undeclared_column_fails_before_staging(catalog):
     before = catalog.published("catalog", "products_v2")
-    catalog.sql(catalog.catalog, "products.v2", "products", "SELECT sku, price AS unit_price, email AS supplier_email, 1 AS extra FROM supplier_feed")
+    catalog.sql(
+        catalog.catalog,
+        "products.v2",
+        "products",
+        "SELECT sku, price AS unit_price, email AS supplier_email, 1 AS extra FROM supplier_feed",
+    )
     run = catalog.run_catalog()
     assert_one_line_failure(run, "products.products_v2.products", "column set", "extra ['extra']")  # MK-03
     assert catalog.published("catalog", "products_v2") == before
@@ -328,7 +367,9 @@ def test_a_failing_contract_check_in_the_audit_publishes_nothing(mesh):
     before = mesh.published("catalog", "products_v2")
     mesh.feed(*FEED, "A5,5.00,e@x.io")
     run = mesh.run_catalog()
-    assert_one_line_failure(run, "products.products_v2.products", "products.v2.odcs.yaml", "datacontract test", "no sku A5")  # MK-13
+    assert_one_line_failure(
+        run, "products.products_v2.products", "products.v2.odcs.yaml", "datacontract test", "no sku A5"
+    )  # MK-13
     assert mesh.published("catalog", "products_v2") == before
     assert mesh.staging_schemas("catalog") == []
     assert [r[0] for r in mesh.failed("catalog")] == ["products_v2.products"]
@@ -336,7 +377,9 @@ def test_a_failing_contract_check_in_the_audit_publishes_nothing(mesh):
 
 def test_a_failed_audit_logs_zero_published_rows_and_the_counts_it_reached(mesh):
     mesh.catalog_product(quality=[NO_A5])
-    mesh.feed(*FEED, "A5,5.00,e@x.io")  # A3 dies at the ACL; A1, A2, A4, A5 reach the gate, A4 is quarantined, A5 trips the audit
+    mesh.feed(
+        *FEED, "A5,5.00,e@x.io"
+    )  # A3 dies at the ACL; A1, A2, A4, A5 reach the gate, A4 is quarantined, A5 trips the audit
     run = mesh.run_catalog()
     err = assert_one_line_failure(run, "datacontract test", "no sku A5")
     assert mesh.failed("catalog") == [("products_v2.products", 4, 0, 1, err.removeprefix("meshkit: "))]  # MK-29
@@ -346,14 +389,18 @@ def test_a_gate_failure_logs_zero_counts_even_though_its_quarantined_rows_stay(m
     mesh.catalog_product(threshold=10)  # 1 of 3 rows is 33%
     run = mesh.run_catalog()
     err = assert_one_line_failure(run, "quarantine threshold", "1 of 3")
-    assert mesh.failed("catalog") == [("products_v2.products", 0, 0, 0, err.removeprefix("meshkit: "))]  # MK-29: staging never finished
+    assert mesh.failed("catalog") == [
+        ("products_v2.products", 0, 0, 0, err.removeprefix("meshkit: "))
+    ]  # MK-29: staging never finished
     assert mesh.sql_rows("catalog", 'SELECT count(*) FROM ops."products_v2__products__quarantine"') == [(1,)]
 
 
 def test_a_staged_contract_that_is_never_published_logs_its_counts_with_zero_published(mesh):
     mesh.catalog_product(v1=True)
     mesh.feed(*FEED, "A5,5.00,e@x.io")
-    mesh.sql(mesh.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed")  # v1 is staged, v2 cannot be built
+    mesh.sql(
+        mesh.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed"
+    )  # v1 is staged, v2 cannot be built
     assert mesh.run_catalog().code == 1
     assert [r[:4] for r in mesh.failed("catalog")] == [
         ("products_v1.products", 4, 0, 1),  # staged (4 rows in, A4 quarantined), never published
@@ -366,16 +413,28 @@ def test_an_upstream_that_breaks_its_contract_fails_the_consumer_before_its_tran
     assert catalog.run_sales().code == 0
     before = catalog.published("sales", "orders_v1")
     con = duckdb.connect(str(catalog.root / "warehouse" / "catalog.duckdb"))
-    con.execute("ALTER TABLE products_v2.products DROP COLUMN unit_price")  # the producer's table drifts from its contract
+    con.execute(
+        "ALTER TABLE products_v2.products DROP COLUMN unit_price"
+    )  # the producer's table drifts from its contract
     con.close()
     run = catalog.run_sales()
-    assert_one_line_failure(run, "orders.products", "products.v2.odcs.yaml", "input conformance", "catalog-products-v2", "2.0.0", "unit_price")
+    assert_one_line_failure(
+        run,
+        "orders.products",
+        "products.v2.odcs.yaml",
+        "input conformance",
+        "catalog-products-v2",
+        "2.0.0",
+        "unit_price",
+    )
     assert catalog.published("sales", "orders_v1") == before
     assert [r[0] for r in catalog.failed("sales")] == ["orders_v1.orders"]
 
 
 def test_a_missing_upstream_contract_file_fails_the_run_with_one_message(catalog):
-    catalog.sales_product(inputs=[{"name": "products", "contract": "catalog/products/contracts/gone.odcs.yaml", "object": "products"}])
+    catalog.sales_product(
+        inputs=[{"name": "products", "contract": "catalog/products/contracts/gone.odcs.yaml", "object": "products"}]
+    )
     run = catalog.run_sales()
     assert_one_line_failure(run, "orders.products", "input conformance", "gone.odcs.yaml")
     assert [r[0] for r in catalog.failed("sales")] == ["orders_v1.orders"]
@@ -386,7 +445,9 @@ def test_republishing_an_upstream_pii_column_without_the_flag_is_refused(catalog
     catalog.sales_product(props=leaked)
     catalog.sql(catalog.sales, "orders.v1", "orders", "SELECT sku, unit_price, supplier_email FROM products")
     run = catalog.run_sales()
-    assert_one_line_failure(run, "orders", "pii propagation", "supplier_email", "orders.v1.odcs.yaml", "products.v2.odcs.yaml")  # MK-28
+    assert_one_line_failure(
+        run, "orders", "pii propagation", "supplier_email", "orders.v1.odcs.yaml", "products.v2.odcs.yaml"
+    )  # MK-28
     assert catalog.sql_rows("sales", "SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'orders_v1'") == [(0,)]
     assert [r[0] for r in catalog.failed("sales")] == ["orders_v1.orders"]
 
@@ -430,7 +491,11 @@ def test_contracts_publish_in_file_name_order_and_an_earlier_one_stays_published
     mesh.feed(*FEED, "A5,5.00,e@x.io")  # v1 takes it; v2's own check refuses it
     run = mesh.run_catalog()
     assert_one_line_failure(run, "products.products_v2.products", "products.v2.odcs.yaml", "datacontract test")
-    assert mesh.published("catalog", "products_v1") == [("A1", Decimal("1.50")), ("A2", Decimal("2.00")), ("A5", Decimal("5.00"))]
+    assert mesh.published("catalog", "products_v1") == [
+        ("A1", Decimal("1.50")),
+        ("A2", Decimal("2.00")),
+        ("A5", Decimal("5.00")),
+    ]
     assert mesh.published("catalog", "products_v2") == v2_before
     published_line, failed_line = run.out.strip().splitlines()  # MK-30: one summary line per port
     assert published_line == "products.products_v1.products v1.0.0: published 3, quarantined 1"
@@ -446,7 +511,9 @@ def test_every_contract_is_built_before_any_is_published(mesh):
     assert mesh.run_catalog().code == 0
     before_v1, before_v2 = mesh.published("catalog", "products_v1"), mesh.published("catalog", "products_v2")
     mesh.feed(*FEED, "A5,5.00,e@x.io")  # v1 alone would publish A5 ...
-    mesh.sql(mesh.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed")  # ... but v2 cannot be built
+    mesh.sql(
+        mesh.catalog, "products.v2", "products", "SELECT no_such_column FROM supplier_feed"
+    )  # ... but v2 cannot be built
     run = mesh.run_catalog()
     assert_one_line_failure(run, "products.products_v2.products", "transform")
     assert mesh.published("catalog", "products_v1") == before_v1  # the earlier contract was staged, never published

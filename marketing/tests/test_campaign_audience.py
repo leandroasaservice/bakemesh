@@ -40,14 +40,37 @@ def run_result() -> subprocess.CompletedProcess:
 @pytest.fixture(scope="module")
 def world(run_result) -> dict:
     """The published inputs, read in Python."""
-    customers = {c: (first, email, opt_in) for c, first, email, opt_in in query("ordering", "SELECT customer_id, first_name, email, marketing_opt_in FROM customers.customers")}
-    franchises = {f: name for f, name in query("ordering", "SELECT franchise_id, franchise_name FROM franchises.franchises")}
+    customers = {
+        c: (first, email, opt_in)
+        for c, first, email, opt_in in query(
+            "ordering", "SELECT customer_id, first_name, email, marketing_opt_in FROM customers.customers"
+        )
+    }
+    franchises = {
+        f: name for f, name in query("ordering", "SELECT franchise_id, franchise_name FROM franchises.franchises")
+    }
     visits: dict[int, Counter] = defaultdict(Counter)
-    for customer_id, franchise_id in query("ordering", "SELECT customer_id, franchise_id FROM transactions.transactions"):
+    for customer_id, franchise_id in query(
+        "ordering", "SELECT customer_id, franchise_id FROM transactions.transactions"
+    ):
         visits[customer_id][franchise_id] += 1
-    next_cookie = {c: (p, s) for c, p, s in query("recommendations", "SELECT customer_id, product_id, score FROM next_cookie.next_cookie")}
-    products = {p: (name, cents) for p, name, cents in query("catalog", "SELECT product_id, product_name, unit_price_cents FROM products_v2.products")}
-    return {"customers": customers, "franchises": franchises, "visits": visits, "next_cookie": next_cookie, "products": products}
+    next_cookie = {
+        c: (p, s)
+        for c, p, s in query("recommendations", "SELECT customer_id, product_id, score FROM next_cookie.next_cookie")
+    }
+    products = {
+        p: (name, cents)
+        for p, name, cents in query(
+            "catalog", "SELECT product_id, product_name, unit_price_cents FROM products_v2.products"
+        )
+    }
+    return {
+        "customers": customers,
+        "franchises": franchises,
+        "visits": visits,
+        "next_cookie": next_cookie,
+        "products": products,
+    }
 
 
 def published() -> dict[int, tuple]:
@@ -59,14 +82,18 @@ def test_every_audience_row_is_an_opted_in_customer(world):
     got = published()
     assert got, "campaign_audience is empty: run `task sample run` first"
     assert all(world["customers"][c][2] is True for c in got)
-    assert any(not opt_in for _, _, opt_in in world["customers"].values()), "the sample has no opted-out customer to test against"
+    assert any(not opt_in for _, _, opt_in in world["customers"].values()), (
+        "the sample has no opted-out customer to test against"
+    )
 
 
 def test_the_audience_is_exactly_opted_in_customers_with_a_next_cookie_among_the_published_customers(world):
     expected = {c for c, (_, _, opt_in) in world["customers"].items() if opt_in and c in world["next_cookie"]}
     got = published()
     assert set(got) == expected
-    assert len(got) == len(query("marketing", "SELECT customer_id FROM campaign_audience.campaign_audience"))  # one row each
+    assert len(got) == len(
+        query("marketing", "SELECT customer_id FROM campaign_audience.campaign_audience")
+    )  # one row each
     # each exclusion rule actually bites on the sample
     assert {c for c, (_, _, opt_in) in world["customers"].items() if not opt_in} & set(world["next_cookie"])
     assert set(world["next_cookie"]) - set(world["customers"]), "no quarantined customer has a next_cookie row"
@@ -109,7 +136,11 @@ def test_the_run_prints_no_deprecation_warning_and_succeeds(run_result):
 
 def test_the_contract_reads_products_v2_declares_pii_and_classifies_every_column():
     contract = yaml.safe_load(CONTRACT.read_text())
-    assert (contract["id"], contract["version"], contract["status"]) == ("marketing.campaign_audience", "1.0.0", "active")
+    assert (contract["id"], contract["version"], contract["status"]) == (
+        "marketing.campaign_audience",
+        "1.0.0",
+        "active",
+    )
     props = {c["property"]: c["value"] for c in contract["customProperties"]}
     assert {i["contract"] for i in props["inputs"]} == {
         "ordering/customers/contracts/customers.v1.odcs.yaml",
@@ -122,6 +153,10 @@ def test_the_contract_reads_products_v2_declares_pii_and_classifies_every_column
     assert [p["name"] for p in schema["properties"]] == COLUMNS
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["customer_id"]
     assert all("classification" in p for p in schema["properties"])
-    pii = {p["name"] for p in schema["properties"] if any(c.get("property") == "pii" and c.get("value") is True for c in p.get("customProperties", []))}
+    pii = {
+        p["name"]
+        for p in schema["properties"]
+        if any(c.get("property") == "pii" and c.get("value") is True for c in p.get("customProperties", []))
+    }
     assert pii == {"first_name", "email"}
     assert all(p["classification"] == "restricted" for p in schema["properties"] if p["name"] in pii)

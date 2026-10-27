@@ -71,7 +71,16 @@ CITIES = [
 def franchise_rows() -> list[tuple]:
     rng = random.Random(SEED)
     return [
-        (number, f"Bakehouse {city}", city, district, country, rng.choices(SIZES, weights=[3, 4, 3, 1])[0], longitude, latitude)
+        (
+            number,
+            f"Bakehouse {city}",
+            city,
+            district,
+            country,
+            rng.choices(SIZES, weights=[3, 4, 3, 1])[0],
+            longitude,
+            latitude,
+        )
         for number, (city, district, country, longitude, latitude) in enumerate(CITIES, start=1)
     ]
 
@@ -94,7 +103,9 @@ def write_franchises(root: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)"
+    )
     args = parser.parse_args(argv)
     print(f"wrote till.franchises into {write_franchises(args.root)}")
     return 0

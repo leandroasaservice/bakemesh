@@ -34,7 +34,11 @@ def main() -> int:
         step("both majors stay published, and describe the same cookies")
         v1 = {r[0] for r in query("catalog", "SELECT product_id FROM products.products")}
         v2 = {r[0] for r in query("catalog", "SELECT product_id FROM products_v2.products")}
-        expect(v1 == v2 and len(v1) == 6, "the same 6 product_ids in products and products_v2", f"{sorted(v1)} vs {sorted(v2)}")
+        expect(
+            v1 == v2 and len(v1) == 6,
+            "the same 6 product_ids in products and products_v2",
+            f"{sorted(v1)} vs {sorted(v2)}",
+        )
         print(f"  products.products and products_v2.products both hold {sorted(v1)}")
 
         step("Recommendations still reads v1: the deprecation warning is printed")

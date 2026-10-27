@@ -176,7 +176,10 @@ def test_scanner_catches_a_planted_sql_violation(source, expected):
 
 
 def test_scanner_passes_what_a_domain_may_contain():
-    assert scan_python("import argparse\nimport duckdb\nimport meshkit\nfrom pathlib import Path\nraise SystemExit(0)\n") == []
+    assert (
+        scan_python("import argparse\nimport duckdb\nimport meshkit\nfrom pathlib import Path\nraise SystemExit(0)\n")
+        == []
+    )
     assert scan_sql("-- the contract's pattern quarantines it; the transform does not repair it\nSELECT a FROM t") == []
 
 
@@ -250,7 +253,12 @@ def test_taskfile_lint_docs_matches_every_readme():
     for target in targets:
         for p in ROOT.glob(target):
             linted |= {q.relative_to(ROOT).as_posix() for q in ([p] if p.is_file() else p.rglob("*.md"))}
-    tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*README.md"], cwd=ROOT, capture_output=True, text=True).stdout
+    tracked = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "*README.md"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    ).stdout
     readmes = {line for line in tracked.splitlines() if not line.startswith(".")}
     assert readmes and readmes <= linted
 
@@ -262,7 +270,11 @@ def test_taskfile_lint_lints_every_contract_through_a_glob_that_matches_them_all
     assert pattern == "*/*/contracts/*.odcs.yaml"
     assert "uv run datacontract lint " in script
     contracts = {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
-    on_disk = {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.odcs.yaml") if not {".venv", "node_modules"} & set(p.parts)}
+    on_disk = {
+        p.relative_to(ROOT).as_posix()
+        for p in ROOT.rglob("*.odcs.yaml")
+        if not {".venv", "node_modules"} & set(p.parts)
+    }
     assert len(contracts) == 12 and contracts == on_disk, "the lint glob must match every contract in the mesh"
 
 

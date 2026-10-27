@@ -35,8 +35,12 @@ def run_result() -> subprocess.CompletedProcess:
 
 @pytest.fixture(scope="module")
 def world(run_result) -> dict:
-    franchises = {f: name for f, name in query("ordering", "SELECT franchise_id, franchise_name FROM franchises.franchises")}
-    audience = query("marketing", "SELECT home_franchise_id, offer_product_name FROM campaign_audience.campaign_audience")
+    franchises = {
+        f: name for f, name in query("ordering", "SELECT franchise_id, franchise_name FROM franchises.franchises")
+    }
+    audience = query(
+        "marketing", "SELECT home_franchise_id, offer_product_name FROM campaign_audience.campaign_audience"
+    )
     offers: dict[int, Counter] = defaultdict(Counter)
     for franchise_id, offer in audience:
         offers[franchise_id][offer] += 1
@@ -49,13 +53,18 @@ def expected(world) -> dict[int, tuple[str, int, str | None]]:
     result = {}
     for franchise_id, name in world["franchises"].items():
         counts = world["offers"].get(franchise_id, Counter())
-        top = min(counts, key=lambda offer: (-counts[offer], offer)) if counts else None  # most frequent, tie -> alphabetical
+        top = (
+            min(counts, key=lambda offer: (-counts[offer], offer)) if counts else None
+        )  # most frequent, tie -> alphabetical
         result[franchise_id] = (name, sum(counts.values()), top)
     return result
 
 
 def published() -> dict[int, tuple[str, int, str | None]]:
-    rows = query("marketing", "SELECT franchise_id, franchise_name, audience_size, top_offer_product_name FROM franchise_campaign_summary.franchise_campaign_summary")
+    rows = query(
+        "marketing",
+        "SELECT franchise_id, franchise_name, audience_size, top_offer_product_name FROM franchise_campaign_summary.franchise_campaign_summary",
+    )
     return {f: (name, size, top) for f, name, size, top in rows}
 
 
@@ -63,7 +72,9 @@ def test_there_is_one_row_per_published_franchise(world):
     got = published()
     assert len(got) == 48
     assert set(got) == set(world["franchises"])
-    assert len(query("marketing", "SELECT franchise_id FROM franchise_campaign_summary.franchise_campaign_summary")) == 48  # one each
+    assert (
+        len(query("marketing", "SELECT franchise_id FROM franchise_campaign_summary.franchise_campaign_summary")) == 48
+    )  # one each
     assert {f: name for f, (name, _, _) in got.items()} == world["franchises"]
 
 
@@ -95,9 +106,18 @@ def test_the_run_succeeds_and_the_contract_declares_no_pii_column(run_result):
     assert run_result.returncode == 0, run_result.stderr
     assert "Traceback" not in run_result.stderr
     contract = yaml.safe_load(CONTRACT.read_text())
-    assert (contract["id"], contract["version"], contract["status"]) == ("marketing.franchise_campaign_summary", "1.0.0", "active")
+    assert (contract["id"], contract["version"], contract["status"]) == (
+        "marketing.franchise_campaign_summary",
+        "1.0.0",
+        "active",
+    )
     [schema] = contract["schema"]
-    assert [p["name"] for p in schema["properties"]] == ["franchise_id", "franchise_name", "audience_size", "top_offer_product_name"]
+    assert [p["name"] for p in schema["properties"]] == [
+        "franchise_id",
+        "franchise_name",
+        "audience_size",
+        "top_offer_product_name",
+    ]
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["franchise_id"]
     assert all("classification" in p for p in schema["properties"])
     assert not any(c.get("property") == "pii" for p in schema["properties"] for c in p.get("customProperties", []))

@@ -11,7 +11,18 @@ import argparse
 import csv
 from pathlib import Path
 
-HEADER = ["SUPPLIER_ID", "SUPPLIER_NAME", "INGREDIENT", "CONTINENT", "CITY", "DISTRICT", "SIZE", "LONGITUDE", "LATITUDE", "APPROVED"]
+HEADER = [
+    "SUPPLIER_ID",
+    "SUPPLIER_NAME",
+    "INGREDIENT",
+    "CONTINENT",
+    "CITY",
+    "DISTRICT",
+    "SIZE",
+    "LONGITUDE",
+    "LATITUDE",
+    "APPROVED",
+]
 
 # supplier_id: (name, continent, city, district, size, longitude, latitude)
 SUPPLIERS = {
@@ -67,7 +78,11 @@ def feed_rows() -> list[list[str]]:
 
 def _row(supplier_id: int, ingredient: str, approved: str, override: dict[str, str]) -> list[str]:
     name, continent, city, district, size, longitude, latitude = SUPPLIERS[supplier_id]
-    values = dict(zip(HEADER, [str(supplier_id), name, ingredient, continent, city, district, size, longitude, latitude, approved]))
+    values = dict(
+        zip(
+            HEADER, [str(supplier_id), name, ingredient, continent, city, district, size, longitude, latitude, approved]
+        )
+    )
     values.update(override)
     return [values[column] for column in HEADER]
 
@@ -85,8 +100,14 @@ def write_feed(root: Path, scenario: str | None = None) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)")
-    parser.add_argument("--scenario", choices=["rename-column"], help="rename-column: the supplier renames INGREDIENT to INGREDIENT_NAME")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)"
+    )
+    parser.add_argument(
+        "--scenario",
+        choices=["rename-column"],
+        help="rename-column: the supplier renames INGREDIENT to INGREDIENT_NAME",
+    )
     args = parser.parse_args(argv)
     print(f"wrote {write_feed(args.root, args.scenario)}")
     return 0

@@ -1,15 +1,14 @@
 """Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23 and the duplicate-input-name edge case."""
 
 import copy
-from pathlib import Path
 
 import pytest
 import yaml
-
-from meshkit import policies
 from meshkit.contract import load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
+
+from meshkit import policies
 
 CSV_SERVER = {"server": "feed", "type": "local", "format": "csv", "path": "external/feed.csv"}
 
@@ -21,9 +20,7 @@ VALID = {
     "status": "active",
     "domain": "catalog",
     "team": {"name": "catalog", "members": [{"username": "ana", "role": "owner"}]},
-    "servers": [
-        {"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}
-    ],
+    "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}],
     "schema": [
         {
             "name": "products",
@@ -173,10 +170,20 @@ def test_enforce_reports_every_violation_in_one_guarantee_broken(product):
 
 
 def test_enforce_checks_acl_contracts_for_owner_and_pii_only(product):
-    schema = [{"name": "feed", "physicalName": "feed", "properties": [
-        {"name": "contact", "logicalType": "string", "classification": "internal",
-         "customProperties": [{"property": "pii", "value": True}]},
-    ]}]
+    schema = [
+        {
+            "name": "feed",
+            "physicalName": "feed",
+            "properties": [
+                {
+                    "name": "contact",
+                    "logicalType": "string",
+                    "classification": "internal",
+                    "customProperties": [{"property": "pii", "value": True}],
+                },
+            ],
+        }
+    ]
     acl = make(product, name="feed.odcs.yaml", servers=[CSV_SERVER], schema=schema, with_transform=False)
     with pytest.raises(GuaranteeBroken) as exc:
         policies.enforce(product, [acl])

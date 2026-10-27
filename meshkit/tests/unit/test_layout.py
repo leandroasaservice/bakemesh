@@ -38,9 +38,7 @@ def test_contracts_lists_only_odcs_yaml_files(tmp_path):
 def test_transform_path_uses_the_contract_stem_and_object_name(tmp_path):
     product = make_product(tmp_path, [])
     contract = product.dir / "contracts" / "products.v2.odcs.yaml"
-    assert product.transform_path(contract, "products") == (
-        product.dir / "transform" / "products.v2" / "products.sql"
-    )
+    assert product.transform_path(contract, "products") == (product.dir / "transform" / "products.v2" / "products.sql")
 
 
 def test_resolve_is_relative_to_the_mesh_root(tmp_path):

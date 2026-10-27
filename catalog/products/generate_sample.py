@@ -29,13 +29,8 @@ def write_recipe_book(root: Path) -> Path:
     con = duckdb.connect(str(db))
     try:
         con.execute("CREATE SCHEMA IF NOT EXISTS recipe_book")
-        con.execute(
-            "CREATE OR REPLACE TABLE recipe_book.cookies "
-            "(code VARCHAR, name VARCHAR, price_usd DECIMAL(10,2))"
-        )
-        con.execute(
-            "CREATE OR REPLACE TABLE recipe_book.recipe_lines (cookie_code VARCHAR, ingredient_name VARCHAR)"
-        )
+        con.execute("CREATE OR REPLACE TABLE recipe_book.cookies (code VARCHAR, name VARCHAR, price_usd DECIMAL(10,2))")
+        con.execute("CREATE OR REPLACE TABLE recipe_book.recipe_lines (cookie_code VARCHAR, ingredient_name VARCHAR)")
         con.executemany("INSERT INTO recipe_book.cookies VALUES (?, ?, ?)", [(c, n, p) for c, n, p, _ in COOKIES])
         con.executemany(
             "INSERT INTO recipe_book.recipe_lines VALUES (?, ?)",
@@ -48,7 +43,9 @@ def write_recipe_book(root: Path) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)"
+    )
     args = parser.parse_args(argv)
     print(f"wrote recipe_book.* into {write_recipe_book(args.root)}")
     return 0

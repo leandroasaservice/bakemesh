@@ -18,7 +18,9 @@ THIRTEEN = {
 
 
 def generate(root: Path, *flags: str) -> Path:
-    subprocess.run([sys.executable, str(GENERATOR), "--root", str(root), *flags], check=True, capture_output=True, text=True)
+    subprocess.run(
+        [sys.executable, str(GENERATOR), "--root", str(root), *flags], check=True, capture_output=True, text=True
+    )
     return root / "external" / "supplier" / "ingredients_feed.csv"
 
 
@@ -83,7 +85,10 @@ def test_every_other_ingredient_has_an_approved_supplier_among_the_good_rows(fee
     approved = {
         r["INGREDIENT"].strip().lower()
         for r in rows
-        if r["INGREDIENT"].strip() and r["CONTINENT"] in CONTINENTS and float(r["LATITUDE"]) <= 90 and r["APPROVED"] == "Y"
+        if r["INGREDIENT"].strip()
+        and r["CONTINENT"] in CONTINENTS
+        and float(r["LATITUDE"]) <= 90
+        and r["APPROVED"] == "Y"
     }
     assert approved == THIRTEEN - {"matcha"}
 

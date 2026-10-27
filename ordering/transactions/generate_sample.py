@@ -78,9 +78,13 @@ def write_transactions(root: Path, scenario: str | None = None) -> Path:
     try:
         try:
             customer_ids = [i for (i,) in con.execute("SELECT customer_id FROM till.customers ORDER BY 1").fetchall()]
-            franchise_ids = [i for (i,) in con.execute("SELECT franchise_id FROM till.franchises ORDER BY 1").fetchall()]
+            franchise_ids = [
+                i for (i,) in con.execute("SELECT franchise_id FROM till.franchises ORDER BY 1").fetchall()
+            ]
         except duckdb.CatalogException as err:
-            raise SystemExit(f"till.customers and till.franchises must exist first: run their generators ({err})") from None
+            raise SystemExit(
+                f"till.customers and till.franchises must exist first: run their generators ({err})"
+            ) from None
         con.execute(
             "CREATE OR REPLACE TABLE till.transactions (transaction_id INTEGER, customer_id INTEGER, franchise_id INTEGER, "
             "date_time TIMESTAMP, product VARCHAR, quantity INTEGER, unit_price DECIMAL(10,2), total_price DECIMAL(10,2), "
@@ -97,7 +101,9 @@ def write_transactions(root: Path, scenario: str | None = None) -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)")
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2], help="mesh root (default: this repository)"
+    )
     parser.add_argument(
         "--scenario",
         choices=["duplicate-key", "over-threshold"],

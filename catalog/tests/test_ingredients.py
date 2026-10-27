@@ -41,9 +41,7 @@ def feed_rows() -> list[dict[str, str]]:
 def is_bad(row: dict[str, str]) -> bool:
     """The three ways BH-06 plants a bad row, stated from the spec."""
     return (
-        not row["INGREDIENT"].strip()
-        or not -90 <= float(row["LATITUDE"]) <= 90
-        or row["CONTINENT"] not in CONTINENTS
+        not row["INGREDIENT"].strip() or not -90 <= float(row["LATITUDE"]) <= 90 or row["CONTINENT"] not in CONTINENTS
     )
 
 
@@ -77,7 +75,14 @@ def test_the_acl_quarantine_holds_the_three_planted_rows_with_their_rules(latest
 
 def test_no_supplier_column_or_yn_code_is_published():
     columns = [r[0] for r in query("SELECT column_name FROM (DESCRIBE ingredients.ingredient_sources)")]
-    assert columns == ["supplier_id", "ingredient_name", "supplier_name", "origin_continent", "origin_city", "is_approved"]
+    assert columns == [
+        "supplier_id",
+        "ingredient_name",
+        "supplier_name",
+        "origin_continent",
+        "origin_city",
+        "is_approved",
+    ]
     assert not set(columns) & SUPPLIER_VOCABULARY
     types = dict(query("SELECT column_name, column_type FROM (DESCRIBE ingredients.ingredient_sources)"))
     assert types["is_approved"] == "BOOLEAN"
@@ -94,7 +99,9 @@ def test_is_approved_translates_the_supplier_codes_and_names_are_normalised():
         )
     }
     expected = {
-        (int(r["SUPPLIER_ID"]), r["INGREDIENT"].strip().lower()): r["APPROVED"] == "Y" for r in feed_rows() if not is_bad(r)
+        (int(r["SUPPLIER_ID"]), r["INGREDIENT"].strip().lower()): r["APPROVED"] == "Y"
+        for r in feed_rows()
+        if not is_bad(r)
     }
     assert published == expected
     assert all(name == name.strip() and name == name.lower() for _, name in published)

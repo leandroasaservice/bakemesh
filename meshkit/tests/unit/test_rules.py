@@ -1,9 +1,8 @@
 """Rule extraction and labels: MK-07 (row rules), MK-08 (earliest-rule label, reason), MK-10 (dataset rules)."""
 
 import pytest
-from open_data_contract_standard.model import SchemaObject
-
 from meshkit.rules import Rule, dataset_rules, label, reason, row_rules
+from open_data_contract_standard.model import SchemaObject
 
 
 def obj(*props: dict) -> SchemaObject:

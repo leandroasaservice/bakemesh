@@ -2,7 +2,6 @@
 
 import pytest
 import yaml
-
 from meshkit.errors import GuaranteeBroken
 from meshkit.lint import lint_all
 
@@ -12,9 +11,7 @@ VALID = {
     "id": "catalog-products",
     "version": "1.0.0",
     "status": "active",
-    "servers": [
-        {"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}
-    ],
+    "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}],
     "schema": [
         {
             "name": "products",

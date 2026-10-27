@@ -9,12 +9,22 @@ import duckdb
 import pytest
 
 ORDERING = Path(__file__).resolve().parents[1]
-COOKIE_NAMES = {"Golden Gate Ginger", "Outback Oatmeal", "Austin Almond Biscotti", "Tokyo Tidbits", "Pearly Pies", "Orchard Oasis"}
+COOKIE_NAMES = {
+    "Golden Gate Ginger",
+    "Outback Oatmeal",
+    "Austin Almond Biscotti",
+    "Tokyo Tidbits",
+    "Pearly Pies",
+    "Orchard Oasis",
+}
 
 
 def run(script: str, root: Path, *flags: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, str(ORDERING / script / "generate_sample.py"), "--root", str(root), *flags], check=check, capture_output=True, text=True
+        [sys.executable, str(ORDERING / script / "generate_sample.py"), "--root", str(root), *flags],
+        check=check,
+        capture_output=True,
+        text=True,
     )
 
 
@@ -50,7 +60,9 @@ def test_every_transaction_references_an_existing_customer_and_franchise(db):
         "OR t.franchise_id NOT IN (SELECT franchise_id FROM till.franchises)",
     )
     assert orphans == []
-    assert rows(db, "SELECT count(*) FROM till.transactions WHERE customer_id IS NULL OR franchise_id IS NULL") == [(0,)]
+    assert rows(db, "SELECT count(*) FROM till.transactions WHERE customer_id IS NULL OR franchise_id IS NULL") == [
+        (0,)
+    ]
 
 
 def test_products_are_the_six_cookie_names_only_and_each_is_sold(db):
@@ -61,7 +73,11 @@ def test_products_are_the_six_cookie_names_only_and_each_is_sold(db):
 def test_card_numbers_are_16_digits_and_payment_methods_are_visa_mastercard_or_amex(db):
     cards = [c for (c,) in rows(db, "SELECT card_number FROM till.transactions")]
     assert all(len(c) == 16 and c.isdigit() for c in cards)
-    assert {m for (m,) in rows(db, "SELECT DISTINCT payment_method FROM till.transactions")} == {"visa", "mastercard", "amex"}
+    assert {m for (m,) in rows(db, "SELECT DISTINCT payment_method FROM till.transactions")} == {
+        "visa",
+        "mastercard",
+        "amex",
+    }
 
 
 def test_the_total_price_is_quantity_times_unit_price_on_every_row(db):
@@ -107,7 +123,9 @@ def test_over_threshold_gives_203_zero_quantity_rows_above_five_percent(tmp_path
     assert {100, 1500, 2900} <= zero
     assert 203 / 3000 * 100 > 5
     assert rows(db, "SELECT count(*) FROM till.transactions WHERE total_price <> quantity * unit_price") == [(0,)]
-    assert rows(db, "SELECT count(DISTINCT transaction_id) FROM till.transactions") == [(3000,)]  # no duplicate key here
+    assert rows(db, "SELECT count(DISTINCT transaction_id) FROM till.transactions") == [
+        (3000,)
+    ]  # no duplicate key here
 
 
 def test_without_customers_and_franchises_it_stops_with_a_message_not_a_stack_trace(tmp_path):

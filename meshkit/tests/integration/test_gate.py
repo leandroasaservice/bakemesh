@@ -8,12 +8,12 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
-
-from meshkit import gate
 from meshkit.contract import load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import RunContext
+
+from meshkit import gate
 
 RUN = RunContext("run1", datetime(2026, 10, 25, 12, 0, 0), datetime(2026, 10, 25, 11, 59, 0))
 PORT = "products_v2.products"
@@ -137,7 +137,9 @@ def test_wrong_type_family_fails_before_staging_naming_column_family_and_type(me
     assert "products_v2__staging" not in mesh.schemas()
 
 
-@pytest.mark.parametrize("expr", ["CAST(unit_price AS DECIMAL(18,4))", "CAST(unit_price AS DOUBLE)", "CAST(stock AS BIGINT)"])
+@pytest.mark.parametrize(
+    "expr", ["CAST(unit_price AS DECIMAL(18,4))", "CAST(unit_price AS DOUBLE)", "CAST(stock AS BIGINT)"]
+)
 def test_number_family_accepts_decimal_double_and_integer_types(mesh, expr):
     mesh.source([("ABC", 1.5, 3)])
     mesh.run(products(mesh, f"SELECT sku, {expr} AS unit_price, stock FROM src"))

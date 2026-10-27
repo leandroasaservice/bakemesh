@@ -6,7 +6,7 @@ the port or property. ``enforce`` raises one ``GuaranteeBroken`` listing all of 
 
 from collections.abc import Sequence
 
-from meshkit.contract import Contract, is_pii, prop_custom
+from meshkit.contract import Contract, is_pii
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 
@@ -21,9 +21,7 @@ def ownership(product: Product, c: Contract) -> list[str]:
     if not any(m.role == "owner" for m in members):
         problems.append(f"{c.path.name}: no team member with role 'owner'")
     if c.domain != product.domain:
-        problems.append(
-            f"{c.path.name}: domain is {c.domain!r} but the product lives in domain {product.domain!r}"
-        )
+        problems.append(f"{c.path.name}: domain is {c.domain!r} but the product lives in domain {product.domain!r}")
     return problems
 
 
@@ -52,9 +50,7 @@ def classification(c: Contract) -> list[str]:
             if not prop.classification:
                 problems.append(f"{where} has no classification (expected {allowed})")
             elif prop.classification not in CLASSIFICATIONS:
-                problems.append(
-                    f"{where} has classification {prop.classification!r} (expected {allowed})"
-                )
+                problems.append(f"{where} has classification {prop.classification!r} (expected {allowed})")
     return problems
 
 
@@ -85,8 +81,7 @@ def transforms_exist(product: Product, c: Contract) -> list[str]:
         path = product.transform_path(c.path, obj.name)
         if not path.is_file():
             problems.append(
-                f"{c.path.name}: port '{obj.name}' has no transform file "
-                f"{path.relative_to(product.root).as_posix()}"
+                f"{c.path.name}: port '{obj.name}' has no transform file {path.relative_to(product.root).as_posix()}"
             )
     return problems
 
@@ -104,9 +99,7 @@ def unique_input_names(contracts: Sequence[Contract]) -> list[str]:
     ]
 
 
-def pii_propagation(
-    own: Sequence[Contract], upstream: dict[str, tuple[Contract, str]]
-) -> list[str]:
+def pii_propagation(own: Sequence[Contract], upstream: dict[str, tuple[Contract, str]]) -> list[str]:
     """MK-28: a property republished under the name of an upstream pii property is pii too.
 
     ``own`` are the product's output contracts; ``upstream`` maps each input name to the upstream

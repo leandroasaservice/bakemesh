@@ -18,7 +18,13 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-DEMOS = ["supplier-rename", "quarantine", "duplicate-key", "upstream-break", "contract-v2"]  # one entry per demo, in the order of the Taskfile `demos` task
+DEMOS = [
+    "supplier-rename",
+    "quarantine",
+    "duplicate-key",
+    "upstream-break",
+    "contract-v2",
+]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
 
@@ -39,7 +45,9 @@ def mesh_state() -> dict[str, int]:
             tables = con.execute("SELECT table_schema, table_name FROM information_schema.tables").fetchall()
             for schema, table in tables:
                 if schema not in HIDDEN_SCHEMAS:
-                    state[f"{db.stem}.{schema}.{table}"] = con.execute(f'SELECT count(*) FROM "{schema}"."{table}"').fetchone()[0]
+                    state[f"{db.stem}.{schema}.{table}"] = con.execute(
+                        f'SELECT count(*) FROM "{schema}"."{table}"'
+                    ).fetchone()[0]
         finally:
             con.close()
     return state
@@ -47,7 +55,11 @@ def mesh_state() -> dict[str, int]:
 
 def external_state() -> dict[str, str]:
     """Content hash of every file under external/ (the git-ignored supplier feed the demos rewrite)."""
-    return {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted((ROOT / "external").rglob("*")) if f.is_file()}
+    return {
+        str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in sorted((ROOT / "external").rglob("*"))
+        if f.is_file()
+    }
 
 
 @pytest.fixture(scope="module")
@@ -111,7 +123,9 @@ def test_duplicate_key_blocks_the_publish_naming_the_key_and_the_value(built_mes
     assert "PASS" in proc.stdout
 
 
-def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restores_the_contract(built_mesh, built_external):
+def test_upstream_break_fails_the_consumer_then_the_versioning_check_and_restores_the_contract(
+    built_mesh, built_external
+):
     contract = ROOT / "catalog" / "products" / "contracts" / "products.v1.odcs.yaml"
     original = contract.read_text()
     proc = run_demo("upstream-break", built_mesh, built_external)
@@ -129,7 +143,9 @@ def till_zero_quantity_rows() -> int:
         con.close()
 
 
-INTERRUPT_AFTER = "==> run ordering/transactions"  # the quarantine demo's step after the till wrote its 200 extra quantity = 0 rows
+INTERRUPT_AFTER = (
+    "==> run ordering/transactions"  # the quarantine demo's step after the till wrote its 200 extra quantity = 0 rows
+)
 STEP_TIMEOUT = 600  # seconds the demo gets to reach INTERRUPT_AFTER (a full rebuild plus the over-threshold data)
 
 
@@ -143,18 +159,26 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
         stderr=subprocess.PIPE,
         text=True,
         start_new_session=True,  # its own process group, so the signal below reaches the whole tree as Ctrl-C does
-        preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),  # a runner that ignores SIGINT (a background job) must not leak that into the demo
+        preexec_fn=lambda: signal.signal(
+            signal.SIGINT, signal.SIG_DFL
+        ),  # a runner that ignores SIGINT (a background job) must not leak that into the demo
     )
-    watchdog = threading.Timer(STEP_TIMEOUT, lambda: os.killpg(demo.pid, signal.SIGKILL))  # a stuck demo fails the test instead of hanging it
+    watchdog = threading.Timer(
+        STEP_TIMEOUT, lambda: os.killpg(demo.pid, signal.SIGKILL)
+    )  # a stuck demo fails the test instead of hanging it
     watchdog.start()
     seen = []
     try:
-        for line in demo.stdout:  # wait on output, not on time: the interrupt must land after the till data was rewritten
+        for (
+            line
+        ) in demo.stdout:  # wait on output, not on time: the interrupt must land after the till data was rewritten
             seen.append(line)
             if line.startswith(INTERRUPT_AFTER):
                 break
         else:
-            pytest.fail(f"the demo never printed {INTERRUPT_AFTER!r} within {STEP_TIMEOUT}s; output so far: {''.join(seen)!r}")
+            pytest.fail(
+                f"the demo never printed {INTERRUPT_AFTER!r} within {STEP_TIMEOUT}s; output so far: {''.join(seen)!r}"
+            )
     finally:
         watchdog.cancel()
     os.killpg(demo.pid, signal.SIGINT)
@@ -163,7 +187,9 @@ def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(bui
     assert demo.returncode != 0
     assert "PASS" not in out
     assert "restore: rebuild the mesh" in out
-    assert till_zero_quantity_rows() == 3, "the interrupted demo left the till's extra quantity = 0 rows: the restore rebuild did not run"
+    assert till_zero_quantity_rows() == 3, (
+        "the interrupted demo left the till's extra quantity = 0 rows: the restore rebuild did not run"
+    )
     assert porcelain() == tree
     assert mesh_state() == built_mesh
     assert external_state() == built_external

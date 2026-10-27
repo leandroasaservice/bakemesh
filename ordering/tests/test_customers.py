@@ -78,10 +78,19 @@ def test_the_quarantined_payload_holds_the_sha256_of_the_email_and_not_the_email
         assert re.fullmatch(r"[0-9a-f]{64}", row["email"])
         assert original["email_address"] not in payload
         # every PII column is hashed, a null stays null, the rest is kept as is (MK-24)
-        for column, source in {"first_name": "first_name", "last_name": "last_name", "phone": "phone_number", "postal_code": "postal_zip_code"}.items():
+        for column, source in {
+            "first_name": "first_name",
+            "last_name": "last_name",
+            "phone": "phone_number",
+            "postal_code": "postal_zip_code",
+        }.items():
             value = original[source]
             assert row[column] == (None if value is None else sha256(value))
-        assert (row["city"], row["country"], row["marketing_opt_in"]) == (original["city"], original["country"], original["marketing_opt_in"])
+        assert (row["city"], row["country"], row["marketing_opt_in"]) == (
+            original["city"],
+            original["country"],
+            original["marketing_opt_in"],
+        )
 
 
 def test_the_contract_declares_the_five_pii_properties_restricted_and_nothing_else_pii():
@@ -97,7 +106,9 @@ def test_the_contract_declares_the_five_pii_properties_restricted_and_nothing_el
     assert restricted == PII
     by_name = {p["name"]: p for p in customers["properties"]}
     assert by_name["customer_id"].get("primaryKey") is True
-    assert by_name["marketing_opt_in"]["logicalType"] == "boolean" and by_name["marketing_opt_in"].get("required") is True
+    assert (
+        by_name["marketing_opt_in"]["logicalType"] == "boolean" and by_name["marketing_opt_in"].get("required") is True
+    )
     assert "pattern" in by_name["email"]["logicalTypeOptions"]
 
 
@@ -118,6 +129,7 @@ def test_the_published_rows_equal_the_till_with_its_columns_renamed(till):
 
 def test_the_run_log_counts_298_published_and_2_quarantined(latest_run):
     rows = query(
-        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?", latest_run
+        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?",
+        latest_run,
     )
     assert rows == [("ordering.customers", "1.0.0", 300, 298, 2)]

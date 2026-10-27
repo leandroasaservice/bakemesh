@@ -49,7 +49,10 @@ def test_both_marketing_opt_in_values_are_present_and_never_null(db):
 
 
 def test_the_pii_columns_other_than_the_email_are_present_for_most_customers_and_optional_for_some(db):
-    first_last = rows(db, "SELECT count(*) FROM till.customers WHERE first_name IS NULL OR last_name IS NULL OR city IS NULL OR country IS NULL")
+    first_last = rows(
+        db,
+        "SELECT count(*) FROM till.customers WHERE first_name IS NULL OR last_name IS NULL OR city IS NULL OR country IS NULL",
+    )
     assert first_last == [(0,)]
     phone, postal = rows(db, "SELECT count(phone_number), count(postal_zip_code) FROM till.customers")[0]
     assert 0 < phone < 300 and 0 < postal < 300  # contract: phone and postal_code are optional

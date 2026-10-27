@@ -109,9 +109,7 @@ def predicate_sql(rule: Rule) -> str:
 def _first_violated(rules: list[Rule], render) -> str:
     if not rules:
         return "CAST(NULL AS VARCHAR)"
-    whens = " ".join(
-        f"WHEN NOT coalesce({predicate_sql(r)}, false) THEN {literal(render(r))}" for r in rules
-    )
+    whens = " ".join(f"WHEN NOT coalesce({predicate_sql(r)}, false) THEN {literal(render(r))}" for r in rules)
     return f"CASE {whens} ELSE NULL END"
 
 

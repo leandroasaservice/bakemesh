@@ -3,10 +3,10 @@
 import duckdb
 import pytest
 import yaml
-
-from meshkit import publish
 from meshkit.contract import load
 from meshkit.errors import GuaranteeBroken
+
+from meshkit import publish
 
 PROPS = [{"name": "id", "logicalType": "integer"}, {"name": "label", "logicalType": "string"}]
 
@@ -69,7 +69,9 @@ def test_first_publish_creates_the_schema_and_staging_is_dropped_after_the_swap(
 def test_failure_mid_swap_leaves_every_old_table_intact(con, contract):
     fill(con, "products_v2", "products", "old")
     fill(con, "products_v2", "stock", "old")
-    fill(con, "products_v2__staging", "products", "new")  # the second table was never staged: swap fails after the first
+    fill(
+        con, "products_v2__staging", "products", "new"
+    )  # the second table was never staged: swap fails after the first
     with pytest.raises(GuaranteeBroken) as exc:
         publish.swap(con, contract)
     assert exc.value.guarantee == "publish" and exc.value.contract == contract.path

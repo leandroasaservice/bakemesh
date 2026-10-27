@@ -42,7 +42,9 @@ def expected(run_result) -> dict[tuple[str, str], tuple[int, float]]:
     """{(product_id, paired_product_id): (shared_customers, confidence)} from the published upstream tables."""
     ids = dict(query("catalog", "SELECT product_name, product_id FROM products.products"))
     buyers: dict[str, set[int]] = defaultdict(set)  # product_id -> distinct customers
-    for customer_id, product_name in query("ordering", "SELECT customer_id, product_name FROM transactions.transactions"):
+    for customer_id, product_name in query(
+        "ordering", "SELECT customer_id, product_name FROM transactions.transactions"
+    ):
         if product_name in ids:  # transactions for an unknown cookie are ignored
             buyers[ids[product_name]].add(customer_id)
     result = {}
@@ -100,7 +102,11 @@ def test_the_run_prints_the_products_v1_deprecation_warning_and_succeeds(run_res
 
 def test_the_contract_declares_products_v1_and_transactions_as_inputs_and_the_pair_primary_key():
     contract = yaml.safe_load(CONTRACT.read_text())
-    assert (contract["id"], contract["version"], contract["status"]) == ("recommendations.product_affinity", "1.0.0", "active")
+    assert (contract["id"], contract["version"], contract["status"]) == (
+        "recommendations.product_affinity",
+        "1.0.0",
+        "active",
+    )
     props = {c["property"]: c["value"] for c in contract["customProperties"]}
     assert {i["contract"] for i in props["inputs"]} == {
         "catalog/products/contracts/products.v1.odcs.yaml",

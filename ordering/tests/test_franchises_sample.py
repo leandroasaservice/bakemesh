@@ -41,7 +41,10 @@ def test_every_size_is_one_of_s_m_l_xl_and_all_four_are_used(db):
 
 
 def test_coordinates_are_on_the_globe(db):
-    bad = rows(db, "SELECT franchise_id FROM till.franchises WHERE longitude NOT BETWEEN -180 AND 180 OR latitude NOT BETWEEN -90 AND 90")
+    bad = rows(
+        db,
+        "SELECT franchise_id FROM till.franchises WHERE longitude NOT BETWEEN -180 AND 180 OR latitude NOT BETWEEN -90 AND 90",
+    )
     assert bad == []
 
 

@@ -5,11 +5,11 @@ from datetime import datetime
 import duckdb
 import pytest
 import yaml
-
-from meshkit import runlog
 from meshkit.contract import load
 from meshkit.layout import Product
 from meshkit.records import PortResult, RunContext
+
+from meshkit import runlog
 
 STARTED = datetime(2026, 10, 25, 11, 59, 0)
 RUN = RunContext("run1", datetime(2026, 10, 25, 12, 0, 0), STARTED)

@@ -2,9 +2,8 @@
 
 import duckdb
 import pytest
-from open_data_contract_standard.model import SchemaObject
-
 from meshkit.rules import Rule, flag_sql, predicate_sql, reason_sql, row_rules
+from open_data_contract_standard.model import SchemaObject
 
 
 @pytest.fixture
@@ -22,9 +21,7 @@ def verdicts(con, rules, rows, columns="id INTEGER, unit_price DOUBLE, sku VARCH
     """(id, flag, reason) for each row, in id order."""
     con.execute(f"CREATE OR REPLACE TABLE t ({columns})")
     con.executemany(f"INSERT INTO t VALUES ({','.join('?' * len(rows[0]))})", rows)
-    return con.execute(
-        f"SELECT id, {flag_sql(rules)}, {reason_sql(rules)} FROM t ORDER BY id"
-    ).fetchall()
+    return con.execute(f"SELECT id, {flag_sql(rules)}, {reason_sql(rules)} FROM t ORDER BY id").fetchall()
 
 
 PRICE = {"name": "unit_price", "logicalType": "number", "logicalTypeOptions": {"minimum": 0, "maximum": 100}}
@@ -60,9 +57,7 @@ def test_later_rule_is_reported_when_earlier_ones_pass(con):
 def test_null_under_a_bound_is_flagged_not_dropped(con, facet, op):
     prop = {"name": "unit_price", "logicalType": "number", "logicalTypeOptions": {facet: 9}}
     rules = row_rules(obj(prop))
-    assert verdicts(con, rules, [(1, None, "ABC")]) == [
-        (1, f"unit_price {op}", f"unit_price must be {op} 9")
-    ]
+    assert verdicts(con, rules, [(1, None, "ABC")]) == [(1, f"unit_price {op}", f"unit_price must be {op} 9")]
 
 
 def test_null_under_a_pattern_is_flagged(con):

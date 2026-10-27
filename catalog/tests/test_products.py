@@ -47,7 +47,9 @@ def test_v2_products_holds_the_six_cookies_priced_in_integer_cents():
 
 
 def test_only_tokyo_tidbits_is_unavailable_derived_from_ingredients_and_recipes():
-    approved = {name for (name,) in query("SELECT ingredient_name FROM ingredients.ingredient_sources WHERE is_approved")}
+    approved = {
+        name for (name,) in query("SELECT ingredient_name FROM ingredients.ingredient_sources WHERE is_approved")
+    }
     expected = {code: True for code in NAMES}
     for code, ingredient in recipe_lines():
         if ingredient not in approved:
@@ -124,7 +126,15 @@ def test_the_v2_contract_declares_the_product_id_pattern_and_the_price_minimum_t
     options = {p["name"]: p.get("logicalTypeOptions", {}) for p in products["properties"]}
     assert options["product_id"]["pattern"] == "^ck-[0-9]{3}$"
     pattern = re.compile(options["product_id"]["pattern"])
-    assert [bool(pattern.search(s)) for s in ("ck-001", "ck-999", "ck-1", "ck-0001", "xck-001", "ck-abc", "")] == [True, True, False, False, False, False, False]
+    assert [bool(pattern.search(s)) for s in ("ck-001", "ck-999", "ck-1", "ck-0001", "xck-001", "ck-abc", "")] == [
+        True,
+        True,
+        False,
+        False,
+        False,
+        False,
+        False,
+    ]
     assert options["unit_price_cents"]["minimum"] == 1
 
 
