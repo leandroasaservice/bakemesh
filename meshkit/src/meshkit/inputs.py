@@ -17,7 +17,7 @@ from meshkit.gate import table_name
 from meshkit.layout import Product
 from meshkit.rules import ident, literal
 from meshkit.runlog import warn
-from meshkit.types import FAMILIES, conforms, family_of
+from meshkit.types import conforms, family_names, family_of
 
 # ODCS slaProperties units meshkit understands for ``frequency``; any other unit disables the check.
 _UNITS = {
@@ -93,7 +93,7 @@ def _bind_one(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl)
         if p.name not in found:
             raise broken("input conformance", f"{where}: column {p.name} is missing")
         if p.logicalType and not conforms(p.logicalType, found[p.name]):
-            allowed = ", ".join(sorted(FAMILIES[p.logicalType]))
+            allowed = family_names(p.logicalType)
             actual = family_of(found[p.name])
             raise broken(
                 "input conformance",

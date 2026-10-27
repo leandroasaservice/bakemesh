@@ -1,7 +1,7 @@
 """MK-04 type-family table, MK-15 ACL casts, MK-20 upstream conformance."""
 
 import pytest
-from meshkit.types import cast_type, conforms, family_of
+from meshkit.types import cast_type, conforms, family_names, family_of
 from open_data_contract_standard.model import SchemaProperty
 
 INTEGER_TYPES = [
@@ -53,6 +53,15 @@ def test_decimal_precision_is_stripped_so_it_falls_in_the_number_family():
     assert conforms("string", "DECIMAL(10,2)") is False
 
 
+def test_an_unknown_logical_type_conforms_to_nothing():
+    assert conforms("object", "VARCHAR") is False
+
+
+def test_family_names_lists_a_familys_types_and_marks_an_unknown_logical_type():
+    assert family_names("timestamp") == "TIMESTAMP, TIMESTAMP WITH TIME ZONE"
+    assert family_names("object") == "unknown to meshkit"
+
+
 @pytest.mark.parametrize(
     ("logical", "expected"),
     [
@@ -71,3 +80,11 @@ def test_cast_type_defaults_by_logical_type(logical, expected):
 def test_physical_type_wins_in_cast_type():
     prop = SchemaProperty(name="price", logicalType="number", physicalType="DECIMAL(10,2)")
     assert cast_type(prop) == "DECIMAL(10,2)"
+
+
+def test_an_untyped_property_is_cast_to_text():
+    assert cast_type(SchemaProperty(name="note")) == "VARCHAR"
+
+
+def test_an_unknown_logical_type_has_no_cast_target():
+    assert cast_type(SchemaProperty(name="tags", logicalType="array")) is None

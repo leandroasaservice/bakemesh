@@ -46,7 +46,7 @@ Bottom to top: each layer imports only from the layers below it (and from `error
 | --- | --- | --- | --- | --- |
 | Foundation | `errors.py` | The single failure type and its message format | `GuaranteeBroken` | 14 |
 | | `layout.py` | Where a product's files are, derived from its folder | `Product` | |
-| | `types.py` | `logicalType` to DuckDB type families; ACL cast types | `FAMILIES`, `family_of`, `conforms`, `cast_type` | 04 |
+| | `types.py` | `logicalType` to DuckDB type families; ACL cast types | `FAMILIES`, `family_of`, `family_names`, `conforms`, `cast_type` | 04 |
 | | `rules.py` | ODCS constraints to `Rule`s, `Rule`s to SQL, SQL quoting | `Rule`, `row_rules`, `dataset_rules`, `label`, `reason`, `predicate_sql`, `flag_sql`, `reason_sql`, `ident`, `literal` | 07, 09, 10 |
 | | `contract.py` | Loading an ODCS file and answering meshkit's questions of it | `Contract`, `load`, `InputDecl`, `is_pii`, `prop_custom` | |
 | | `records.py` | Records shared by pipeline steps | `RunContext`, `PortResult` | |
@@ -112,7 +112,7 @@ graph BT
     inputs -- Product --> layout
     inputs -- "ident, literal" --> rules
     inputs -- warn --> runlog
-    inputs -- "FAMILIES, conforms, family_of" --> types
+    inputs -- "conforms, family_names, family_of" --> types
 
     acl -- append --> quarantine
     acl -- "InputDecl, load" --> contract
@@ -127,7 +127,7 @@ graph BT
     gate -- Product --> layout
     gate -- "PortResult, RunContext" --> records
     gate -- "row_rules, dataset_rules, flag_sql, reason_sql, ident" --> rules
-    gate -- "FAMILIES, conforms, family_of" --> types
+    gate -- "conforms, family_names, family_of" --> types
 
     audit -- staging_schema --> gate
     audit -- Contract --> contract

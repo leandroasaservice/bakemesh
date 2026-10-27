@@ -266,7 +266,9 @@ and point an `inputs` entry at it. The contract describes the file as it arrives
 names; your transform translates it into your model.
 
 - The CSV header must contain every property of the contract. Extra columns are ignored with a warning.
-- Values are cast to each property's `physicalType`, or to the default type of its `logicalType`.
+- Values are cast to each property's `physicalType`, or to the default type of its `logicalType`. A
+  property with neither keeps the file's text (`VARCHAR`); a `logicalType` meshkit does not know needs a
+  `physicalType`, or the run fails with `column type` before any value is cast.
 - A value that cannot be cast, or a row that breaks a row rule, is quarantined in
   `ops.acl__<input name>__quarantine` with the file's own text values, and kept out of the view.
 - The ACL contract's own `quarantine_threshold_pct` applies, before any transform runs.

@@ -137,6 +137,14 @@ def test_wrong_type_family_fails_before_staging_naming_column_family_and_type(me
     assert "products_v2__staging" not in mesh.schemas()
 
 
+def test_an_unknown_logical_type_fails_the_column_type_check_instead_of_crashing(mesh):
+    mesh.source([("ABC", 1.5, 3)])
+    err = broken(mesh, products(mesh, props=(SKU, PRICE, {"name": "stock", "logicalType": "array"})))
+    assert err.guarantee == "column type"
+    assert "stock" in err.detail and "array" in err.detail and "unknown to meshkit" in err.detail
+    assert "products_v2__staging" not in mesh.schemas()
+
+
 @pytest.mark.parametrize(
     "expr", ["CAST(unit_price AS DECIMAL(18,4))", "CAST(unit_price AS DOUBLE)", "CAST(stock AS BIGINT)"]
 )

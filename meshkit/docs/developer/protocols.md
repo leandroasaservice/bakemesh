@@ -269,10 +269,14 @@ casts.
 - `family_of(duckdb_type)` normalises a DuckDB type name: drops any `(...)` precision, upper-cases and
   collapses spaces (`DECIMAL(10,2)` becomes `DECIMAL`).
 - `conforms(logical, duckdb_type)` is `family_of(duckdb_type) in FAMILIES[logical]`. An unknown
-  `logicalType` conforms to nothing. A property without `logicalType` is not checked.
-- `cast_type(prop)` is the ACL cast target: `physicalType` if declared, else `_DEFAULT_CAST[logicalType]`.
+  `logicalType` conforms to nothing, so it fails the check (`column type`, `input conformance`) rather
+  than crashing. A property without `logicalType` is not checked.
+- `family_names(logical)` lists the family's DuckDB types for a message, or says `unknown to meshkit`.
+- `cast_type(prop)` is the ACL cast target: `physicalType` if declared, else `_DEFAULT_CAST[logicalType]`;
+  `VARCHAR` (the CSV text, uncast) without either. An unknown `logicalType` without `physicalType` has
+  no target, and `acl.bind` fails with `column type` before casting anything.
 
-Both checks build their error message from the same data, `FAMILIES[logical]` and `family_of(...)`,
+Both checks build their error message from the same data, `family_names(logical)` and `family_of(...)`,
 so messages from `gate` and from `inputs` read alike.
 
 ## SQL composition

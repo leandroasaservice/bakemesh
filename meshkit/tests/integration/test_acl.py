@@ -126,6 +126,25 @@ def test_an_extra_header_column_warns_naming_it_and_is_ignored(mesh, capsys):
     assert mesh.view() == [("ABC", 1.5, 3, "a@x.io")]
 
 
+def test_an_untyped_property_is_kept_as_text_and_never_quarantined(mesh):
+    mesh.contract(schema=[{"name": "supplier_feed", "properties": [*PROPS[:3], {"name": "email"}]}])
+    mesh.feed("ABC,1.50,3,not an email")
+    result = mesh.bind()
+    types = dict(mesh.con.execute('SELECT column_name, column_type FROM (DESCRIBE "supplier_feed")').fetchall())
+    assert types["email"] == "VARCHAR"
+    assert mesh.view() == [("ABC", 1.5, 3, "not an email")]
+    assert (result.accepted, result.quarantined) == (1, 0)
+
+
+def test_a_property_of_unknown_logical_type_without_a_physical_type_fails_before_any_view(mesh):
+    mesh.contract(schema=[{"name": "supplier_feed", "properties": [*PROPS[:2], {"name": "qty", "logicalType": "array"}, PROPS[3]]}])  # fmt: skip
+    mesh.feed("ABC,1.50,3,a@x.io")
+    err = broken(mesh)
+    assert err.guarantee == "column type"
+    assert "qty" in err.detail and "array" in err.detail and "physicalType" in err.detail
+    assert mesh.views() == []
+
+
 # --- MK-17: quarantine ----------------------------------------------------------------------
 
 

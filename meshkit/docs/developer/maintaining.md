@@ -137,7 +137,7 @@ files keep the old objects until `task clean`, and other products read published
 ## Tests
 
 ```sh
-uv run pytest meshkit/tests -q          # from the mesh root; 280 tests
+uv run pytest meshkit/tests -q          # from the mesh root; 288 tests
 task test                               # the whole mesh: build, then every suite
 ```
 

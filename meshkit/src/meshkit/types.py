@@ -37,6 +37,18 @@ def conforms(logical: str, duckdb_type: str) -> bool:
     return family_of(duckdb_type) in FAMILIES.get(logical, set())
 
 
-def cast_type(prop: SchemaProperty) -> str:
-    """The DuckDB type an ACL column is cast to: ``physicalType`` if declared."""
-    return prop.physicalType or _DEFAULT_CAST[prop.logicalType]
+def family_names(logical: str) -> str:
+    """The DuckDB types of ``logical``'s family, for error messages; an unknown ``logicalType`` has none."""
+    return ", ".join(sorted(FAMILIES[logical])) if logical in FAMILIES else "unknown to meshkit"
+
+
+def cast_type(prop: SchemaProperty) -> str | None:
+    """The DuckDB type an ACL column is cast to: ``physicalType`` if declared.
+
+    Without either type the CSV text is kept as ``VARCHAR``; an unknown ``logicalType`` has no target (None).
+    """
+    if prop.physicalType:
+        return prop.physicalType
+    if prop.logicalType is None:
+        return "VARCHAR"
+    return _DEFAULT_CAST.get(prop.logicalType)

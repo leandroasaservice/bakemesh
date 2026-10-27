@@ -57,6 +57,10 @@ def bind(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl, run_
         warn(f"{name}: ignoring extra column(s) {extra} in {csv}")
 
     # MK-15 / MK-17: cast each value; flag a failed cast first, then the contract's row rules.
+    uncastable = [f"{p.name} ({p.logicalType})" for p in props if cast_type(p) is None]
+    if uncastable:
+        raise broken("column type", f"no cast for {uncastable}: logicalType unknown to meshkit; declare a physicalType")
+
     def raw_col(p) -> str:
         return ident(f"_raw_{p.name}")
 

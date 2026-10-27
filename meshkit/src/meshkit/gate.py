@@ -14,7 +14,7 @@ from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import PortResult, RunContext
 from meshkit.rules import dataset_rules, flag_sql, ident, reason_sql, row_rules
-from meshkit.types import FAMILIES, conforms, family_of
+from meshkit.types import conforms, family_names, family_of
 
 
 def staging_schema(c: Contract) -> str:
@@ -63,7 +63,7 @@ def _stage_object(
         raise broken("column set", "; ".join(found))
     for p in props:
         if p.logicalType and not conforms(p.logicalType, built[p.name]):
-            allowed = ", ".join(sorted(FAMILIES[p.logicalType]))
+            allowed = family_names(p.logicalType)
             raise broken(
                 "column type",
                 f"{p.name} is {family_of(built[p.name])}, expected the {p.logicalType} family ({allowed})",

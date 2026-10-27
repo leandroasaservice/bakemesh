@@ -158,6 +158,16 @@ def test_a_column_outside_the_type_family_fails_naming_column_family_and_type(me
     assert "stock" in err.detail and "integer" in err.detail and "VARCHAR" in err.detail
 
 
+def test_an_upstream_property_of_unknown_logical_type_fails_conformance_instead_of_crashing(mesh):
+    props = [*PROPS[:2], {"name": "stock", "logicalType": "array"}]
+    mesh.upstream_contract(schema=[{"name": "products", "physicalName": "products", "properties": props}])
+    mesh.upstream_data(rows=())
+    mesh.connect()
+    err = broken(mesh, decl())
+    assert err.guarantee == "input conformance"
+    assert "stock" in err.detail and "array" in err.detail and "unknown to meshkit" in err.detail
+
+
 def test_nonconforming_upstream_rows_are_not_quarantined(mesh):
     mesh.upstream_contract()
     mesh.upstream_data(columns="sku VARCHAR, unit_price DECIMAL(10,2), stock VARCHAR", rows=())
