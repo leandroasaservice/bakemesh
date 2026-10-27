@@ -128,7 +128,7 @@ uv run pytest catalog/tests/test_ingredients.py catalog/tests/test_ingredients_s
 
 | Test file | What it checks |
 | --- | --- |
-| [`test_ingredients_sample.py`](../tests/test_ingredients_sample.py) | The generator, in a temporary root: supplier header, 30 rows, exactly 3 planted bad rows (one of each kind), the other 27 pass the ACL rules and have unique keys, 13 ingredients over 12 suppliers, matcha has no approved supplier, reruns are byte-identical, `rename-column` changes only the header |
+| [`test_ingredients_sample.py`](../tests/test_ingredients_sample.py) | The generator, in a temporary root: supplier header, 30 rows, exactly 3 planted bad rows (one of each kind), the other 27 pass the ACL rules and have unique keys, 13 ingredients over 12 suppliers, matcha has no approved supplier and every other ingredient has one, reruns are byte-identical, `rename-column` changes only the header |
 | [`test_ingredients.py`](../tests/test_ingredients.py) | The real mesh (run `task up` first): 27 of 30 rows published, the ACL quarantine holds the 3 rows with their rule labels and the supplier's raw values, the published columns and `BOOLEAN` type, `is_approved` and name normalisation, the `ops.runs` row (27 / 27 / 0), and a missing CSV fails naming `ingredients_feed.csv` without a traceback |
 
 `test_ingredients.py` reads the shared `warehouse/catalog.duckdb`, so do not run it in parallel with a

@@ -88,11 +88,14 @@ v1 and v2 differ only in the price column (see the diff of the two `products.sql
   row.
 - **Circuit breaker.** The threshold is 0, so one quarantined row fails the run with
   `broke quarantine threshold`, and the previous snapshot stays published.
-- **Dataset rules.** A duplicate `product_id` (`unique`, then primary key) or a duplicate
-  (`product_id`, `ingredient_name`) fails the run with `broke unique` / `broke primary key`.
+- **Dataset rules.** A duplicate `product_id` fails the run with `broke unique` (the `unique` rule is
+  checked before the primary key); a duplicate (`product_id`, `ingredient_name`) fails it with
+  `broke primary key`.
 - **Upstream.** A broken `ingredients` table fails the run with `broke input conformance`.
-- **Contract order.** Contracts are published in file-name order, v1 then v2; if one fails, the
-  contract already published earlier in the same run stays published.
+- **Contract order.** Both contracts are built and staged first, so a transform, quarantine or dataset
+  failure in either one stops the run before anything is published. Then they are audited and published
+  one at a time in file-name order, v1 then v2; if v2 fails there, v1, already published in the same
+  run, stays published.
 
 On the sample data every row passes: `ops.runs` records 6 / 6 / 0 (input, published, quarantined) for
 both `products` ports and 33 / 33 / 0 for both `recipe_lines` ports. Only Tokyo Tidbits (`ck-004`) has
@@ -140,7 +143,7 @@ uv run pytest catalog/tests/test_products.py catalog/tests/test_products_sample.
 | Test file | What it checks |
 | --- | --- |
 | [`test_products_sample.py`](../tests/test_products_sample.py) | The generator, in a temporary root: the six cookies, positive two-decimal prices and a recipe each, Tokyo Tidbits includes matcha, every recipe ingredient exists in the supplier feed, reruns give identical rows, other schemas of the file are left alone |
-| [`test_products.py`](../tests/test_products.py) | The real mesh (run `task up` first): v2 holds the six cookies in integer cents, only Tokyo Tidbits is unavailable (recomputed in Python from the recipe book and the published ingredients), recipe lines match the recipe book, run log shows nothing quarantined, v1 and v2 hold the same ids and v1 price times 100 equals v2 cents, one run published all four ports, the v2 contract declares the id pattern and the minimum, v1 is `deprecated` and `superseded_by` points to v2 |
+| [`test_products.py`](../tests/test_products.py) | The real mesh (run `task up` first): v2 holds the six cookies in integer cents, only Tokyo Tidbits is unavailable (recomputed in Python from the recipe book and the published ingredients), recipe lines match the recipe book, the run log shows both v2 ports published in full with nothing quarantined, v1 and v2 hold the same ids and v1 price times 100 equals v2 cents, v1 otherwise equals v2 (names, availability, recipe lines), one run published all four ports, the v2 contract declares the id pattern and the minimum, v1 is `deprecated` and `superseded_by` points to v2 |
 
 `test_products.py` reads the shared `warehouse/catalog.duckdb`, so do not run it in parallel with a
 run.
