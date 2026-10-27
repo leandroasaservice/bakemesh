@@ -165,7 +165,8 @@ and writes the upstream tables by hand. It checks:
 
 ## Failure demos
 
-None of the five [demos](../../docs/demos.md) targets this product. Each one runs against products
-that this product reads (`supply-rename` and `quarantine` on the supplier feed, `upstream-break` and
-`contract-v2` on `products`, `quarantine` and `duplicate-key` on `transactions`). Every demo ends by
-rebuilding the mesh (`task sample run`), which republishes this product.
+None of the five [demos](../../docs/demos.md) targets this product. They break or exercise what it reads:
+`supplier-rename` the supplier feed behind `catalog/ingredients`, `quarantine` and `duplicate-key` Ordering's
+`transactions`, and `contract-v2` the coexistence of `products` v1 and v2. `upstream-break` corrupts the
+published `products` v1 table, which this product does not read (it reads v2), so it is unaffected. Every
+demo ends by rebuilding the mesh (`task sample run`), which republishes this product.
