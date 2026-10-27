@@ -2,33 +2,55 @@
 -- the basis in the affinity table that are available and that the customer never bought. Suggestion = the
 -- candidate with the highest confidence (tie: lowest id); a customer without a candidate gets no row.
 WITH bought AS (
-    SELECT t.customer_id, p.product_id, SUM(t.quantity) AS qty
+    SELECT
+        t.customer_id,
+        p.product_id,
+        sum(t.quantity) AS qty
     FROM transactions AS t
-    JOIN products AS p ON p.product_name = t.product_name
+    INNER JOIN products AS p ON t.product_name = p.product_name
     GROUP BY t.customer_id, p.product_id
 ),
+
 basis AS (
-    SELECT customer_id, product_id AS basis_product_id
+    SELECT
+        customer_id,
+        product_id AS basis_product_id
     FROM (
-        SELECT customer_id, product_id,
-               ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY qty DESC, product_id) AS rn
+        SELECT
+            customer_id,
+            product_id,
+            row_number() OVER (PARTITION BY customer_id ORDER BY qty DESC, product_id ASC) AS rn
         FROM bought
-    )
+    ) AS ranked
     WHERE rn = 1
 ),
+
 candidates AS (
-    SELECT b.customer_id, b.basis_product_id, a.paired_product_id AS product_id, a.confidence
+    SELECT
+        b.customer_id,
+        b.basis_product_id,
+        a.paired_product_id AS product_id,
+        a.confidence
     FROM basis AS b
-    JOIN product_affinity AS a ON a.product_id = b.basis_product_id
-    JOIN products AS p ON p.product_id = a.paired_product_id AND p.is_available
+    INNER JOIN product_affinity AS a ON b.basis_product_id = a.product_id
+    INNER JOIN products AS p ON a.paired_product_id = p.product_id AND p.is_available
     WHERE NOT EXISTS (
-        SELECT 1 FROM bought AS x WHERE x.customer_id = b.customer_id AND x.product_id = a.paired_product_id
+        SELECT 1 FROM bought AS x
+        WHERE x.customer_id = b.customer_id AND x.product_id = a.paired_product_id
     )
 ),
+
 ranked AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY confidence DESC, product_id) AS rn
+    SELECT
+        *,
+        row_number() OVER (PARTITION BY customer_id ORDER BY confidence DESC, product_id ASC) AS rn
     FROM candidates
 )
-SELECT customer_id, product_id, basis_product_id, confidence AS score
+
+SELECT
+    customer_id,
+    product_id,
+    basis_product_id,
+    confidence AS score
 FROM ranked
 WHERE rn = 1

@@ -2,19 +2,28 @@
 -- customer's transactions (tie: lowest franchise_id). The offer is the suggested cookie, named and priced from
 -- catalog.products v2 (cents).
 WITH visits AS (
-    SELECT customer_id, franchise_id, COUNT(*) AS n
+    SELECT
+        customer_id,
+        franchise_id,
+        count(*) AS n
     FROM transactions
     GROUP BY customer_id, franchise_id
 ),
+
 home AS (
-    SELECT customer_id, franchise_id
+    SELECT
+        customer_id,
+        franchise_id
     FROM (
-        SELECT customer_id, franchise_id,
-               ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY n DESC, franchise_id) AS rn
+        SELECT
+            customer_id,
+            franchise_id,
+            row_number() OVER (PARTITION BY customer_id ORDER BY n DESC, franchise_id ASC) AS rn
         FROM visits
-    )
+    ) AS ranked
     WHERE rn = 1
 )
+
 SELECT
     c.customer_id,
     c.first_name,
@@ -26,8 +35,8 @@ SELECT
     p.unit_price_cents AS offer_price_cents,
     n.score
 FROM customers AS c
-JOIN next_cookie AS n ON n.customer_id = c.customer_id
-JOIN home AS h ON h.customer_id = c.customer_id
-JOIN franchises AS f ON f.franchise_id = h.franchise_id
-JOIN products AS p ON p.product_id = n.product_id
+INNER JOIN next_cookie AS n ON c.customer_id = n.customer_id
+INNER JOIN home AS h ON c.customer_id = h.customer_id
+INNER JOIN franchises AS f ON h.franchise_id = f.franchise_id
+INNER JOIN products AS p ON n.product_id = p.product_id
 WHERE c.marketing_opt_in
