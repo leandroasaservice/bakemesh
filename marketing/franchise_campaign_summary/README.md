@@ -11,6 +11,8 @@ them. Every franchise appears, including those with no audience. Owning team: `m
 | --- | --- | --- | --- | --- |
 | [`franchise_campaign_summary.v1.odcs.yaml`](contracts/franchise_campaign_summary.v1.odcs.yaml) | `marketing.franchise_campaign_summary` | 1.0.0 | active | DuckDB `warehouse/marketing.duckdb`, schema `franchise_campaign_summary` |
 
+The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
+
 ## Inputs
 
 | Input (view name in the SQL) | Upstream contract | Object | Scope |
@@ -99,10 +101,11 @@ and `ordering` franchises, not from the SQL.
   such a tie;
 - the top offer is NULL exactly when `audience_size` is 0, and the sample has both empty and non-empty
   franchises;
-- the run exits 0 with no traceback, and the contract has no `pii` property and no `restricted` column,
-  with the expected columns, primary key and classifications;
-- the contract declares `audience_size` as integer with minimum 0, and reads exactly the audience and
-  franchises contracts, with id, version and status as above.
+- the run exits 0 with no traceback, and the contract has the id, version and status above, exactly the
+  four columns in order, `franchise_id` as the only primary key, a classification on every column, no `pii`
+  property and no `restricted` column;
+- the contract declares `audience_size` as integer with minimum 0;
+- the contract reads exactly the audience and franchises contracts.
 
 ## Failure demos
 

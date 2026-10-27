@@ -11,6 +11,8 @@ next cookie, with that cookie's name and price and their home franchise. Owning 
 | --- | --- | --- | --- | --- |
 | [`campaign_audience.v1.odcs.yaml`](contracts/campaign_audience.v1.odcs.yaml) | `marketing.campaign_audience` | 1.0.0 | active | DuckDB `warehouse/marketing.duckdb`, schema `campaign_audience` |
 
+The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
+
 ## Inputs
 
 | Input (view name in the SQL) | Upstream contract | Object | Scope |
@@ -71,13 +73,16 @@ would carry their SHA-256 digests instead of the values (MK-24). See
 4. Inner-join `next_cookie` on `customer_id`: a customer without a suggestion is dropped. `score` is
    copied from it.
 5. Inner-join `home` and then `franchises` to get `home_franchise_id` and `home_franchise_name`. A
-   customer with no transactions has no home franchise and is dropped.
+   customer with no transactions has no home franchise and is dropped; so is one whose home franchise is
+   not a published franchise (there is no fallback to the next franchise).
 6. Inner-join `products` (v2) on the suggested `product_id` to get `offer_product_id`,
-   `offer_product_name` and `offer_price_cents` (v2 `unit_price_cents`).
+   `offer_product_name` and `offer_price_cents` (v2 `unit_price_cents`). A suggestion whose product is not
+   in the published `products` v2 is dropped.
 
 The audience is therefore: opted in AND has a `next_cookie` row AND is a published customer (the
 `customers` view holds only published rows; the transform has no other source of customers) AND has at
-least one published transaction at a published franchise.
+least one published transaction AND its home franchise is a published franchise AND the suggested product
+is a published `products` v2 row. On the sample data only the first three rules remove anyone.
 
 ## Data quality in action
 
@@ -108,13 +113,16 @@ uv run python marketing/campaign_audience/run.py # republish just this product (
 uv run pytest marketing/tests/test_campaign_audience.py -q
 ```
 
-`run.py` is three lines that call `meshkit.run_product`. The tests need a built mesh (`task sample run`).
-They run the product once and read the published tables read-only, then recompute the expected result in
-Python from the published upstream tables, not from the SQL.
+`run.py` is a short script whose only work is one call to `meshkit.run_product`; on the sample data it
+prints `campaign_audience.campaign_audience.campaign_audience v1.0.0: published 113, quarantined 0`.
+The tests need a built mesh (`task sample run`). They run the product once and read the published tables
+read-only, then recompute the expected result in Python from the published upstream tables, not from the
+SQL.
 [`test_campaign_audience.py`](../tests/test_campaign_audience.py) checks that:
 
 - every audience row is an opted-in customer, and the audience is exactly the opted-in customers with a
-  `next_cookie` row among the published customers (one row each; each exclusion rule bites on the sample);
+  `next_cookie` row among the published customers (one row each; the sample has opted-out customers and
+  quarantined customers with a `next_cookie` row, and opted-in customers without one);
 - the home franchise is the one with the most transactions, ties to the lowest id, and its name matches
   `franchises`;
 - the offer id, name and price equal the suggested product's values in `products_v2`, and `score` equals
@@ -122,8 +130,8 @@ Python from the published upstream tables, not from the SQL.
 - `first_name` and `email` equal the published customers' values;
 - the run exits 0 and prints no "deprecated" warning;
 - the contract id, version and status, the five `inputs` (including `products.v2`), the column list and
-  order, the primary key, the classification of every column, and the pii set (`first_name`, `email`, both
-  restricted).
+  order, the primary key, that every column declares a `classification`, and the pii set (`first_name`,
+  `email`, both restricted).
 
 ## Failure demos
 
