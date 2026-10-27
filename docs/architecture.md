@@ -112,7 +112,8 @@ warehouse/marketing.duckdb
 ```
 
 `warehouse/` and `external/` are generated and git-ignored; `task clean` deletes both and `task up`
-recreates them from the generators, which use fixed seeds and so produce identical rows every time.
+recreates them from the generators, which produce identical rows every time: the Ordering generators
+draw from a fixed-seed `random.Random`, and the Catalog generators write literal lists.
 
 Inside a domain's file, the contract's `servers` entry is the only place a location is written:
 
