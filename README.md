@@ -31,6 +31,15 @@ task clean      # delete the generated warehouse/ and external/ directories
 - [Contracts](docs/contracts.md): the conventions meshkit enforces and the guarantee each contract field triggers.
 - [Demos](docs/demos.md): what each failure demo breaks and what to look for in its output.
 
+## Domains and data products
+
+| Domain | Data products |
+| --- | --- |
+| [catalog](catalog/README.md) | [ingredients](catalog/ingredients/README.md), [products](catalog/products/README.md) |
+| [ordering](ordering/README.md) | [franchises](ordering/franchises/README.md), [customers](ordering/customers/README.md), [transactions](ordering/transactions/README.md) |
+| [recommendations](recommendations/README.md) | [product_affinity](recommendations/product_affinity/README.md), [next_cookie](recommendations/next_cookie/README.md) |
+| [marketing](marketing/README.md) | [campaign_audience](marketing/campaign_audience/README.md), [franchise_campaign_summary](marketing/franchise_campaign_summary/README.md) |
+
 ## License
 
 AGPL-3.0, see [LICENSE](LICENSE).
