@@ -165,7 +165,7 @@ graph TB
 | `integration/test_quarantine.py` | `quarantine` | MK-08, MK-24 |
 | `integration/test_rules.py` | `rules` (compiled SQL) | MK-07–09 |
 | `integration/test_runlog.py` | `runlog` | MK-29, MK-30 |
-| `integration/test_versioning.py` | `versioning` | MK-31 |
+| `integration/test_versioning.py` | `versioning` | MK-31, MK-32 |
 | `e2e/test_run_product.py` | `product` and everything below | MK-01..30 through the entry point; MK-14 per failure kind |
 
 How the fixtures are built:

@@ -138,8 +138,8 @@ and `payload`; see [architecture.md](architecture.md#where-data-lives).
   share equal to the threshold passes.
 - The default is `100`, which never trips. `0` fails the run on the first quarantined row.
 - The quarantined rows stay in the quarantine table even though the run fails, and nothing of the
-  contract is published; the message ends `quarantined rows kept, last good snapshot still serving`.
-  The tables published earlier are unchanged.
+  contract is published; the message ends `quarantined rows kept, last good snapshot still serving`
+  (`quarantined rows kept` for an ACL input). The tables published earlier are unchanged.
 - A port with no input rows publishes an empty table; the breaker does not trip on 0 of 0.
 - For an ACL input the same threshold, read from the ACL contract, fails the run before any
   transform runs.

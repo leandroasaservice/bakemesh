@@ -130,7 +130,7 @@ in the type family of its `logicalType`:
 | `logicalType` | DuckDB types accepted |
 | --- | --- |
 | `string` | `VARCHAR` |
-| `integer` | `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `HUGEINT` and their unsigned forms |
+| `integer` | `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `HUGEINT`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `UBIGINT` |
 | `number` | the integer types, `FLOAT`, `DOUBLE`, `DECIMAL` |
 | `boolean` | `BOOLEAN` |
 | `date` | `DATE` |

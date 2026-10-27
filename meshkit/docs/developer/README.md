@@ -99,7 +99,7 @@ graph BT
 
     records -- Contract --> contract
 
-    policies -- "Contract, is_pii, prop_custom" --> contract
+    policies -- "Contract, is_pii" --> contract
     policies -- Product --> layout
     quarantine -- is_pii --> contract
     quarantine -- RunContext --> records

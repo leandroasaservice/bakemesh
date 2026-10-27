@@ -442,7 +442,7 @@ The only exception meshkit raises on purpose.
 `str(e)` renders `<product>.<port> [<contract>] broke <guarantee>: <detail>`, dropping each absent part:
 
 ```text
-transactions.transactions.transactions [ordering/transactions/contracts/transactions.v1.odcs.yaml] broke unique: (transaction_id) has duplicate value 42
+transactions.transactions.transactions [/repo/ordering/transactions/contracts/transactions.v1.odcs.yaml] broke unique: (transaction_id) has duplicate value 42
 transactions broke governance policy: <violation>; <violation>
 ```
 
