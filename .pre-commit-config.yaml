@@ -1,0 +1,42 @@
+# Pre-commit hooks: the same checks as `task lint`, run before a commit lands.
+#
+#   uv run pre-commit install        # once per clone
+#   uv run pre-commit run --all-files
+#
+# Every hook is local and calls the `uv run` copy of its tool, pinned in pyproject.toml's dev group, so
+# `task lint` and these hooks cannot disagree about what passing means.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (Python formatting)
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+        exclude: ^\.(specs|claude)/
+
+      - id: ruff-check
+        name: ruff check (Python lint)
+        entry: uv run ruff check
+        language: system
+        types: [python]
+        exclude: ^\.(specs|claude)/
+
+      - id: sqlfluff
+        name: sqlfluff (transform SQL)
+        entry: uv run sqlfluff lint
+        language: system
+        files: ^[^/]+/[^/]+/transform/.+\.sql$
+
+      - id: pymarkdown
+        name: pymarkdown (READMEs and docs)
+        entry: uv run pymarkdown --config .pymarkdown.json scan
+        language: system
+        files: (^|/)README\.md$|^(docs|meshkit/docs)/.+\.md$
+
+      - id: datacontract-lint
+        name: datacontract lint (contracts)
+        entry: task lint:contracts
+        language: system
+        files: \.odcs\.yaml$
+        pass_filenames: false

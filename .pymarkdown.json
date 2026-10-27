@@ -1,0 +1,10 @@
+{
+  "//": "PyMarkdown config for every README, docs/ and meshkit/docs/ (task lint:docs). All default rules",
+  "//1": "are on except md013: prose is hand-wrapped, and the product and column tables cannot wrap.",
+  "plugins": {
+    "md013": {
+      "//": "line-length.",
+      "enabled": false
+    }
+  }
+}

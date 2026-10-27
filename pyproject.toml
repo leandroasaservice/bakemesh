@@ -11,7 +11,28 @@ package = false
 members = ["meshkit", "catalog", "ordering", "recommendations", "marketing", "procurement"]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pre-commit>=4",
+    "pymarkdownlnt>=0.9.30",
+    "pytest>=8",
+    "ruff>=0.14",
+    "sqlfluff>=3.4",
+]
 
 [tool.pytest.ini_options]
 addopts = "--import-mode=importlib"
+
+# Python lint for meshkit, every domain, the mesh tests and the demos (task lint:python). Same gate as
+# dataproduct-sdk: formatting is checked, pyflakes and pycodestyle errors fail, imports are sorted, and
+# complexity is capped per function rather than lines per file.
+[tool.ruff]
+line-length = 120
+include = ["*.py"]  # Markdown code blocks are documentation, linted by pymarkdown
+extend-exclude = [".specs", ".claude", "warehouse", "external"]
+
+[tool.ruff.lint]
+select = ["E", "F", "C90", "I"]
+ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10

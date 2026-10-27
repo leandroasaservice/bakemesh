@@ -19,11 +19,15 @@ Run everything from the repository root.
 task up         # install the workspace, generate the sample data, publish all ten products
 task test       # build the mesh, then run every test suite
 task demos      # run the five failure demos in sequence; each one rebuilds the mesh when it ends
+task lint       # ruff (Python), sqlfluff (transform SQL), pymarkdown (docs), datacontract lint (contracts)
+task lint:fix   # apply what ruff and sqlfluff can fix on their own
 task breaking   # fail on a breaking contract change that keeps its major version (REF=<git ref>, default main)
 task clean      # delete the generated warehouse/ and external/ directories
 ```
 
-`task --list` shows the rest, including `task lint` and one `task demo:<name>` per demo.
+`task --list` shows the rest, including one `task lint:<python|sql|docs|contracts>` per linter and one
+`task demo:<name>` per demo. The rules live in `pyproject.toml` (`[tool.ruff]`), `.sqlfluff` and
+`.pymarkdown.json`; `uv run pre-commit install` runs the same checks before every commit.
 
 ## Docs
 

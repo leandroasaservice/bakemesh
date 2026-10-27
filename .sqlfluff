@@ -1,0 +1,23 @@
+# SQL lint for every product's transform (task lint:sql). The house style: upper-case keywords and
+# literals, lower-case functions, 4-space indent, lines up to 120 like the Python.
+[sqlfluff]
+dialect = duckdb
+templater = raw
+max_line_length = 120
+# Off on purpose:
+# CP02 identifier case and AL09 self-alias: an ACL transform reads the supplier's upper-case columns
+#      and renames them (`SUPPLIER_ID AS supplier_id`); the alias sets the published column name.
+# ST06 select-target order: meshkit accepts any column order, so reordering a SELECT is churn.
+exclude_rules = CP02, AL09, ST06
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = upper

@@ -206,9 +206,44 @@ def test_taskfile_sample_runs_the_five_generators_in_the_bh01_order():
     ]
 
 
+def test_taskfile_lint_runs_the_python_sql_docs_and_contract_linters():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    assert tasks["lint"]["cmds"] == [
+        {"task": "lint:python"},
+        {"task": "lint:sql"},
+        {"task": "lint:docs"},
+        {"task": "lint:contracts"},
+    ]
+    assert tasks["lint:python"]["cmds"] == ["uv run ruff format --check .", "uv run ruff check ."]
+
+
+def test_taskfile_lint_sql_matches_every_transform():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    [command] = tasks["lint:sql"]["cmds"]
+    pattern = command.removeprefix("uv run sqlfluff lint ")
+    linted = {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
+    transforms = {
+        p.relative_to(ROOT).as_posix() for domain in DOMAINS for p in (ROOT / domain).glob("*/transform/**/*.sql")
+    }
+    assert transforms and linted == transforms
+
+
+def test_taskfile_lint_docs_matches_every_readme():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    [command] = tasks["lint:docs"]["cmds"]
+    targets = command.split(" scan ", 1)[1].split()
+    linted = set()
+    for target in targets:
+        for p in ROOT.glob(target):
+            linted |= {q.relative_to(ROOT).as_posix() for q in ([p] if p.is_file() else p.rglob("*.md"))}
+    tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*README.md"], cwd=ROOT, capture_output=True, text=True).stdout
+    readmes = {line for line in tracked.splitlines() if not line.startswith(".")}
+    assert readmes and readmes <= linted
+
+
 def test_taskfile_lint_lints_every_contract_through_a_glob_that_matches_them_all():
     tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
-    [script] = tasks["lint"]["cmds"]
+    [script] = tasks["lint:contracts"]["cmds"]
     [pattern] = re.findall(r"for f in (\S+); do", script)
     assert pattern == "*/*/contracts/*.odcs.yaml"
     assert "uv run datacontract lint " in script

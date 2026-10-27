@@ -40,6 +40,37 @@ tasks:
       - task: run
 
   lint:
+    desc: Every static check - Python, SQL transforms, Markdown docs and contracts.
+    cmds:
+      - task: lint:python
+      - task: lint:sql
+      - task: lint:docs
+      - task: lint:contracts
+
+  lint:python:
+    desc: Format check, then ruff's rules (pyproject.toml) over meshkit, every domain, the tests and the demos.
+    cmds:
+      - uv run ruff format --check .
+      - uv run ruff check .
+
+  lint:sql:
+    desc: Lint every product's transform SQL with sqlfluff (.sqlfluff, duckdb dialect).
+    cmds:
+      - uv run sqlfluff lint */*/transform/*/*.sql
+
+  lint:docs:
+    desc: Lint every README and the docs with pymarkdown (.pymarkdown.json).
+    cmds:
+      - uv run pymarkdown --config .pymarkdown.json scan README.md */README.md */*/README.md docs meshkit/docs
+
+  lint:fix:
+    desc: Apply the fixes the Python and SQL linters can make on their own.
+    cmds:
+      - uv run ruff format .
+      - uv run ruff check --fix .
+      - uv run sqlfluff fix */*/transform/*/*.sql
+
+  lint:contracts:
     desc: Lint every contract with datacontract-cli.
     cmds:
       - |
