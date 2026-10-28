@@ -1,9 +1,30 @@
 # Architecture
 
 bakemesh is a data mesh for a fictional cookie franchise. Five domains own their data, publish it as
-data products, and read each other only through the products' contracts. A platform library,
-`meshkit`, enforces those contracts on every run. The commands are in the [README](../README.md); the
-contract fields meshkit reads are in [contracts.md](contracts.md).
+data products, and read each other only through the products' contracts. A self-serve platform
+library, `meshkit`, enforces those contracts on every run, together with governance policies written
+as code. The commands are in the [README](../README.md); the contract fields meshkit reads are in
+[contracts.md](contracts.md).
+
+## Data mesh vocabulary
+
+The docs use the data mesh terms below. Each one maps to a folder, a contract field or a schema.
+
+| Term | In bakemesh |
+| --- | --- |
+| Domain | A folder at the mesh root (`catalog/`, `ordering/`, ...), with one DuckDB file, `warehouse/<domain>.duckdb`. Every contract's `domain` must name its folder (MK-21) |
+| Data product | A folder inside a domain, `<domain>/<product>/`: contracts, transforms and a `run.py`. "Product" for short |
+| Data contract | An ODCS file in the product's `contracts/`: an output contract describes output ports, an ACL contract an external feed ([contracts.md](contracts.md)) |
+| Output port | One published table: one schema object of an output contract, named `<schema>.<object>` in messages and in `ops.runs`. A product has one per object per contract, so `products` has four (two objects, two majors) |
+| Input port | One entry of a contract's `customProperties` `inputs`: a view the product's SQL reads, bound to another product's output port through that product's contract, or to an external CSV through an ACL contract. |
+| Anti-corruption layer (ACL) | An input port over a feed from outside the mesh, checked against an ACL contract the consuming product owns alone. Catalog's `ingredients` has the only one |
+| Open Host Service, Published Language | The published schemas are the open host service, and the output contracts are the published language: other domains read a product only through its contract. |
+| Operational source | A domain's own internal schema (`till` in Ordering, `recipe_book` in Catalog), read directly by its products' SQL. It is not an input port, and no contract checks it |
+| Source-aligned product | Built from its domain's operational source or an external feed: Catalog's and Ordering's five products |
+| Derived product | Built only from other products' output ports: the products of Recommendations, Marketing and Procurement. The data mesh literature splits these into aggregate and consumer-aligned products; bakemesh does not make that split |
+| Self-serve data platform | meshkit: a library each domain installs as a versioned dependency and runs itself from `run.py`. No platform team takes part in a run |
+| Computational governance | The governance policies (MK-02, MK-05, MK-21–23, MK-28): code in meshkit that checks every contract of a product before any of its data is read. Domains do not vote on these rules; they are fixed in meshkit's `policies.py`, so the federated half of federated computational governance is not modelled |
+| Observability | `ops.runs` (one row per output port per run) and the quarantine tables, in each domain's `ops` schema ([below](#where-data-lives)) |
 
 ## Domains and products
 

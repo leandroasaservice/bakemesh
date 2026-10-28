@@ -9,6 +9,10 @@ meshkit parses contracts with datacontract-cli's ODCS model and uses datacontrac
 `test` and `breaking`. It adds what ODCS has no field for through `customProperties` with fixed names,
 so every contract stays valid ODCS; other ODCS tools ignore those properties.
 
+In data mesh terms, each schema object of an output contract is an **output port** of the product (one
+published table), and each `inputs` entry is an **input port** (one table the product reads). The
+other terms are mapped in [architecture.md](architecture.md#data-mesh-vocabulary).
+
 ## File naming and layout
 
 | What | Convention | Example |
@@ -35,7 +39,7 @@ Top level of a contract:
 
 | Property | Value | Default | Meaning |
 | --- | --- | --- | --- |
-| `inputs` | list of `{name, contract, object}` | none | The upstream tables the product reads. `name` is the view the SQL reads, `contract` the upstream contract file, `object` the schema object. Declared once per product: meshkit unions the lists of all the product's contracts, and an input name declared twice is refused |
+| `inputs` | list of `{name, contract, object}` | none | The product's input ports: the upstream tables it reads. `name` is the view the SQL reads, `contract` the upstream contract file, `object` the schema object. Declared once per product: meshkit unions the lists of all the product's contracts, and an input name declared twice is refused |
 | `quarantine_threshold_pct` | number | `100` | The circuit breaker: see [below](#quarantine-and-the-circuit-breaker) |
 | `superseded_by` | path of the successor contract | none | Shown in the deprecation warning of a `deprecated` contract |
 

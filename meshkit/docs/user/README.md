@@ -120,6 +120,8 @@ schema:
 ```
 
 Each schema object becomes one table, named by its `physicalName` or, without one, by its `name`.
+That table is an **output port** of the product. meshkit names a port `<schema>.<object>` in its
+messages, its summary lines and `ops.runs`, using the object's `name`.
 
 ### Write the transform
 
@@ -239,7 +241,8 @@ contract. Within one run, a contract published earlier stays published if a late
 
 ### Read another product
 
-Declare what you read in `customProperties` `inputs`. Each entry becomes a view the SQL reads by `name`:
+Declare the product's **input ports** in `customProperties` `inputs`. Each entry reads one output port
+of another product, through that product's contract, and becomes a view the SQL reads by `name`:
 
 ```yaml
 customProperties:
@@ -262,8 +265,8 @@ customProperties:
 
 To read a file owned by someone outside the mesh, write an ACL contract,
 `contracts/<name>.acl.odcs.yaml`, with one server `type: local`, `format: csv`, `path: <csv path>`,
-and point an `inputs` entry at it. The contract describes the file as it arrives, in its own column
-names; your transform translates it into your model.
+and point an input port (an `inputs` entry) at it. The contract describes the file as it arrives, in
+its own column names; your transform translates it into your model.
 
 - The CSV header must contain every property of the contract. Extra columns are ignored with a warning.
 - Values are cast to each property's `physicalType`, or to the default type of its `logicalType`. A
