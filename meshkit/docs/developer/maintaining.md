@@ -107,6 +107,20 @@ Both `gate` and `acl` pick the new rule up through `row_rules`, with no change o
    (per-property). No other module reads `customProperties`.
 2. Document the key and its default in docs/contracts.md and in [objects.md](objects.md#contract-and-load-contractpy).
 
+### A new or changed class
+
+Run `task docs:diagrams` and commit the rewritten [objects.md](objects.md#the-whole-object-model).
+The diagrams there are generated from the code by `meshkit/tools/object_model.py`; `task lint:docs`, the
+`object-model` pre-commit hook and `unit/test_object_model.py` fail until they match. The tool fails
+rather than guessing when it meets something it cannot draw, such as a base class other than
+`Exception`. Extend the tool in that case.
+
+When meshkit starts reading a new member of an ODCS or datacontract-cli class, add it to `THIRD_PARTY`
+in the tool. When it imports or annotates a new third-party class, add the class to `THIRD_PARTY`, or
+to `NOT_DRAWN` with the reason. The check names what is missing. It cannot see a member read only
+through `getattr` with a string, and it accepts any `.name` access in meshkit's source as a read of a
+listed `name`, whatever the object. The tables in objects.md are still kept by hand.
+
 ### A new `logicalType`
 
 Add its family to `types.FAMILIES` and its default ACL cast to `types._DEFAULT_CAST`, and extend
@@ -137,7 +151,7 @@ files keep the old objects until `task clean`, and other products read published
 ## Tests
 
 ```sh
-uv run pytest meshkit/tests -q          # from the mesh root; 288 tests
+uv run pytest meshkit/tests -q          # from the mesh root; 297 tests
 task test                               # the whole mesh: build, then every suite
 ```
 
@@ -152,6 +166,7 @@ graph TB
 | --- | --- | --- |
 | `unit/test_contract.py` | `contract` | threshold (MK-11), `is_acl` (MK-15), inputs, pii, placement |
 | `unit/test_errors.py` | `errors` | MK-14 message rendering |
+| `unit/test_object_model.py` | `tools/object_model.py` | the class diagrams in objects.md match the code; the tool's own checks |
 | `unit/test_layout.py` | `layout` | root, domain, contract order, transform paths |
 | `unit/test_policies.py` | `policies` | MK-02, MK-05, MK-21–23, MK-28, duplicate input names |
 | `unit/test_rules.py` | `rules` (extraction, labels) | MK-07, MK-08, MK-10 |

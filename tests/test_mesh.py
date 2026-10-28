@@ -247,7 +247,7 @@ def test_taskfile_lint_sql_matches_every_transform():
 
 def test_taskfile_lint_docs_matches_every_readme():
     tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
-    [command] = tasks["lint:docs"]["cmds"]
+    [command] = [c for c in tasks["lint:docs"]["cmds"] if "pymarkdown" in c]
     targets = [t for t in command.split(" scan ", 1)[1].split() if not t.startswith("-")]
     linted = set()
     for target in targets:

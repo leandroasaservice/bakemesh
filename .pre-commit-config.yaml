@@ -34,6 +34,15 @@ repos:
         language: system
         files: (^|/)README\.md$|^(docs|meshkit/docs)/.+\.md$
 
+      # Runs on any change that can move the diagrams: meshkit's code, the doc, the tool, or a library
+      # upgrade in uv.lock. `task docs:diagrams` rewrites them.
+      - id: object-model
+        name: object model (meshkit class diagrams match the code)
+        entry: uv run python meshkit/tools/object_model.py --check
+        language: system
+        files: ^meshkit/(src/meshkit/.+\.py|docs/developer/objects\.md|tools/object_model\.py)$|^uv\.lock$
+        pass_filenames: false
+
       - id: datacontract-lint
         name: datacontract lint (contracts)
         entry: task lint:contracts

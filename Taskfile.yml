@@ -59,9 +59,15 @@ tasks:
       - uv run sqlfluff lint */*/transform/*/*.sql
 
   lint:docs:
-    desc: Lint every README and the docs with pymarkdown (.pymarkdown.json).
+    desc: Lint every README and the docs with pymarkdown (.pymarkdown.json), and check meshkit's class diagrams match the code.
     cmds:
       - uv run pymarkdown --config .pymarkdown.json scan -r README.md */README.md */*/README.md docs meshkit/docs
+      - uv run python meshkit/tools/object_model.py --check
+
+  docs:diagrams:
+    desc: Regenerate the class diagrams in meshkit/docs/developer/objects.md from the code.
+    cmds:
+      - uv run python meshkit/tools/object_model.py
 
   lint:fix:
     desc: Apply the fixes the Python and SQL linters can make on their own.
