@@ -13,7 +13,7 @@ from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import RunContext
 
-from meshkit import gate
+from meshkit import gate, sandbox
 
 RUN = RunContext("run1", datetime(2026, 10, 25, 12, 0, 0), datetime(2026, 10, 25, 11, 59, 0))
 PORT = "products_v2.products"
@@ -59,7 +59,8 @@ class Mesh:
             self.con.executemany(f"INSERT INTO src VALUES ({','.join('?' * len(rows[0]))})", rows)
 
     def run(self, c):
-        return gate.build_and_stage(self.con, self.product, c, RUN)
+        with sandbox.prepared(self.con, self.product, []) as box:
+            return gate.build_and_stage(self.con, self.product, c, RUN, box)
 
     def staged(self, table="products"):
         return self.con.execute(f'SELECT * FROM products_v2__staging."{table}" ORDER BY 1').fetchall()

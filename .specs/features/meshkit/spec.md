@@ -288,6 +288,33 @@ caught so that consumers pinned to that major never break silently.
 
 ---
 
+### P2: Transform isolation
+
+**User Story**: As a consumer's governance, I want a transform to read another product only through
+its input ports so that a producer's contract is the only coupling between them.
+
+**Why P2**: MK-19 exposes only the contract's columns, but without this a transform's SQL could still
+reach around the view.
+
+**Acceptance Criteria**:
+
+1. **MK-34** WHEN a transform runs THEN meshkit SHALL let its SQL read only the product's declared
+   inputs, by their names, and the tables and views of the domain database's operational schemas
+   (every schema except `ops`, the staging schemas and the schemas the domain's products publish),
+   and SHALL NOT let it attach a database, read a file or load an extension. WHEN the SQL reads
+   anything else (another domain's database, a column an input's contract does not declare, a
+   published or staging schema, `ops`, a file) THEN the run SHALL fail with the `transform` guarantee
+   per MK-14, quoting the transform file and the DuckDB error, before anything is staged. WHEN
+   meshkit cannot load a contract of a product in the domain, so cannot tell which schemas the domain
+   publishes, THEN it SHALL fail the run with the `transform isolation` guarantee naming the file.
+
+**Independent Test**: A fixture transform that selects from `up_<domain>.<schema>.<table>` of its
+upstream, from a sibling product's published table or from `read_csv(...)` fails with
+`broke transform` and the published tables are unchanged; one that reads only its inputs and
+`till`-style operational tables publishes.
+
+---
+
 ## Edge Cases
 
 - WHEN a transform result has zero rows THEN meshkit SHALL publish an empty table (MK-11 does not
@@ -309,7 +336,7 @@ caught so that consumers pinned to that major never break silently.
 | Input validation & bounds | MK-01..05, MK-15..18, MK-19..20 |
 | Failure / partial failure | MK-06, MK-11..14; edge case for multi-contract products |
 | Idempotency / retry | Full refresh: re-running with the same inputs publishes identical tables; quarantine is an append-only ledger keyed by `run_id` |
-| Auth boundaries & rate limits | N/A because everything is local files; access control is out of scope |
+| Auth boundaries & rate limits | N/A because everything is local files; access control is out of scope; what a transform may read is MK-34 |
 | Concurrency / ordering | Assumption: sequential runs; DuckDB enforces one writer and its error is surfaced per MK-14 |
 | Data lifecycle / expiry | N/A because quarantine and run log are retained until the warehouse is wiped (bakehouse-mesh `clean` task) |
 | Observability | MK-29, MK-30 |
@@ -330,8 +357,9 @@ caught so that consumers pinned to that major never break silently.
 | MK-29, MK-30 | P2: Run log | Design | Pending |
 | MK-31, MK-32 | P2: Breaking-change check | Design | Pending |
 | MK-33 | P3: Freshness | Design | Pending |
+| MK-34 | P2: Transform isolation | Design | Pending |
 
-**Coverage:** 33 total, 0 mapped to tasks, 33 unmapped ⚠️ (tasks not yet written)
+**Coverage:** 34 total, 0 mapped to tasks, 34 unmapped ⚠️ (tasks not yet written)
 
 ---
 

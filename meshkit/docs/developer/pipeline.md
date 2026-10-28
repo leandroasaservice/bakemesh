@@ -15,10 +15,11 @@ Part of the [maintainer docs](README.md). The objects named here are described i
   - [3. Bind upstream inputs](#3-bind-upstream-inputs)
   - [4. Bind ACL inputs](#4-bind-acl-inputs)
   - [5. PII propagation](#5-pii-propagation)
-  - [6. Build and stage](#6-build-and-stage)
-  - [7. Audit](#7-audit)
-  - [8. Publish](#8-publish)
-  - [9. Record and summarise](#9-record-and-summarise)
+  - [6. Prepare the sandbox](#6-prepare-the-sandbox)
+  - [7. Build and stage](#7-build-and-stage)
+  - [8. Audit](#8-audit)
+  - [9. Publish](#9-publish)
+  - [10. Record and summarise](#10-record-and-summarise)
 - [Lifecycles](#lifecycles)
 - [The failure path](#the-failure-path)
 - [Database objects](#database-objects)
@@ -57,6 +58,12 @@ graph LR
     subgraph acl.py
         AB[bind]
     end
+    subgraph sandbox.py
+        PR[prepared]
+        PS[_published_schemas]
+        OT[_operational_tables]
+        SBB["Sandbox.build"]
+    end
     subgraph gate.py
         BS[build_and_stage]
         SO[_stage_object]
@@ -88,14 +95,16 @@ graph LR
     end
 
     RP --> EX & FL & SU
-    EX --> LA & LD & EN & CN & UPS & IB & AB & PP & BS & AS & SW & RC
+    EX --> LA & LD & EN & CN & UPS & IB & AB & PP & PR & BS & AS & SW & RC
+    PR --> PS & OT
+    PS --> LD
     UPS --> LD
     EN --> PCK
     IB --> B1
     B1 --> LD & CAT & TY & ST & WA
     AB --> LD & RR & FS & TY & QA & WA
     BS --> SO
-    SO --> RR & FS & TY & QA
+    SO --> SBB & RR & FS & TY & QA
     FL --> OC & EP & CN & DI & RC & WA
     OC --> LD
 ```
@@ -110,6 +119,7 @@ sequenceDiagram
     participant LP as lint, policies
     participant DB as domain DuckDB file
     participant IN as inputs, acl
+    participant SB as sandbox
     participant G as gate
     participant Q as quarantine
     participant A as audit
@@ -129,12 +139,17 @@ sequenceDiagram
     IN->>DB: read_csv, temp tables, TEMP VIEW
     IN->>Q: append rejected CSV rows
     X->>LP: pii_propagation(outputs, upstream)
+    X->>SB: prepared(con, product, input names)
+    SB->>DB: ATTACH _sandbox, copy operational tables and each input, DETACH
     loop each output contract, each object
-        X->>G: build_and_stage(con, product, c, ctx)
-        G->>DB: _built, _flagged
+        X->>G: build_and_stage(con, product, c, ctx, box)
+        G->>SB: box.build(con, sql)
+        SB->>DB: build in the sandbox file, ATTACH READ_ONLY, copy to temp _built, DETACH
+        G->>DB: _flagged
         G->>Q: append flagged rows
         G->>DB: CREATE TABLE schema__staging.table
     end
+    X->>SB: leave the with block: delete the folder
     X->>DB: close()
     loop each output contract in file-name order
         X->>A: staged(product, c)
@@ -255,16 +270,43 @@ graph TD
 one of those names that is not itself `pii: true`. `_Run.execute` raises `pii propagation` with all
 findings. The check is by name only.
 
-### 6. Build and stage
+### 6. Prepare the sandbox
 
-`gate.build_and_stage(con, product, c, run_ctx)` calls `_stage_object` for each schema object and
+`_Run.execute` enters `sandbox.prepared(con, product, [names of all declared inputs])`, upstream and
+ACL alike (MK-34). The `with` block wraps the build loop, and its exit deletes the sandbox on success
+and on failure, before `self.close()`. In order:
+
+```mermaid
+graph TD
+    P["prepared(con, product, inputs)"] --> PS["_published_schemas:<br/>load every contract of every product folder<br/>in the domain folder; schema_ of each non-ACL one"]
+    PS -- "a contract cannot be loaded" --> F1["raise transform isolation:<br/>cannot tell which schemas the domain publishes"]
+    PS --> TD["tempfile.TemporaryDirectory(prefix meshkit-sandbox-)<br/>sandbox.duckdb"]
+    TD --> AT["ATTACH it AS _sandbox"]
+    AT --> OT["_operational_tables: tables and views of the current database,<br/>not internal, not temporary, schema not ops,<br/>not __staging, not published"]
+    OT --> CP["per table: CREATE SCHEMA IF NOT EXISTS; CREATE TABLE _sandbox.schema.table<br/>AS SELECT * (a view becomes a table)"]
+    CP --> IN["per input name: CREATE OR REPLACE TABLE _sandbox.main.name<br/>AS SELECT * FROM name (the temp view)"]
+    IN --> DT["DETACH _sandbox, in a finally"]
+    DT --> Y["yield Sandbox(path)"]
+```
+
+- **The inputs are copied from the temp views**, so each sandbox table holds exactly the contract's
+  columns, and for an ACL input only the clean rows.
+- **An input shadows an operational table** of the same name in `main`, as its temp view does on the
+  connection.
+- **The domain's published schemas are never copied**, the product's own and its siblings'. They are
+  found from the contracts, not from the database, so a schema that does not exist yet is still excluded.
+- The copy is per run, not per transform: every `Sandbox.build` reuses the same file.
+
+### 7. Build and stage
+
+`gate.build_and_stage(con, product, c, run_ctx, sandbox)` calls `_stage_object` for each schema object and
 returns the list of `PortResult`s, which `_Run` stores in `staged[c.path]`. All output contracts are
 built before any is audited. Inside `_stage_object`:
 
 ```mermaid
 graph TD
-    S["_stage_object(con, product, c, obj, ctx)"] --> B["1. CREATE TEMP TABLE _built AS transform SQL"]
-    B -- "duckdb.Error" --> F1[raise transform]
+    S["_stage_object(con, product, c, obj, ctx, sandbox)"] --> B["1. sandbox.build: CREATE TABLE _built AS transform SQL<br/>on the sandbox's own connection, then copied to TEMP TABLE _built"]
+    B -- "duckdb.Error, including a read outside the sandbox" --> F1[raise transform]
     B --> C1{"2a. column set ==<br/>declared properties?"}
     C1 -- no --> F2["raise column set: missing [...]; extra [...]"]
     C1 -- yes --> C2{"2b. each column in<br/>its logicalType family?"}
@@ -282,6 +324,13 @@ graph TD
     SG --> R["PortResult(port, c, input_rows, clean_rows, quarantined)"]
 ```
 
+`Sandbox.build(con, sql)` is what step 1 calls. It opens a separate connection to the sandbox file with
+`enable_external_access` disabled, which DuckDB enforces and SQL cannot turn back on: no `ATTACH`, no
+`read_csv` or quoted file path, no `COPY`, no `glob`, no extension. It runs
+`CREATE OR REPLACE TABLE _built AS <sql>` and closes. Then `con` attaches the file `READ_ONLY` as
+`_sandbox`, copies `_built` into its own `TEMP TABLE _built` (the types are preserved) and detaches in
+a `finally`. Sub-steps 2 to 6 below run on `con` as before and never see the sandbox.
+
 Ordering matters:
 
 - Conformance runs before flagging, because the rule SQL names the declared columns.
@@ -291,7 +340,7 @@ Ordering matters:
 - Dataset rules see only clean rows, so a duplicate that was already quarantined does not fail the run.
 - Staging selects columns in contract order, whatever order the transform used.
 
-### 7. Audit
+### 8. Audit
 
 `audit.staged(product, c)` deep-copies `c.odcs`, points `servers[0].database` at the absolute domain
 file and `servers[0].schema_` at `<schema>__staging`, and runs `DataContract(data_contract=copy).test()`.
@@ -299,7 +348,7 @@ datacontract-cli checks the staged tables against the full contract, including t
 checks meshkit itself never evaluates. If the result is `failed` or `error`, it raises one
 `datacontract test` naming each failed check. `port` is set when all failed checks are on one model.
 
-### 8. Publish
+### 9. Publish
 
 `publish.swap(con, c)`, on a freshly opened connection:
 
@@ -315,7 +364,7 @@ This transaction is the only code that writes a published table. Audit and publi
 contract, in file-name order. A contract published before a later contract fails stays published,
 and `_Run.published` records it.
 
-### 9. Record and summarise
+### 10. Record and summarise
 
 `runlog.record(con, product, ctx, published, "published")` appends one `ops.runs` row per port. Then
 `run_product` prints `runlog.summary(product, published)`, one line per port, and returns 0.
@@ -384,6 +433,9 @@ graph TD
     RET & RET2 --> OUT["stdout: summary of published, then FAILED lines<br/>stderr: meshkit: error<br/>return 1"]
 ```
 
+The sandbox is already gone when `_Run.fail` runs: the `with` block in `execute` deleted its folder
+as the exception left it. Only a killed process leaves it behind.
+
 What a failure leaves in the domain file:
 
 | Kept | Removed |
@@ -450,8 +502,11 @@ erDiagram
 | `ops.<schema>__<object>__quarantine` | table, append-only | `quarantine.append` from `gate` | permanent |
 | `ops.acl__<n>__quarantine` | table, append-only | `quarantine.append` from `acl` | permanent |
 | `<input name>` | temp view | `inputs`, `acl` | the connection |
-| `up_<file stem>` | attached catalog, read-only | `inputs._catalog` | the connection |
-| `_built`, `_flagged` | temp tables | `gate` | replaced per object; the connection |
+| `up_<file stem>` | attached catalog, read-only | `inputs._catalog` | the connection; SQL cannot reach it (MK-34) |
+| `sandbox.duckdb` and its tables | file in a temp folder | `sandbox.prepared` | the `with` block in `execute` |
+| `_sandbox` | attached catalog | `sandbox.prepared`, `Sandbox.build` | detached after each copy |
+| `_built` | temp table | `Sandbox.build` | replaced per object; the connection |
+| `_flagged` | temp table | `gate` | replaced per object; the connection |
 | `_acl_raw__<n>`, `_acl__<n>`, `_acl_rejected__<n>` | temp tables | `acl` | the connection |
 
 There are no foreign keys: the relations above are by value (`run_id`, and the port name, which maps
@@ -473,16 +528,17 @@ and `products.v2.odcs.yaml` (schema `products_v2`), each with objects `products`
 | 5 | inputs | one decl, `ingredients` (declared in v2, shared by v1). Upstream status `active`. `_catalog` finds `/repo/warehouse/catalog.duckdb` already open as `catalog`, so no attach. Temp view `ingredients` over `"catalog"."ingredients"."ingredient_sources"` |
 | 6 | ACL | none |
 | 7 | PII propagation | no upstream PII names are republished without the flag |
-| 8 | build and stage | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms read the `ingredients` view and the domain's own `recipe_book.*` schema. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
-| 9 | close | temp view `ingredients` disappears |
-| 10 | v1 | audit `products__staging`, connect, swap into `products`, close |
-| 11 | v2 | audit `products_v2__staging`, connect, swap into `products_v2`, close |
-| 12 | record | four `ops.runs` rows under one `run_id`, all `published` |
-| 13 | summary | `products.products.products v1.0.0: published 6, quarantined 0`, and three more |
+| 8 | sandbox | the domain's published schemas are `ingredients`, `products` and `products_v2`, so the sandbox gets `recipe_book.*` (operational) and the table `main.ingredients` (the input) |
+| 9 | build and stage | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms run in the sandbox and read the `ingredients` table and `recipe_book.*`. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
+| 10 | close | the sandbox folder is deleted; temp view `ingredients` disappears |
+| 11 | v1 | audit `products__staging`, connect, swap into `products`, close |
+| 12 | v2 | audit `products_v2__staging`, connect, swap into `products_v2`, close |
+| 13 | record | four `ops.runs` rows under one `run_id`, all `published` |
+| 14 | summary | `products.products.products v1.0.0: published 6, quarantined 0`, and three more |
 
 The deprecation of `products.v1` plays no part here: `status` is read only when another product reads
 the contract, as `recommendations/product_affinity` does, and gets a warning.
 
-If v2's audit failed at step 11, v1 would stay published with its new rows. `_Run.fail` would drop
+If v2's audit failed at step 12, v1 would stay published with its new rows. `_Run.fail` would drop
 `products_v2__staging` and log the two v1 ports as `published` and the two v2 ports as `failed`. The
 old `products_v2` tables would keep serving.

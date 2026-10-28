@@ -27,7 +27,7 @@ alternatives considered were an ibis-based gate, rejected because portability wa
 
 ## Shape of the code
 
-- About 1,300 lines in `src/meshkit/`: 17 modules plus `__init__.py`, no subpackages.
+- About 1,500 lines in `src/meshkit/`: 18 modules plus `__init__.py`, no subpackages.
 - One public function, `meshkit.run_product(product_dir) -> int`, and one command-line module,
   `python -m meshkit.versioning`.
 - **No inheritance and no `typing.Protocol`/ABC anywhere.** Modules are sets of functions over a few
@@ -35,7 +35,8 @@ alternatives considered were an ibis-based gate, rejected because portability wa
   between modules are conventions, documented in [protocols.md](protocols.md).
 - **One orchestrator.** `product._Run.execute` is the only code that knows the order of the steps.
   Steps never call each other. They hand work on through the DuckDB connection (views, temp tables,
-  schemas, all addressed by name) and through the records in `records.py`.
+  schemas, all addressed by name), through the `Sandbox` that `product` passes to `gate`, and through
+  the records in `records.py`.
 - **One failure type.** Every expected failure is a `GuaranteeBroken`. Anything else is a bug.
 
 ## Module map
@@ -54,6 +55,7 @@ Bottom to top: each layer imports only from the layers below it (and from `error
 | | `policies.py` | Governance checks that need no data | `ownership`, `placement`, `classification`, `pii_restricted`, `primary_key`, `transforms_exist`, `unique_input_names`, `pii_propagation`, `enforce` | 02, 05, 21–23, 28 |
 | | `quarantine.py` | The quarantine envelope, PII hashed | `append` | 08, 24 |
 | | `runlog.py` | `ops.runs`, summary lines, warnings | `record`, `summary`, `warn` | 29, 30 |
+| | `sandbox.py` | The temporary DuckDB file a transform runs in: declared inputs and operational schemas only | `Sandbox`, `prepared` | 34 |
 | Steps | `inputs.py` | Temp views over upstream products, through their contracts | `bind`, `BoundInput` | 19, 20, 25–27, 33 |
 | | `acl.py` | A temp view over an external CSV, through a consumer-owned contract | `bind`, `AclResult` | 15–18 |
 | | `gate.py` | Build, conform, quarantine, breaker, dataset rules, stage | `build_and_stage`, `staging_schema`, `table_name` | 03, 04, 07–12 |
@@ -83,6 +85,7 @@ graph BT
         policies
         quarantine
         runlog
+        sandbox
     end
     subgraph Steps
         inputs
@@ -107,6 +110,10 @@ graph BT
     runlog -- Product --> layout
     runlog -- "PortResult, RunContext" --> records
 
+    sandbox -- "load" --> contract
+    sandbox -- Product --> layout
+    sandbox -- "ident, literal" --> rules
+
     inputs -- "Contract, InputDecl, load" --> contract
     inputs -- table_name --> gate
     inputs -- Product --> layout
@@ -123,6 +130,7 @@ graph BT
     acl -- cast_type --> types
 
     gate -- append --> quarantine
+    gate -- Sandbox --> sandbox
     gate -- Contract --> contract
     gate -- Product --> layout
     gate -- "PortResult, RunContext" --> records
@@ -144,6 +152,7 @@ graph BT
     product -- staged --> audit
     product -- "swap, discard" --> publish
     product -- "record, summary, warn" --> runlog
+    product -- prepared --> sandbox
     product -- "Contract, InputDecl, load" --> contract
     product -- Product --> layout
     product -- "PortResult, RunContext" --> records
@@ -158,6 +167,8 @@ What the graph shows:
 - **`gate` owns table naming.** `staging_schema(c)` and `table_name(obj)` live in `gate` and are
   imported by `audit`, `publish` and `inputs`, so the name of every staged, published and upstream
   table is computed in one place ([protocols.md](protocols.md#naming)).
+- **`sandbox` is the only code that decides what a transform can read.** `product` opens it around the
+  build loop and `gate` runs each transform through it ([protocols.md](protocols.md#the-connection)).
 - **`rules` doubles as the SQL quoting module.** Every module that composes SQL imports `ident` and
   `literal` from it ([protocols.md](protocols.md#sql-composition)).
 - **`quarantine` has two producers**, `gate` and `acl`, which both hand it a relation of the same
@@ -179,6 +190,7 @@ What the graph shows:
 | `inputs` | `ATTACH`, `DESCRIBE`, views | via `Contract` | | resolves database paths | |
 | `acl` | `read_csv`, temp tables, view | via `Contract` | | checks the CSV exists | |
 | `quarantine`, `runlog`, `publish` | executes | `SchemaProperty` (`quarantine`) | | | `sys.stderr` (`runlog.warn`) |
+| `sandbox` | second connection with `enable_external_access` off; `ATTACH`, `DETACH` | via `Contract` | | temp folder and file; reads sibling contracts | `tempfile` |
 | `audit` | (datacontract-cli opens the file) | deep-copies the model | `DataContract(...).test()` | | |
 | `product` | `duckdb.connect` | | | creates `warehouse/` | `uuid`, `sys` |
 | `versioning` | | | `DataContract(...).breaking()` | temp files | `git` subprocess, `argparse` |
@@ -189,6 +201,7 @@ What the graph shows:
 2. `contract.py`: what meshkit asks of a contract.
 3. `product.py`: the whole pipeline in `_Run.execute` and the failure path in `_Run.fail`.
 4. `rules.py` and `gate.py`: the core of the gate.
-5. `inputs.py`, `acl.py`, `quarantine.py`: how data enters and where bad rows go.
+5. `inputs.py`, `acl.py`, `sandbox.py`, `quarantine.py`: how data enters, what a transform can read and
+   where bad rows go.
 6. `audit.py`, `publish.py`, `runlog.py`: Write-Audit-Publish's last two steps and the log.
 7. `policies.py`, `lint.py`, `types.py`, `versioning.py`: as needed.

@@ -14,6 +14,7 @@ from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 from meshkit.records import PortResult, RunContext
 from meshkit.rules import dataset_rules, flag_sql, ident, reason_sql, row_rules
+from meshkit.sandbox import Sandbox
 from meshkit.types import conforms, family_names, family_of
 
 
@@ -26,9 +27,9 @@ def table_name(obj: SchemaObject) -> str:
 
 
 def build_and_stage(
-    con: duckdb.DuckDBPyConnection, product: Product, c: Contract, run_ctx: RunContext
+    con: duckdb.DuckDBPyConnection, product: Product, c: Contract, run_ctx: RunContext, sandbox: Sandbox
 ) -> list[PortResult]:
-    return [_stage_object(con, product, c, obj, run_ctx) for obj in c.objects()]
+    return [_stage_object(con, product, c, obj, run_ctx, sandbox) for obj in c.objects()]
 
 
 def _count(con: duckdb.DuckDBPyConnection, sql: str) -> int:
@@ -36,7 +37,12 @@ def _count(con: duckdb.DuckDBPyConnection, sql: str) -> int:
 
 
 def _stage_object(
-    con: duckdb.DuckDBPyConnection, product: Product, c: Contract, obj: SchemaObject, run_ctx: RunContext
+    con: duckdb.DuckDBPyConnection,
+    product: Product,
+    c: Contract,
+    obj: SchemaObject,
+    run_ctx: RunContext,
+    sandbox: Sandbox,
 ) -> PortResult:
     schema = c.server.schema_
     port = f"{schema}.{obj.name}"
@@ -44,10 +50,10 @@ def _stage_object(
     def broken(guarantee: str, detail: str) -> GuaranteeBroken:
         return GuaranteeBroken(guarantee, detail, product=product.name, port=port, contract=c.path)
 
-    # 1. Build.
+    # 1. Build, in the sandbox: the SQL reads only the declared inputs and operational schemas (MK-34).
     sql_file = product.transform_path(c.path, obj.name)
     try:
-        con.execute(f"CREATE OR REPLACE TEMP TABLE _built AS {sql_file.read_text().strip().rstrip(';')}")
+        sandbox.build(con, sql_file.read_text().strip().rstrip(";"))
     except duckdb.Error as e:
         raise broken("transform", f"{sql_file}: {' '.join(str(e).split())}") from e
 

@@ -138,8 +138,15 @@ in the type family of its `logicalType`:
 | `date` | `DATE` |
 | `timestamp` | `TIMESTAMP`, `TIMESTAMP WITH TIME ZONE` |
 
-The SQL runs in the domain's own database, so it can read the domain's own schemas (Ordering's
-transforms read `till.*`) and every declared input by its name. A trailing `;` is fine.
+The SQL runs in a [sandbox](#transform-isolation), so it can read only:
+
+- every declared input, by its name, with exactly the columns its contract declares;
+- the tables and views of the domain's own operational schemas, by schema and table name (Ordering's
+  transforms read `till.*`).
+
+Anything else fails the run with `transform`: another domain's database, a column an input's contract
+does not declare, a schema a product of the domain publishes (yours or a sibling's), staging, `ops`,
+and any file. A trailing `;` is fine.
 
 ```sql
 -- shortened from ordering/transactions/transform/transactions.v1/transactions.sql
@@ -169,14 +176,17 @@ at the same time, and a DuckDB client holding the file open blocks a run (see
 ### What a run does
 
 1. Lints every contract and checks the governance policies. No data is read if either fails.
-2. Opens the domain database and makes every declared input available to the SQL as a view.
-3. For each output contract and each of its objects: runs the transform, checks the result, moves the
-   rows that break a row rule into quarantine, and stages the clean rows.
-4. For each output contract in file-name order: runs datacontract-cli's own checks on the staged rows,
+2. Opens the domain database and makes every declared input available as a view.
+3. Copies the inputs and the domain's operational schemas into a private temporary database, the
+   [sandbox](#transform-isolation).
+4. For each output contract and each of its objects: runs the transform in the sandbox, checks the
+   result, moves the rows that break a row rule into quarantine, and stages the clean rows. Then
+   deletes the sandbox.
+5. For each output contract in file-name order: runs datacontract-cli's own checks on the staged rows,
    then replaces the published tables in one transaction.
-5. Logs the run in `ops.runs` and prints one summary line per published table.
+6. Logs the run in `ops.runs` and prints one summary line per published table.
 
-Published tables change only in step 4, and only all at once per contract. A run that fails leaves
+Published tables change only in step 5, and only all at once per contract. A run that fails leaves
 them as they were.
 
 ## Features
@@ -257,7 +267,8 @@ customProperties:
 - The view exposes only the columns the upstream contract declares.
 - If the upstream table is missing, lacks a declared column, or has a column outside its type family,
   the run fails before any transform runs.
-- An input in the same domain is read in place; one in another domain is attached read-only.
+- An input in the same domain is read in place; one in another domain is attached read-only. Either
+  way the SQL reads the view, never the database behind it ([Transform isolation](#transform-isolation)).
 - Inputs are declared once per product: meshkit combines the `inputs` of all the product's contracts,
   so a product with v1 and v2 contracts declares each input in one of them only.
 
@@ -279,6 +290,27 @@ its own column names; your transform translates it into your model.
 
 An ACL contract is not published, so it needs an owner and the PII rules below, but no
 classification, primary key or transform.
+
+### Transform isolation
+
+A transform reads another product only through its input ports. Before the transforms run, meshkit
+copies two things into a private temporary DuckDB file, the sandbox:
+
+- one table per declared input, named after the input and holding exactly the contract's columns (for
+  an ACL input, only the clean rows);
+- the tables and views of the domain's **operational schemas**: every schema of the domain's database
+  except `ops`, the `<schema>__staging` schemas and the schemas the domain's products publish, under
+  the same names. A view becomes a table. An input shadows an operational table of the same name.
+
+Each transform then runs on its own connection to that file, with external access disabled: it cannot
+attach a database, read a file (`read_csv`, a quoted path), `COPY`, or load an extension, and it cannot
+turn that back on. Anything outside the file fails with DuckDB's error, e.g. `Catalog "up_catalog" does
+not exist!` or `Permission Error: Cannot access file ...`. The run breaks `transform`, quoting the SQL
+file and the error, before anything is staged; published tables are unchanged. The result is copied
+back with its types, and the sandbox is deleted when the build ends, whether it succeeded or not.
+
+If meshkit cannot load a contract of a product in the domain, it cannot tell which schemas the domain
+publishes, so the run breaks `transform isolation`, naming the file. The fix is in that contract.
 
 ### Governance policies
 
@@ -426,7 +458,8 @@ Find the `broke <guarantee>` name in the stderr line:
 | `input status` | An upstream contract is `retired` | Move to its successor |
 | `external feed` | The CSV is missing or its header lacks a contract property | Check the file; the message lists the expected and found columns |
 | `pii propagation` | You republish an upstream PII column without `pii: true` | Mark your column `pii: true` and `restricted` |
-| `transform` | The SQL failed | The message quotes DuckDB's error and the file |
+| `transform` | The SQL failed, or read outside its [sandbox](#transform-isolation) | The message quotes DuckDB's error and the file |
+| `transform isolation` | A contract of a product in the domain cannot be read, so the domain's published schemas are unknown | Fix the contract named in the message |
 | `column set` | The SQL returned missing or extra columns | Match the contract's properties exactly |
 | `column type` | A column is outside its `logicalType` family | Cast it in the SQL, or fix the `logicalType` |
 | `quarantine threshold` | Too many rows were quarantined | Inspect the quarantine table; fix the source or the rules |
@@ -442,5 +475,9 @@ Find the `broke <guarantee>` name in the stderr line:
 - **No run order**: meshkit runs one product; you run upstream products first.
 - **PII propagation matches by column name**: a PII column renamed in the transform is not tracked.
   Mark every column carrying personal data `pii: true`, whatever its name.
+- **The sandbox is a copy**: each run copies the inputs and the domain's operational schemas into a
+  temporary file, which is fine at laptop scale but grows with that data. While the build runs, that
+  data, PII included and not hashed, sits in a private folder under the system temp directory
+  (`meshkit-sandbox-...`). meshkit deletes it on exit, but not if the process is killed.
 - **Upstream rows are trusted**: rows read through another product's contract are checked for shape
   (columns and types), not quarantined. Only external CSVs and your own output are checked row by row.

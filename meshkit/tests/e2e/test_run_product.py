@@ -238,6 +238,25 @@ def test_a_consumer_reads_the_producer_only_through_its_contract(catalog):
     assert run.out.strip() == "orders.orders_v1.orders v1.0.0: published 2, quarantined 0"
 
 
+@pytest.mark.parametrize(
+    "sql, named",
+    [
+        ("SELECT sku, unit_price FROM up_catalog.products_v2.products", "up_catalog"),  # the upstream's file
+        ("SELECT 'A1' AS sku, count(*)::DECIMAL(10,2) AS unit_price FROM up_catalog.ops.runs", "up_catalog"),
+        ("SELECT sku, price AS unit_price FROM read_csv('{root}/external/supplier_feed.csv')", "Permission"),
+    ],
+)
+def test_a_transform_that_bypasses_its_input_ports_fails_and_publishes_nothing(catalog, sql, named):
+    catalog.sales_product()
+    assert catalog.run_sales().code == 0
+    before = catalog.published("sales", "orders_v1")
+    catalog.sql(catalog.sales, "orders.v1", "orders", sql.format(root=catalog.root))
+    run = catalog.run_sales()
+    assert_one_line_failure(run, "orders.orders_v1.orders", "orders.v1.odcs.yaml", "broke transform", named)  # MK-34
+    assert catalog.published("sales", "orders_v1") == before
+    assert catalog.staging_schemas("sales") == []
+
+
 def test_an_empty_transform_result_publishes_an_empty_table(mesh):
     mesh.catalog_product()
     mesh.feed()  # header only

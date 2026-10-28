@@ -30,7 +30,9 @@ guarantee, and leaves the published tables as they were.
 - **Atomic publish**: a contract's tables are replaced in one transaction, after a Write-Audit-Publish
   cycle through a staging schema.
 - **Contract-only reads**: a product reads another product only through that product's contract, and
-  reads an external CSV only through a contract it owns (an anti-corruption layer).
+  reads an external CSV only through a contract it owns (an anti-corruption layer). Its transform runs
+  in a sandbox that holds only the declared inputs and the domain's operational schemas, so a read of
+  anything else fails the run.
 - **Governance**: ownership, domain placement, classification, primary keys, PII declared as
   `restricted`, PII masked in quarantine, and PII flags carried through to republished columns.
 - **Lifecycle**: warnings for deprecated or stale upstreams, failure on retired ones, and a check that

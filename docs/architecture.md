@@ -16,10 +16,10 @@ The docs use the data mesh terms below. Each one maps to a folder, a contract fi
 | Data product | A folder inside a domain, `<domain>/<product>/`: contracts, transforms and a `run.py`. "Product" for short |
 | Data contract | An ODCS file in the product's `contracts/`: an output contract describes output ports, an ACL contract an external feed ([contracts.md](contracts.md)) |
 | Output port | One published table: one schema object of an output contract, named `<schema>.<object>` in messages and in `ops.runs`. A product has one per object per contract, so `products` has four (two objects, two majors) |
-| Input port | One entry of a contract's `customProperties` `inputs`: a view the product's SQL reads, bound to another product's output port through that product's contract, or to an external CSV through an ACL contract. |
+| Input port | One entry of a contract's `customProperties` `inputs`: a view the product's SQL reads, bound to another product's output port through that product's contract, or to an external CSV through an ACL contract. The product's SQL can read nothing from another product except through its input ports (MK-34) |
 | Anti-corruption layer (ACL) | An input port over a feed from outside the mesh, checked against an ACL contract the consuming product owns alone. Catalog's `ingredients` has the only one |
-| Open Host Service, Published Language | The published schemas are the open host service, and the output contracts are the published language: other domains read a product only through its contract. |
-| Operational source | A domain's own internal schema (`till` in Ordering, `recipe_book` in Catalog), read directly by its products' SQL. It is not an input port, and no contract checks it |
+| Open Host Service, Published Language | The published schemas are the open host service, and the output contracts are the published language: other domains read a product only through its contract. The transform sandbox enforces this (MK-34) |
+| Operational source | A domain's own internal schema (`till` in Ordering, `recipe_book` in Catalog), copied into the transform sandbox for its products' SQL. It is not an input port, and no contract checks it. A product can read only its own domain's operational schemas (every schema in the domain's file except `ops`, the `<schema>__staging` schemas and the schemas the domain's products publish); other domains' are out of reach (MK-34) |
 | Source-aligned product | Built from its domain's operational source or an external feed: Catalog's and Ordering's five products |
 | Aggregate product | Built only from other products' output ports, combining two or more of them: the products of Recommendations, Marketing and Procurement |
 | Consumer-aligned product | The third kind of data product in the data mesh literature, alongside source-aligned and aggregate: shaped for one consumer's specific use case. bakemesh classes every product built only from other products as aggregate, so it has no consumer-aligned products |
@@ -41,7 +41,7 @@ bakemesh meets each one, and where it does not.
 | Natively accessible | DuckDB tables, read with SQL. Tables are the only access mode, and each run replaces them fully, so earlier states cannot be read: there is no history |
 | Interoperable | Every contract is ODCS v3.1.0, with shared `logicalType` families and the same naming conventions across domains |
 | Valuable on its own | A design matter, not something meshkit checks. Each product's README says who reads it; some products, e.g. `supply_risk`, are not read by any other product yet |
-| Secure | Every output property needs a `classification`, and `pii: true` must be `restricted`. A product that republishes an upstream PII property must declare it PII again (MK-28). Quarantined PII is hashed. Inputs from other domains are attached read-only. Missing: there is no access control on reads, so any product that declares an input gets all its columns, `restricted` ones included |
+| Secure | Every output property needs a `classification`, and `pii: true` must be `restricted`. A product that republishes an upstream PII property must declare it PII again (MK-28). Quarantined PII is hashed. Inputs from other domains are attached read-only, and transforms run in the transform sandbox (MK-34). Missing: there is no access control on reads, so any product that declares an input gets all its columns, `restricted` ones included |
 
 ## Domains and products
 
@@ -117,14 +117,16 @@ An arrow labelled with a contract is a declared `inputs` entry of the reading pr
 `servers` entry, exposes only the columns the contract declares, and fails the run before any
 transform if the table does not honour it. The CSV arrow is the same declaration, pointing at an ACL
 contract. An unlabelled arrow is a domain reading its own operational schema; no other domain may read
-`till` or `recipe_book`. Every edge, as declared in the contracts' `inputs`:
+`till` or `recipe_book`, and the [transform sandbox](#the-run-pipeline) enforces it: a transform reads
+only its declared inputs and its own domain's operational schemas, and anything else fails the run
+(MK-34). Every edge, as declared in the contracts' `inputs`:
 
 | Edge | Declared in | View name in the SQL | Notes |
 | --- | --- | --- | --- |
 | supplier CSV to `ingredients` | `ingredients.v1` | `supplier_feed` | ACL contract `catalog.supplier-feed`; rows that break its rules go to quarantine, never into the view |
 | `ingredients` to `products` | `products.v2` | `ingredients` | Same domain: read in place (no second attach). Declared once, in v2; meshkit unions the inputs of all of a product's contracts, so v1 uses it too |
-| `recipe_book` to `products` | none | `recipe_book.*` | Own operational schema, uncontracted |
-| `till` to `franchises`, `customers`, `transactions` | none | `till.*` | Own operational schema, uncontracted; each transform renames till columns into the published model |
+| `recipe_book` to `products` | none | `recipe_book.*` | Own operational schema, uncontracted; copied into the sandbox |
+| `till` to `franchises`, `customers`, `transactions` | none | `till.*` | Own operational schema, uncontracted; copied into the sandbox; each transform renames till columns into the published model |
 | `products` v1 to `product_affinity` | `product_affinity.v1` | `products` | Deprecated upstream: meshkit prints a warning and continues |
 | `transactions` to `product_affinity` | `product_affinity.v1` | `transactions` | Transaction cookie names are joined to the catalog by name; unknown names are ignored |
 | `transactions` to `next_cookie` | `next_cookie.v1` | `transactions` | Basis cookie: most bought by quantity |
@@ -208,22 +210,28 @@ domain is its parent folder's name. The steps, in the order `meshkit/src/meshkit
    feeds (header check, type casts, row quarantine, circuit breaker).
 5. **PII propagation.** A published property named like an upstream `pii: true` property must itself
    be `pii: true`.
-6. **Build and stage**, for each output contract and each of its objects: run the transform; check the
-   result has exactly the declared columns and the declared type families; flag the rows that break a
-   row rule and append them to the quarantine table; trip the circuit breaker if too large a share
-   was quarantined; check that published plus quarantined equals the input rows; check `unique` and
-   primary-key duplicates; write the clean rows to `<schema>__staging`. Nothing here touches the
-   published schema.
-7. **Close** the connection, because `datacontract test` opens the database file itself.
-8. **Audit and publish**, one contract at a time in file-name order (so `products.v1` before
+6. **Sandbox.** Copy into a private temporary DuckDB file each declared input's view and the domain's
+   operational schemas (every schema except `ops`, staging and those the domain's products publish).
+   Transforms run on this file, on a connection with external access disabled, so they can read only
+   those tables: not another domain's database, not an undeclared column, not a file (MK-34). A
+   transform that reads anything else breaks the `transform` guarantee. The file is deleted when step 7
+   ends, however it ends.
+7. **Build and stage**, for each output contract and each of its objects: run the transform in the
+   sandbox and copy its rows back; check the result has exactly the declared columns and the declared
+   type families; flag the rows that break a row rule and append them to the quarantine table; trip the
+   circuit breaker if too large a share was quarantined; check that published plus quarantined equals
+   the input rows; check `unique` and primary-key duplicates; write the clean rows to
+   `<schema>__staging`. Nothing here touches the published schema.
+8. **Close** the connection, because `datacontract test` opens the database file itself.
+9. **Audit and publish**, one contract at a time in file-name order (so `products.v1` before
    `products.v2`): `datacontract test` against the staging schema (this is what runs the contract's own
    `quality` checks), reopen the file, replace the contract's published tables from staging in one
    transaction, close.
-9. **Record** the run in `ops.runs` and print one line per port:
+10. **Record** the run in `ops.runs` and print one line per port:
    `<product>.<schema>.<object> v<version>: published N, quarantined M`. ACL quarantine is not counted
    here; it sits in its own `ops.acl__...` table.
 
 Any broken guarantee ends the run with exit code 1 and a single stderr line of the form
 `meshkit: <product>.<port> [<contract file>] broke <guarantee>: <detail>`. Staging is discarded, a
 `failed` row per unpublished port goes to `ops.runs`, and the tables published earlier are untouched.
-A contract already published earlier in the same run (the file-name order of step 8) stays published.
+A contract already published earlier in the same run (the file-name order of step 9) stays published.

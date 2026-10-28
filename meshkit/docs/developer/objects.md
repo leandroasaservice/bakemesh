@@ -16,6 +16,7 @@ other. Part of the [maintainer docs](README.md). How these objects move through 
 - [`Rule`](#rule-rulespy)
 - [`GuaranteeBroken`](#guaranteebroken-errorspy)
 - [`_Run`](#_run-productpy)
+- [`Sandbox`](#sandbox-sandboxpy)
 - [`BoundInput` and `AclResult`](#boundinput-inputspy-and-aclresult-aclpy)
 - [`Report`](#report-versioningpy)
 - [Module-level tables and constants](#module-level-tables-and-constants)
@@ -132,6 +133,10 @@ classDiagram
         value: Any
         /columns: list[str]
     }
+    class Sandbox {
+        path: Path
+        build(con: DuckDBPyConnection, sql: str) None
+    }
     class Report {
         <<dataclass>>
         breaking: list[str]
@@ -177,7 +182,7 @@ Two things stand out:
   `Contract`, and every pipeline step takes one. ODCS objects (`SchemaObject`, `SchemaProperty`,
   `Server`) leave `Contract` through its accessors, and steps read their fields directly; meshkit does
   not wrap them.
-- **No class has behaviour beyond derived properties**, except `_Run`.
+- **No class has behaviour beyond derived properties**, except `_Run` and `Sandbox` (its `build`).
   Behaviour lives in module functions that take these objects as arguments.
 
 The diagram shows types, so it has no arrow for a relation carried by a value: `InputDecl.contract` is
@@ -576,6 +581,25 @@ stateDiagram-v2
     Logged --> [*]
 ```
 
+## `Sandbox` (`sandbox.py`)
+
+The temporary DuckDB file a product's transforms run in (MK-34). `sandbox.prepared(con, product, inputs)`
+is the only producer: a context manager that fills the file and yields a `Sandbox`, and deletes the
+folder on exit.
+
+| Member | Type | Role |
+| --- | --- | --- |
+| `path` | `Path` | `sandbox.duckdb` in a private `meshkit-sandbox-*` temp folder |
+| `build(con, sql)` | | runs the transform `sql` on a separate connection to `path` with external access off, then copies the result into `con` as the temp table `_built` |
+
+`build` raises `duckdb.Error` when the SQL fails, and `gate` turns it into the `transform` guarantee. The
+object holds no connection: each `build` opens the file, closes it, and has `con` attach it read-only
+only while copying. What the file contains and why is in
+[protocols.md](protocols.md#the-sandbox-tables); the steps are in
+[pipeline.md](pipeline.md#6-prepare-the-sandbox).
+
+`prepared` also raises `transform isolation` when a contract of a product in the domain cannot be loaded.
+
 ## `BoundInput` (`inputs.py`) and `AclResult` (`acl.py`)
 
 Return values of the two binders, one per input:
@@ -626,6 +650,7 @@ Data that drives behaviour, so a change to one of these is a behaviour change:
 | `RunContext` | `_Run.__init__` | `gate`, `acl`, `quarantine`, `runlog` | never | the run |
 | `Rule` | `rules.row_rules`, `rules.dataset_rules` | `rules`, `gate`, `acl` | never | one call |
 | `PortResult` | `gate`, `_empty_ports`, `replace` in `fail` | `_Run`, `runlog` | never (copied with `replace`) | the run |
+| `Sandbox` | `sandbox.prepared`, called by `_Run.execute` | `gate._stage_object` (calls `build`) | never | the `with` block around the build loop |
 | `GuaranteeBroken` | any step | `run_product`, `_Run.fail`, `policies.placement` (reads `detail`) | never (rebuilt to add `product`) | until reported |
 | `_Run` | `run_product` | | `con`, `staged`, `published` | one `run_product` call |
 | `BoundInput`, `AclResult` | binders | tests | never | one call |

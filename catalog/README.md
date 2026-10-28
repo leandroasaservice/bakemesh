@@ -49,9 +49,10 @@ The edges are the `inputs` entries declared in the contracts:
 | `products` v2 to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (inputs `products`, `recipe_lines`) | no warning |
 | `ingredients` to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (input `ingredients`) | the only reader of `ingredients` outside Catalog |
 
-Catalog reads no other domain. No other domain reads `recipe_book` or the ACL view; other domains see
-only the published tables, and only through the contracts: `products` (Recommendations at v1, Marketing
-and Procurement at v2) and `ingredients` (Procurement).
+Catalog reads no other domain. No other domain reads `recipe_book` or the ACL view, and the transform
+sandbox makes that a rule (MK-34); other domains see only the published tables, and only through the
+contracts: `products` (Recommendations at v1, Marketing and Procurement at v2) and `ingredients`
+(Procurement).
 
 ## Data location
 

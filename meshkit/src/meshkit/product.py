@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 import yaml
 
-from meshkit import acl, audit, gate, inputs, lint, policies, publish, runlog
+from meshkit import acl, audit, gate, inputs, lint, policies, publish, runlog, sandbox
 from meshkit.contract import Contract, InputDecl, load
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
@@ -99,8 +99,9 @@ class _Run:
         if problems:
             raise GuaranteeBroken("pii propagation", "; ".join(problems), product=product.name)  # MK-28
 
-        for c in outputs:  # build and stage every contract first
-            self.staged[c.path] = gate.build_and_stage(con, product, c, self.ctx)
+        with sandbox.prepared(con, product, [d.name for d in decls]) as box:  # MK-34
+            for c in outputs:  # build and stage every contract first
+                self.staged[c.path] = gate.build_and_stage(con, product, c, self.ctx, box)
         self.close()  # datacontract test opens the file itself
 
         for c in outputs:  # then audit and publish one at a time, in file-name order

@@ -30,6 +30,7 @@ A change must keep all of these. The last column names where a test would catch 
 | 10 | Loaded `Contract`s are never mutated | `audit.staged` deep-copies | `integration/test_audit.py` |
 | 11 | An input view exposes only the upstream contract's declared columns | `inputs._bind_one` selects declared properties | `integration/test_inputs.py` |
 | 12 | A row is labelled with its first violated rule, in contract order | `rules.row_rules` order, single `CASE` | `unit/test_rules.py`, `integration/test_rules.py` |
+| 13 | A transform reads only its declared inputs and its domain's operational schemas, and no file | `sandbox` (the temporary file and its connection with external access off) and `gate` step 1, which runs every transform through `Sandbox.build` | `integration/test_sandbox.py`, `e2e/test_run_product.py` (`test_a_transform_that_bypasses_its_input_ports_fails_and_publishes_nothing`) |
 
 ## What meshkit relies on in datacontract-cli and DuckDB
 
@@ -48,6 +49,7 @@ again before raising a pin.
 | `lint` accepts any `classification` string | `policies.classification` exists | `unit/test_policies.py` |
 | `breaking` summary entries carry `rule_id` prefixed `summary:`, `path`, `level` | `versioning.check` | `integration/test_versioning.py` |
 | The ODCS model's field names (`schema_`, `customProperties`, `logicalTypeOptions`, ...) | `contract.py` and every reader in [objects.md](objects.md#third-party-types-meshkit-depends-on) | the whole suite |
+| A connection opened with `enable_external_access` off cannot `ATTACH`, read a file (`read_csv`, a quoted path), `COPY`, `glob` or install or load an extension, and SQL cannot turn the setting back on | `Sandbox.build` is the whole of MK-34's file and attach isolation | `integration/test_sandbox.py` (`test_files_and_other_databases_are_out_of_reach`) |
 | `DESCRIBE` returns `column_name`, `column_type`; `duckdb_databases()` has `path`; `duckdb_tables()` has `database_name`, `schema_name`, `table_name` | `gate`, `inputs`, `acl` | integration suite |
 | `regexp_full_match`, `try_cast`, `read_csv(all_varchar=true)`, `json_object`, `sha256` | `rules`, `acl`, `quarantine` | integration suite |
 
@@ -136,7 +138,8 @@ call `quarantine.append`. Count what it returns for any breaker.
 1. Write it as a module-level function that takes `con` (if it needs data), `product`, and the
    `Contract` or `InputDecl` it works on. It raises `GuaranteeBroken` through a local `broken` closure.
 2. Call it from `_Run.execute` at a point that keeps the invariants. In particular, nothing that reads
-   data goes before `connect()`, and nothing holds the connection across `audit.staged`.
+   data goes before `connect()`, nothing holds the connection across `audit.staged`, and nothing runs
+   a product's SQL except through `Sandbox.build`.
 3. If it writes to the database, decide what `_Run.fail` must undo, and add it there.
 4. Add its guarantee names to the [error table](protocols.md#errors) and to docs/contracts.md.
 5. Add an e2e case that makes it fail and asserts on exit code, stderr line and unchanged published
@@ -151,7 +154,7 @@ files keep the old objects until `task clean`, and other products read published
 ## Tests
 
 ```sh
-uv run pytest meshkit/tests -q          # from the mesh root; 297 tests
+uv run pytest meshkit/tests -q          # from the mesh root; 316 tests
 task test                               # the whole mesh: build, then every suite
 ```
 
@@ -177,17 +180,18 @@ graph TB
 | `integration/test_inputs.py` | `inputs` | MK-19, MK-20, MK-25–27, MK-33 |
 | `integration/test_lint.py` | `lint` | MK-01 |
 | `integration/test_publish.py` | `publish` | MK-06, MK-14 |
+| `integration/test_sandbox.py` | `sandbox` | MK-34: the allowed reads, every kind of out-of-reach read, files, another domain's attached database, an input shadowing an operational table, types surviving the copy, the folder deleted on exit and on failure, an unreadable sibling contract failing closed |
 | `integration/test_quarantine.py` | `quarantine` | MK-08, MK-24 |
 | `integration/test_rules.py` | `rules` (compiled SQL) | MK-07–09 |
 | `integration/test_runlog.py` | `runlog` | MK-29, MK-30 |
 | `integration/test_versioning.py` | `versioning` | MK-31, MK-32 |
-| `e2e/test_run_product.py` | `product` and everything below | MK-01..30 through the entry point; MK-14 per failure kind |
+| `e2e/test_run_product.py` | `product` and everything below | MK-01..30 and MK-34 through the entry point; MK-14 per failure kind |
 
 How the fixtures are built:
 
 - Each integration file has a small helper that builds a one-product mesh in `tmp_path` with a real
   DuckDB file. For example, `Mesh` in `test_gate.py` writes a contract and its transforms from a
-  `{object: (properties, sql)}` map.
+  `{object: (properties, sql)}` map. Its `Mesh.run` builds through `sandbox.prepared`, as `_Run` does.
 - The e2e mini-mesh has domain `catalog` (product `products`: an ACL contract over
   `external/supplier_feed.csv` and an output contract `products.v2`, optionally `products.v1`) and
   domain `sales` (product `orders`, reading catalog's published `products`). Contracts are built as
@@ -219,4 +223,5 @@ These are deliberate scope limits, not bugs. Change them only together with the 
 | Upstream rows are not quarantined, only checked for shape | the upstream's own run already enforced its contract |
 | ACL quarantine is not in the summary or `ops.runs` counts | an ACL contract has no port; its rows sit in `ops.acl__<n>__quarantine` |
 | `Contract.major` is unused outside tests | `versioning` parses the major from raw YAML itself (`versioning._major`) |
+| The sandbox copies the inputs and the domain's operational schemas on every run, and leaves them, PII unhashed, in a temp folder until the run ends | transforms must read only what they declare; the copy is cheap at laptop scale, and the folder is deleted on exit but not when the process is killed |
 | `BoundInput` and `AclResult` are not read by `product` | kept for tests and future reporting |
