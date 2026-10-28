@@ -2,7 +2,8 @@
 
 Procurement watches the supply behind the menu: which cookies depend on an ingredient with one approved
 supplier or none, and how much of the tills' revenue that puts at risk. It owns no source data: its
-product is derived from Catalog's and Ordering's published tables, and nothing reads it yet.
+product is an aggregate product, built from Catalog's and Ordering's published tables, and nothing reads
+it yet.
 
 Owner: `procurement-team` (`role: owner` in the contract `team`).
 

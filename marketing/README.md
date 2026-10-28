@@ -2,7 +2,8 @@
 
 Marketing builds the campaign: who to write to, what to offer them, and how big the campaign is at each
 franchise. It owns two data products and publishes them from `warehouse/marketing.duckdb`. It has no
-operational source data of its own: both products are derived from other domains' published tables.
+operational source data of its own: both are aggregate products, built from other domains' published
+tables.
 
 Owner team: `marketing-team` (role `owner` in both contracts).
 

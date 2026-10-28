@@ -1,8 +1,8 @@
 # Recommendations domain
 
 Recommendations correlates what the other domains publish. It learns which cookies are bought together
-and suggests each customer one cookie they have not tried. It owns no source data: both products are
-derived from products published by Catalog and Ordering, and are read in turn by Marketing.
+and suggests each customer one cookie they have not tried. It owns no source data: both are aggregate
+products, built from products published by Catalog and Ordering, and are read in turn by Marketing.
 
 Owner: `recommendations-team` (the `owner` in the `team` of both contracts).
 

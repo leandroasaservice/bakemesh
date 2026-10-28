@@ -21,7 +21,7 @@ The docs use the data mesh terms below. Each one maps to a folder, a contract fi
 | Open Host Service, Published Language | The published schemas are the open host service, and the output contracts are the published language: other domains read a product only through its contract. |
 | Operational source | A domain's own internal schema (`till` in Ordering, `recipe_book` in Catalog), read directly by its products' SQL. It is not an input port, and no contract checks it |
 | Source-aligned product | Built from its domain's operational source or an external feed: Catalog's and Ordering's five products |
-| Derived product | Built only from other products' output ports: the products of Recommendations, Marketing and Procurement. The data mesh literature splits these into aggregate and consumer-aligned products; bakemesh does not make that split |
+| Aggregate product | Built only from other products' output ports, combining two or more of them: the products of Recommendations, Marketing and Procurement |
 | Self-serve data platform | meshkit: a library each domain installs as a versioned dependency and runs itself from `run.py`. No platform team takes part in a run |
 | Computational governance | The governance policies (MK-02, MK-05, MK-21–23, MK-28): code in meshkit that checks every contract of a product before any of its data is read. Domains do not vote on these rules; they are fixed in meshkit's `policies.py`, so the federated half of federated computational governance is not modelled |
 | Observability | `ops.runs` (one row per output port per run) and the quarantine tables, in each domain's `ops` schema ([below](#where-data-lives)) |
@@ -32,7 +32,7 @@ A domain is a folder; a product is a folder inside it: `<domain>/<product>/`. Ea
 `contracts/` (ODCS data contracts), `transform/<contract file stem>/<object>.sql` (one `SELECT` per
 published table) and a `run.py` of a few lines that hands the folder to `meshkit.run_product`. The five
 source-aligned products (Catalog's and Ordering's) also hold a `generate_sample.py` that writes their
-synthetic source data; the derived products have none. No domain file implements a contract check; that is
+synthetic source data; the aggregate products have none. No domain file implements a contract check; that is
 meshkit's job.
 
 | Domain | Product | Publishes (schema.object) | Reads |

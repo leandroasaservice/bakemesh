@@ -149,8 +149,8 @@ and `payload`; see [architecture.md](architecture.md#where-data-lives).
   transform runs.
 
 The mesh's thresholds: `ordering.transactions` 5, `ordering.customers` 5, `ordering.franchises` 10,
-`catalog.ingredients` 10, the ACL `catalog.supplier-feed` 20, every other contract 0 (the derived
-products tolerate no quarantined row).
+`catalog.ingredients` 10, the ACL `catalog.supplier-feed` 20, every other contract 0 (`catalog.products`
+and the aggregate products tolerate no quarantined row).
 
 ## Versioning and deprecation
 
