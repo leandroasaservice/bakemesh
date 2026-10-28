@@ -22,9 +22,26 @@ The docs use the data mesh terms below. Each one maps to a folder, a contract fi
 | Operational source | A domain's own internal schema (`till` in Ordering, `recipe_book` in Catalog), read directly by its products' SQL. It is not an input port, and no contract checks it |
 | Source-aligned product | Built from its domain's operational source or an external feed: Catalog's and Ordering's five products |
 | Aggregate product | Built only from other products' output ports, combining two or more of them: the products of Recommendations, Marketing and Procurement |
+| Consumer-aligned product | The third kind of data product in the data mesh literature, alongside source-aligned and aggregate: shaped for one consumer's specific use case. bakemesh classes every product built only from other products as aggregate, so it has no consumer-aligned products |
 | Self-serve data platform | meshkit: a library each domain installs as a versioned dependency and runs itself from `run.py`. No platform team takes part in a run |
 | Computational governance | The governance policies (MK-02, MK-05, MK-21–23, MK-28): code in meshkit that checks every contract of a product before any of its data is read. Domains do not vote on these rules; they are fixed in meshkit's `policies.py`, so the federated half of federated computational governance is not modelled |
 | Observability | `ops.runs` (one row per output port per run) and the quarantine tables, in each domain's `ops` schema ([below](#where-data-lives)) |
+
+### Data product qualities
+
+Zhamak Dehghani's *Data Mesh* lists the qualities a data product should have. The table shows how
+bakemesh meets each one, and where it does not.
+
+| Quality | In bakemesh |
+| --- | --- |
+| Discoverable | There is no catalog or discovery service. Products are found through the product table on this page and the contract files. This is the weakest quality |
+| Addressable | Each output port has a stable address: `warehouse/<domain>.duckdb`, then the schema and table (`<schema>.<object>`). A major version gets its own schema (`products` and `products_v2`). A contract id is `<domain>.<name>` |
+| Understandable | Each port is described by an ODCS contract: typed properties, a classification and an owner ([contracts.md](contracts.md)) |
+| Trustworthy | Every run checks the output against its contract, quarantines bad rows, trips the circuit breaker, runs `datacontract test` on the staged rows and publishes atomically. `ops.runs` records each run. Freshness (`slaProperties` `frequency`) is only a warning |
+| Natively accessible | DuckDB tables, read with SQL. Tables are the only access mode, and each run replaces them fully, so earlier states cannot be read: there is no history |
+| Interoperable | Every contract is ODCS v3.1.0, with shared `logicalType` families and the same naming conventions across domains |
+| Valuable on its own | A design matter, not something meshkit checks. Each product's README says who reads it; some products, e.g. `supply_risk`, are not read by any other product yet |
+| Secure | Every output property needs a `classification`, and `pii: true` must be `restricted`. A product that republishes an upstream PII property must declare it PII again (MK-28). Quarantined PII is hashed. Inputs from other domains are attached read-only. Missing: there is no access control on reads, so any product that declares an input gets all its columns, `restricted` ones included |
 
 ## Domains and products
 
