@@ -61,7 +61,7 @@ tasks:
   lint:docs:
     desc: Lint every README and the docs with pymarkdown (.pymarkdown.json).
     cmds:
-      - uv run pymarkdown --config .pymarkdown.json scan README.md */README.md */*/README.md docs meshkit/docs
+      - uv run pymarkdown --config .pymarkdown.json scan -r README.md */README.md */*/README.md docs meshkit/docs
 
   lint:fix:
     desc: Apply the fixes the Python and SQL linters can make on their own.
