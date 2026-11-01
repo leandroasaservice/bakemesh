@@ -1,6 +1,6 @@
 # lineage-graph proofs
 
-**HEAD**: 15c7382
+**HEAD**: 1904a2e
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 108 pass, 0 fail

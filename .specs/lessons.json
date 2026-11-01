@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 33,
+  "next_id": 38,
   "lessons": [
     {
       "id": "L-001",
@@ -581,6 +581,96 @@
       ],
       "created": "2026-11-01T18:31:51Z",
       "last_seen": "2026-11-01T18:31:51Z"
+    },
+    {
+      "id": "L-033",
+      "key": "weak_test::test a re show through the path the app takes a node hidden by a filter and shown again not only one that was never shown",
+      "text": "Test a re-show through the path the app takes: a node hidden by a filter and shown again, not only one that was never shown.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "lineage-graph"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1, C11, C40 (tests)"
+      ],
+      "created": "2026-11-01T23:03:25Z",
+      "last_seen": "2026-11-01T23:03:25Z"
+    },
+    {
+      "id": "L-034",
+      "key": "ac_gap::walk a press with a few pixels of jitter mouse and touch a synthesized press that never moves hides a tap threshold that is too tight",
+      "text": "Walk a press with a few pixels of jitter, mouse and touch: a synthesized press that never moves hides a tap threshold that is too tight.",
+      "signal": "ac_gap",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "lineage-graph"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2, C41 (ui)"
+      ],
+      "created": "2026-11-01T23:03:25Z",
+      "last_seen": "2026-11-01T23:03:25Z"
+    },
+    {
+      "id": "L-035",
+      "key": "weak_test::test a text reader on the forms real files take a subheading before the paragraph a list a fence an underlined title a bom",
+      "text": "Test a text reader on the forms real files take: a subheading before the paragraph, a list, a fence, an underlined title, a BOM.",
+      "signal": "weak_test",
+      "scope": "parsing",
+      "status": "candidate",
+      "features": [
+        "lineage-graph"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 3, C42 (parsing)"
+      ],
+      "created": "2026-11-01T23:03:25Z",
+      "last_seen": "2026-11-01T23:03:25Z"
+    },
+    {
+      "id": "L-036",
+      "key": "weak_test::prove a group rule on a group of more than one member",
+      "text": "Prove a group rule on a group of more than one member.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "lineage-graph"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 4, C43 (tests)"
+      ],
+      "created": "2026-11-01T23:03:25Z",
+      "last_seen": "2026-11-01T23:03:25Z"
+    },
+    {
+      "id": "L-037",
+      "key": "weak_test::run the failure path under a stub instead of reading the source for its message",
+      "text": "Run the failure path under a stub instead of reading the source for its message.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "lineage-graph"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 5, C33 (tests)"
+      ],
+      "created": "2026-11-01T23:03:26Z",
+      "last_seen": "2026-11-01T23:03:26Z"
     }
   ]
 }

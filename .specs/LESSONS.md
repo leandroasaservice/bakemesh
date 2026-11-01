@@ -206,6 +206,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 5, C29 (tests)
 - last seen: 2026-11-01T18:31:51Z
 
+### L-033 - Test a re-show through the path the app takes: a node hidden by a filter and shown again, not only one that was never shown.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: lineage-graph
+- evidence: verification.md finding 1, C11, C40 (tests)
+- last seen: 2026-11-01T23:03:25Z
+
+### L-034 - Walk a press with a few pixels of jitter, mouse and touch: a synthesized press that never moves hides a tap threshold that is too tight.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: lineage-graph
+- evidence: verification.md finding 2, C41 (ui)
+- last seen: 2026-11-01T23:03:25Z
+
+### L-035 - Test a text reader on the forms real files take: a subheading before the paragraph, a list, a fence, an underlined title, a BOM.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `parsing` · harmful: 0
+- features: lineage-graph
+- evidence: verification.md finding 3, C42 (parsing)
+- last seen: 2026-11-01T23:03:25Z
+
+### L-036 - Prove a group rule on a group of more than one member.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: lineage-graph
+- evidence: verification.md finding 4, C43 (tests)
+- last seen: 2026-11-01T23:03:25Z
+
+### L-037 - Run the failure path under a stub instead of reading the source for its message.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: lineage-graph
+- evidence: verification.md finding 5, C33 (tests)
+- last seen: 2026-11-01T23:03:26Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
