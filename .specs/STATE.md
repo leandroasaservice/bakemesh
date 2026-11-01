@@ -93,6 +93,22 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Date**: 2026-11-01
 - **Status**: active
 
+### AD-012
+- **Decision**: The discovery index is pulled and rebuilt: `meshportal` reads every output contract and each domain file's `ops.runs` (read-only) and loads them into a SQLite database with an FTS5 table, in `discovery/` (`index.sqlite` and the portal page `index.html`). Products do not push entries, and the index is not stored in `warehouse/`. `discovery/` is generated, ignored by version control and deleted by `task clean`.
+- **Reason**: AD-003 keeps `warehouse/` for the domains' data, one DuckDB file per domain; the index is platform metadata and stays apart from the data. A pulled index also lists a product that never ran, which self-registration at publish would hide. FTS5 ships with Python's `sqlite3`, so there is nothing to download; DuckDB's full-text search needs its `fts` extension, which is fetched on first use.
+- **Trade-off**: The index is stale until rebuilt. `task run` (so `task up`) ends with `task discover`, and `task find` and `task show` rebuild in memory on every call, but a product that publishes later shows its old status in the page until the next `task discover`. SQLite is a second engine to know beside DuckDB. The portal's lineage graph is drawn by Mermaid from a CDN, so it needs internet access.
+- **Scope**: `meshportal/`, the `discovery/` folder, `Taskfile.yml` (`discover`, `find`, `show`, `portal`, `run`, `clean`). `features/discoverability/plan.md` holds the plan.
+- **Date**: 2026-11-01
+- **Status**: active
+
+### AD-013
+- **Decision**: `meshportal` is a second platform package, beside `meshkit`, for the mesh experience plane: what people use to find products across the mesh. meshkit stays the data product experience plane that each domain installs and runs. meshportal depends on meshkit and uses only its public API; no product run needs it. This supersedes AD-001 in part: meshkit is no longer the only package built here.
+- **Reason**: Domains do not install discovery code they never run (HTML, a JavaScript stemmer, the portal). Kept outside meshkit, discovery can reach only meshkit's public API, and the Node.js parity test stays out of meshkit's suite. MK-37 and MK-38 stay in meshkit, because they refuse a product at run time.
+- **Trade-off**: Two packages to version: `meshportal` depends on `meshkit>=0.1,<0.2`, so a meshkit release can break it. Node.js is a prerequisite for `task test`.
+- **Scope**: the root `pyproject.toml` workspace members, `meshportal/`, `docs/architecture.md` (vocabulary). Domains are unchanged and still depend on meshkit alone (BH-17).
+- **Date**: 2026-11-01
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: meshkit and bakehouse-mesh are both done. Repo is `bakemesh/` itself (git, branch main, no remote).
