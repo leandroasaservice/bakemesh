@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from datetime import datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 import duckdb
@@ -18,7 +19,8 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ("portal-unicode61", "portal-search", "portal-filters")
+VOID = {"meta", "link", "br", "img", "input", "hr"}
+SCRIPTS = ("portal-unicode61", "portal-search", "portal-filters", "portal-graph")
 
 
 def run_cli(*args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess:
@@ -161,3 +163,69 @@ def page(page_html) -> PageScripts:
 def at():
     """A fixed build time for freshness tests."""
     return datetime(2026, 11, 1, 12, 0, 0)
+
+
+# --- a small HTML tree, for the markup the page's scripts return ---------------------------------------------------
+# test_portal_page.py keeps its own copy: its card tests are frozen as discoverability left them (lineage-graph C39).
+
+
+class Node:
+    def __init__(self, tag: str, attrs: dict) -> None:
+        self.tag, self.attrs, self.children = tag, attrs, []
+
+    def raw(self) -> str:
+        return "".join(c if isinstance(c, str) else c.raw() for c in self.children)
+
+    def text(self) -> str:
+        return " ".join(self.raw().split())
+
+    def classes(self) -> list[str]:
+        return (self.attrs.get("class") or "").split()
+
+    def find_all(self, tag: str | None = None, cls: str | None = None) -> list["Node"]:
+        found = []
+        for c in self.children:
+            if isinstance(c, Node):
+                if (tag is None or c.tag == tag) and (cls is None or cls in c.classes()):
+                    found.append(c)
+                found += c.find_all(tag, cls)
+        return found
+
+    def find(self, tag: str | None = None, cls: str | None = None) -> "Node":
+        [only] = self.find_all(tag, cls)
+        return only
+
+
+class Tree(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.root = Node("#root", {})
+        self.stack = [self.root]
+
+    def handle_starttag(self, tag, attrs):
+        node = Node(tag, {k: v or "" for k, v in attrs})
+        self.stack[-1].children.append(node)
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, 0, -1):
+            if self.stack[i].tag == tag:
+                del self.stack[i:]
+                return
+
+    def handle_data(self, data):
+        self.stack[-1].children.append(data)
+
+
+def parse(html: str) -> Node:
+    tree = Tree()
+    tree.feed(html)
+    tree.close()
+    return tree.root
+
+
+@pytest.fixture(scope="session")
+def html():
+    """``html(text)`` parses markup into a tree of ``Node``: ``find``, ``find_all``, ``text``, ``raw``, ``attrs``."""
+    return parse

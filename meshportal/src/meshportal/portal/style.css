@@ -1,4 +1,7 @@
-/* The portal: plain, readable, system fonts, light and dark by the system's setting (no toggle, no web fonts). */
+/* The portal, dressed as a bakery: flour cream and crust brown, an awning across the top, recipe cards, price tags,
+   the lineage graph on baking paper. System fonts only (the page runs from disk): an old-style serif for headings, the
+   system sans for text. Light and dark by the system's setting. Each domain has a bakery colour, a hue for borders,
+   dots and edges and a tint for its bubble, given to the domains in name order (slot 1 to 5). */
 :root {
   color-scheme: light dark;
   --bg: #fbf8f3;
@@ -12,6 +15,19 @@
   --warn: #9a3412;
   --code-bg: #f1ece3;
   --bar-height: 8rem;
+  --d1-hue: #b7791f; /* wheat crust */
+  --d1-tint: #f7e7c6;
+  --d2-hue: #b4405e; /* raspberry jam */
+  --d2-tint: #f6dde3;
+  --d3-hue: #5f7f2e; /* pistachio */
+  --d3-tint: #e4edd3;
+  --d4-hue: #2f8273; /* mint icing */
+  --d4-tint: #d6ede8;
+  --d5-hue: #4a5a9a; /* blueberry */
+  --d5-tint: #dee2f2;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,7 +42,42 @@
     --ok: #7fcf93;
     --warn: #f0a070;
     --code-bg: #2a251c;
+    --d1-hue: #e3b15a;
+    --d1-tint: #3a2d14;
+    --d2-hue: #e7839c;
+    --d2-tint: #3b1d25;
+    --d3-hue: #a9c77a;
+    --d3-tint: #26301a;
+    --d4-hue: #7fcdbe;
+    --d4-tint: #173029;
+    --d5-hue: #9da9e0;
+    --d5-tint: #1f2440;
   }
+}
+
+.slot-1 {
+  --hue: var(--d1-hue);
+  --tint: var(--d1-tint);
+}
+
+.slot-2 {
+  --hue: var(--d2-hue);
+  --tint: var(--d2-tint);
+}
+
+.slot-3 {
+  --hue: var(--d3-hue);
+  --tint: var(--d3-tint);
+}
+
+.slot-4 {
+  --hue: var(--d4-hue);
+  --tint: var(--d4-tint);
+}
+
+.slot-5 {
+  --hue: var(--d5-hue);
+  --tint: var(--d5-tint);
 }
 
 * {
@@ -41,7 +92,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 16px/1.5 var(--font);
   overflow-wrap: anywhere; /* long ids and paths wrap instead of widening the page */
 }
 
@@ -54,7 +105,32 @@ a {
 }
 
 code, pre {
-  font: 0.875em/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 0.875em/1.45 var(--mono);
+}
+
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+/* --- the awning: crust and cream stripes with a scalloped edge, the shopfront of a bakery --- */
+
+.awning {
+  height: 34px;
+  position: relative;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 32px, var(--accent-bg) 32px 64px);
+}
+
+.awning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 12px;
+  background:
+    radial-gradient(circle at 16px 0, var(--accent) 15px, transparent 16px) 0 0 / 64px 12px repeat-x,
+    radial-gradient(circle at 48px 0, var(--accent-bg) 15px, transparent 16px) 0 0 / 64px 12px repeat-x;
 }
 
 code {
@@ -70,12 +146,14 @@ code {
 }
 
 .top {
-  padding-top: 20px;
+  padding-top: 26px;
   padding-bottom: 12px;
 }
 
 .top h1 {
-  font-size: 1.6rem;
+  font-size: 2.1rem;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
 }
 
 .built, .none, .meta, .label {
@@ -102,11 +180,11 @@ code {
   flex: 1 1 100%;
   min-width: 0;
   font: inherit;
-  padding: 8px 10px;
+  padding: 8px 14px;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
 }
 
 .bar label {
@@ -121,8 +199,8 @@ code {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 2px 4px;
+  border-radius: 999px;
+  padding: 2px 8px;
   max-width: 11rem;
 }
 
@@ -132,33 +210,250 @@ code {
   font-size: 0.9rem;
 }
 
-/* --- the lineage graph --- */
+/* --- the lineage graph: baking paper, with its panel beside it on a wide screen and below it on a phone --- */
 
 .lineage-graph {
-  padding-top: 16px;
+  padding-top: 24px;
   padding-bottom: 8px;
+  display: grid;
+  gap: 10px;
 }
 
-.lineage-graph h2 {
-  font-size: 1.1rem;
-  margin-bottom: 8px;
+.graph-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
 }
 
-.graph {
-  overflow: auto;
-  max-height: 26rem;
+.graph-head h2, .domain h2 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.graph-head h2::after {
+  content: "";
+  display: block;
+  width: 2.2rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  margin-top: 4px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.graph-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.graph-box {
+  position: relative;
+  min-width: 0;
+  height: 38rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+.graph, .bubbles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bubbles {
+  pointer-events: none;
+}
+
+.graph-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.graph-tools button, .panel .close {
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+
+.graph-message {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+}
+
+.graph-message[hidden], .panel[hidden] {
+  display: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .swatch {
+  width: 22px;
+  height: 15px;
+  border-radius: 60% 40% 55% 45% / 55% 60% 40% 45%;
+  border: 1.5px solid var(--hue);
+  background: var(--tint);
+}
+
+.legend .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend .dot.hollow {
+  background: var(--surface);
+  border: 2px dashed var(--muted);
+}
+
+.legend .dot.context {
+  background: var(--muted);
+  opacity: 0.35;
+}
+
+.legend .diamond {
+  width: 10px;
+  height: 10px;
+  margin: 0 2px;
+  transform: rotate(45deg);
+  background: var(--muted);
+}
+
+/* --- the panel: a recipe card topped with the domain's hue --- */
+
+.panel {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 14px 16px;
+  font-size: 0.92rem;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
-.graph pre {
-  margin: 0;
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+  margin: -14px -16px 0;
+  padding: 12px 16px 0;
+  border-top: 6px solid var(--hue, var(--accent));
 }
 
-.graph svg {
-  min-width: 56rem; /* scales down to the page on a wide screen; on a phone the box scrolls instead */
+.panel h3 {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.panel .id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.panel h4 {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-top: 8px;
+  border-top: 2px dashed var(--line); /* the perforation of a recipe card */
+}
+
+.entries, .ports {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.entries .entry {
+  font: 0.82rem var(--mono);
+  text-align: left;
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+.entries a.entry {
+  padding: 0;
+}
+
+.entries .as, .entries .feed {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.entries .feed {
+  font-family: var(--mono);
+}
+
+.panel .open {
+  font-weight: 600;
+}
+
+@media (min-width: 760px) {
+  .graph-layout.open {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+/* From 64rem up the graph breaks out of the page's column, to at most 90rem. */
+@media (min-width: 64rem) {
+  .graph-layout, .legend {
+    --wide: min(90rem, calc(100vw - 48px));
+    width: var(--wide);
+    margin-left: calc((100% - var(--wide)) / 2);
+  }
+}
+
+@media (max-width: 759px) {
+  .graph-box {
+    height: 28rem;
+  }
+
+  .top h1 {
+    font-size: 1.7rem;
+  }
 }
 
 /* --- the cards --- */
@@ -168,11 +463,20 @@ main {
 }
 
 .domain h2 {
-  font-size: 1.25rem;
   margin: 28px 0 10px;
   padding-bottom: 4px;
   border-bottom: 2px solid var(--accent-bg);
   text-transform: capitalize;
+}
+
+.domain h2::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--hue, var(--accent));
 }
 
 .ranked {
@@ -184,10 +488,12 @@ main {
   gap: 16px;
 }
 
+/* A recipe card, topped with its domain's hue. */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-top: 5px solid var(--hue, var(--line));
+  border-radius: 12px;
   padding: 14px 16px;
   display: grid;
   gap: 8px;
@@ -201,7 +507,8 @@ main {
 }
 
 .card h3 {
-  font-size: 1.2rem;
+  font-size: 1.3rem;
+  line-height: 1.25;
 }
 
 .card h4 {
@@ -218,14 +525,48 @@ main {
   gap: 6px;
 }
 
-.badge, .tag {
+/* Price tags with a punched hole: the version, the status, the tags, and the domain and owner line of a card. */
+.badge, .tag, .card .meta {
   display: inline-block;
+  position: relative;
   font-size: 0.78rem;
   line-height: 1.5;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--code-bg);
+  padding: 0 9px 0 17px;
+  border-radius: 4px 999px 999px 4px;
+  background: var(--surface);
   border: 1px solid var(--line);
+}
+
+.badge::before, .tag::before, .card .meta::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid currentColor;
+}
+
+.card .meta {
+  justify-self: start;
+  font-size: 0.85rem;
+}
+
+.status-active {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.status-deprecated, .badge.pii {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.status-deprecated {
+  border-style: dashed;
 }
 
 .status-active {
@@ -246,7 +587,7 @@ main {
 
 .doc {
   white-space: pre-wrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: 0.875rem;
 }
 
@@ -256,7 +597,7 @@ main {
   min-width: 0;
   margin-top: 6px;
   padding-top: 10px;
-  border-top: 1px solid var(--line);
+  border-top: 2px dashed var(--line); /* the perforation of a recipe card */
 }
 
 .port h4 {

@@ -8,6 +8,7 @@
 <style><!--portal:style.css--></style>
 </head>
 <body>
+<div class="awning" aria-hidden="true"></div>
 <header class="top">
 <h1>Mesh portal</h1>
 <p id="built" class="built"></p>
@@ -21,15 +22,33 @@
 <output id="count" aria-live="polite"></output>
 </div>
 <section class="lineage-graph" aria-labelledby="graph-title">
+<div class="graph-head">
 <h2 id="graph-title">Lineage</h2>
-<div id="graph" class="graph"><p class="none">Drawing the lineage graph...</p></div>
+<p class="hint">Hover a product for its neighbours, select it for its whole chain, or select a bubble for its domain. Drag a product or a whole domain and the rest follows. Ctrl or Cmd with the wheel, or a pinch, zooms.</p>
+</div>
+<div class="graph-layout" id="graph-layout">
+<div class="graph-box">
+<canvas id="bubbles" class="bubbles" aria-hidden="true"></canvas>
+<div id="graph" class="graph" aria-label="Lineage graph"></div>
+<div class="graph-tools">
+<button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+<button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+<button type="button" id="fit">Fit</button>
+<button type="button" id="reset-layout">Reset layout</button>
+</div>
+<p class="graph-message none" id="graph-message">Drawing the lineage graph...</p>
+</div>
+<aside class="panel" id="panel" aria-live="polite" hidden></aside>
+</div>
+<div class="legend" id="legend"></div>
 </section>
 <main id="app"><noscript><p>This page needs JavaScript to list the products.</p></noscript></main>
 <script id="portal-data" type="application/json"><!--portal:data--></script>
 <script id="portal-unicode61"><!--portal:unicode61.js--></script>
 <script id="portal-search"><!--portal:search.js--></script>
 <script id="portal-filters"><!--portal:filters.js--></script>
+<script id="portal-graph"><!--portal:graph.js--></script>
+<script id="portal-cytoscape"><!--portal:cytoscape.min.js--></script>
 <script id="portal-ui"><!--portal:ui.js--></script>
-<script src="<!--portal:mermaid-->" onerror="window.PortalUI && window.PortalUI.graphUnavailable()"></script>
 </body>
 </html>

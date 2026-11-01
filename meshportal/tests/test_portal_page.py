@@ -3,7 +3,8 @@
 The cards are drawn in the browser by ``ui.js`` from ``PortalFilters.renderCard``, a DOM-free function that returns the
 card's escaped HTML. These tests run it under Node for every card of the real mesh and parse what it returns with
 ``html.parser``. They also cross-check the embedded data against ``index.sqlite``, so the facts the page shows are the
-facts the index holds. Drawing them (layout, the graph, scrolling) is checked in a browser, not here.
+facts the index holds, and check the lineage graph's data, colours and the page's network use (lineage-graph). Drawing
+them (layout, the graph, scrolling) is checked in a browser, not here.
 
 The real mesh must have been run (``task up``): its ports must have runs to be ``fresh at build``.
 """
@@ -17,7 +18,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
+PORTAL = ROOT / "meshportal" / "src" / "meshportal" / "portal"
 VOID = {"meta", "link", "br", "img", "input", "hr"}
 
 # --- a small HTML tree --------------------------------------------------------------------------------------------
@@ -414,63 +415,191 @@ def test_the_page_states_its_build_time_count_and_freshness_at_build(page, cards
         assert facts(drawn(page, card, ports=ports).find("section", "port"))["freshness"] == shown
 
 
-# --- C59 ----------------------------------------------------------------------------------------------------------
+# --- lineage-graph C1 to C3: the graph data ---------------------------------------------------------------------
 
 
-def test_the_lineage_graph_source_has_a_node_per_version_and_an_edge_per_lineage_edge(page, index, page_html):
-    lines = [line.strip() for line in page.data["graph"].splitlines()]
-    assert lines[0] == "flowchart LR"
-    nodes = dict(re.findall(r'^(\w+)\[/?"(.+?)"/?\]$', "\n".join(lines[1:]), re.MULTILINE))
-    edges = re.findall(r"^(\w+) -->\|(\w+)\| (\w+)$", "\n".join(lines[1:]), re.MULTILINE)
-    assert len(nodes) == 12 and len(edges) == 18
-    assert len(lines) == 1 + 12 + 18  # nothing else in the source
-
-    versions = {f"{c['id']} v{c['version']}" for c in page.data["cards"]}
-    drawn_versions = {label for ident, label in nodes.items() if ident.startswith("p")}
-    assert drawn_versions == versions and len(drawn_versions) == 11
-    external = [label for ident, label in nodes.items() if ident.startswith("x")]
-    assert external == ["catalog.supplier-feed v1.0.0 (external feed)"]
-
-    by_label = {label: ident for ident, label in nodes.items()}
-    expected = set()
-    for r in index.execute("SELECT * FROM lineage"):
-        up = f"{r['upstream_id']} v{r['upstream_version']}"
-        source = by_label.get(up) or by_label[up + " (external feed)"]
-        expected.add((source, r["input_name"], by_label[f"{r['consumer_id']} v{r['consumer_version']}"]))
-    assert set(edges) == expected and len(expected) == 18
-
-    # the page draws exactly this source, and says what it shows when Mermaid cannot load
-    ui = scripts_of(page_html)["portal-ui"]
-    assert "data.graph" in ui and "mermaid.run" in ui
-    message = "The lineage graph needs internet access; each card's Reads and Read by list the same links."
-    assert message in ui
-    assert "window.PortalUI && window.PortalUI.graphUnavailable()" in page_html
+FEED = "catalog.supplier-feed@1.0.0"
+DOMAINS = ["catalog", "marketing", "ordering", "procurement", "recommendations"]
 
 
-# --- C62 ----------------------------------------------------------------------------------------------------------
+def test_the_graph_data_has_a_bubble_per_domain_a_node_per_version_and_an_edge_per_lineage_edge(page, index):
+    graph = page.data["graph"]
+    assert graph["domains"] == DOMAINS
+    products = [n for n in graph["nodes"] if not n["external"]]
+    external = [n for n in graph["nodes"] if n["external"]]
+    assert sorted(n["id"] for n in products) == sorted(c["key"] for c in page.data["cards"]) and len(products) == 11
+    assert [(n["id"], n["name"]) for n in external] == [(FEED, "catalog.supplier-feed v1.0.0")]
+    edges = sorted((e["source"], e["target"], e["input"]) for e in graph["edges"])
+    expected = sorted(
+        (f"{r['upstream_id']}@{r['upstream_version']}", f"{r['consumer_id']}@{r['consumer_version']}", r["input_name"])
+        for r in index.execute("SELECT * FROM lineage")
+    )
+    assert edges == expected and len(edges) == 18
+    ids = {n["id"] for n in graph["nodes"]}
+    assert all(s in ids and t in ids for s, t, _ in edges)
+    between = [i for s, t, i in edges if (s, t) == ("catalog.products@2.0.0", "procurement.supply_risk@1.0.0")]
+    assert sorted(between) == ["products", "recipe_lines"]  # one edge per input, never merged
 
 
-def test_the_page_loads_only_the_pinned_mermaid_script(page, cards, page_html):
+def test_each_product_node_is_in_its_domain_and_the_external_feed_in_none(page):
+    domain = {c["key"]: c["domain"] for c in page.data["cards"]}
+    for n in page.data["graph"]["nodes"]:
+        assert n["domain"] == (None if n["external"] else domain[n["id"]]), n["id"]
+    by_id = {n["id"]: n for n in page.data["graph"]["nodes"]}
+    assert by_id["catalog.products@1.0.0"]["domain"] == by_id["catalog.products@2.0.0"]["domain"] == "catalog"
+    assert by_id[FEED]["domain"] is None
+
+
+def test_each_node_carries_its_short_label_status_and_card_key(page):
+    cards = {c["key"]: c for c in page.data["cards"]}
+    nodes = page.data["graph"]["nodes"]
+    assert len(nodes) == 12
+    for n in nodes:
+        if n["external"]:
+            assert (n["label"], n["status"], n["card"]) == ("catalog.supplier-feed v1.0.0", None, None)
+            continue
+        c = cards[n["id"]]
+        assert n["label"] == f"{c['id'].removeprefix(c['domain'] + '.')} v{c['version']}", n["id"]
+        assert n["status"] == c["status"] and n["card"] == c["key"]
+    v2 = next(n for n in nodes if n["id"] == "catalog.products@2.0.0")
+    assert (v2["label"], v2["card"], v2["status"]) == ("products v2.0.0", "catalog.products@2.0.0", "active")
+
+
+# --- lineage-graph C4, C5, C38: colours, the legend, the bakery look ---------------------------------------------
+
+# criterion 4: slot -> (light hue, light tint, dark hue, dark tint)
+SLOTS = {
+    1: ("#b7791f", "#f7e7c6", "#e3b15a", "#3a2d14"),
+    2: ("#b4405e", "#f6dde3", "#e7839c", "#3b1d25"),
+    3: ("#5f7f2e", "#e4edd3", "#a9c77a", "#26301a"),
+    4: ("#2f8273", "#d6ede8", "#7fcdbe", "#173029"),
+    5: ("#4a5a9a", "#dee2f2", "#9da9e0", "#1f2440"),
+}
+# every colour in style.css at bcc97d2, before this feature
+BEFORE = {
+    "#17140f", "#211d16", "#231f1a", "#2a251c", "#2d6a3e", "#3a2c1a", "#3a342a", "#6a6157", "#7fcf93", "#8a4b12",
+    "#9a3412", "#a39a8a", "#ddd5c8", "#e8b074", "#ece5d8", "#f0a070", "#f1ece3", "#f6e8d6", "#fbf8f3", "#ffffff",
+}  # fmt: skip
+DISPLAY = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif'
+
+
+def style_of(page_html) -> str:
+    return parse(page_html).find("style").raw()
+
+
+def tokens(css: str) -> tuple[dict, dict]:
+    """The custom properties of the light ``:root`` and of the dark one, under ``prefers-color-scheme: dark``."""
+    dark_at = css.index("@media (prefers-color-scheme: dark)")
+    light_block = css[css.index(":root {") : dark_at]
+    dark_block = css[dark_at : css.index("\n}\n", dark_at)]
+
+    def props(block):
+        return {k: v.strip() for k, v in re.findall(r"(--[\w-]+):\s*([^;]+);", block)}
+
+    return props(light_block), props(dark_block)
+
+
+def luminance(hex_colour: str) -> float:
+    rgb = [int(hex_colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(a: str, b: str) -> float:
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_the_domain_colour_tokens_meet_wcag_contrast_in_both_schemes(page_html):
+    light, dark = tokens(style_of(page_html))
+    for s, (lh, lt, dh, dt) in SLOTS.items():
+        assert (light[f"--d{s}-hue"], light[f"--d{s}-tint"]) == (lh, lt), s
+        assert (dark[f"--d{s}-hue"], dark[f"--d{s}-tint"]) == (dh, dt), s
+    on_tint, against_page = [], []
+    for scheme in (light, dark):
+        for s in SLOTS:
+            on_tint.append(contrast(scheme["--text"], scheme[f"--d{s}-tint"]))
+            against_page.append(contrast(scheme[f"--d{s}-hue"], scheme["--surface"]))
+    assert (light["--surface"], dark["--surface"]) == ("#ffffff", "#211d16")
+    assert min(on_tint) >= 4.5 and round(min(on_tint), 1) == 10.7
+    assert min(against_page) >= 3 and round(min(against_page), 1) == 3.6
+
+
+def test_the_legend_names_each_domain_deprecated_external_feed_context_and_dot_size(page, page_html):
+    assert parse(page_html).find_all("div", "legend")[0].attrs["id"] == "legend"
+    legend = parse(page.run("return PortalGraph.create(DATA).legend();"))
+    keys = legend.find_all("span", "key")
+    colours = ["wheat crust", "raspberry jam", "pistachio", "mint icing", "blueberry"]
+    for i, (d, colour) in enumerate(zip(DOMAINS, colours, strict=True)):
+        assert keys[i].text() == f"{d} · {colour}" and f"slot-{i + 1}" in keys[i].classes()
+        assert keys[i].find_all("i", "swatch")
+    assert [k.text() for k in keys[5:]] == ["deprecated", "external feed", "context", "a bigger dot has more edges"]
+    assert keys[5].find_all("i", "hollow") and keys[6].find_all("i", "diamond") and keys[7].find_all("i", "context")
+
+
+def test_the_bakery_look_uses_the_system_serif_and_adds_only_the_five_domain_colours(page_html):
+    css = style_of(page_html)
+    light, dark = tokens(css)
+    assert light["--display"] == DISPLAY
+    assert re.search(r"h1, h2, h3 \{\s*font-family: var\(--display\);", css)
+    assert "@font-face" not in css and "url(" not in css and "@import" not in css
+    assert (light["--bg"], light["--accent"]) == ("#fbf8f3", "#8a4b12")
+    assert (dark["--bg"], dark["--accent"]) == ("#17140f", "#e8b074")
+    allowed = BEFORE | {c for colours in SLOTS.values() for c in colours}
+    assert len(allowed) == 40
+    own = {k: v for k, v in scripts_of(page_html).items() if k not in {"portal-data", "portal-cytoscape"}}
+    for name, text in [("style", css), *own.items()]:
+        found = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b", text)}
+        assert found <= allowed, (name, found - allowed)
+        assert not re.search(r"\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(", text), name
+    declarations = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)  # comments may name colours
+    named = re.findall(
+        r":\s*(?:[\w-]+\s+)*(red|green|blue|white|black|gray|grey|orange|yellow|purple|pink|brown)\b", declarations
+    )
+    assert named == []
+
+
+# --- lineage-graph C32, C33: nothing from the network, and the graph that cannot be drawn ----------------------
+
+
+def test_the_page_loads_nothing_from_the_network_and_inlines_the_vendored_cytoscape(page, page_html):
     tree = parse(page_html)
-    srcs = [s.attrs["src"] for s in tree.find_all("script") if "src" in s.attrs]
-    assert srcs == [MERMAID]
-    assert tree.find_all("link") == []
-    assert tree.find_all("img") == [] and tree.find_all("iframe") == []
-    for node in [tree, *cards.values()]:
+    for el in tree.find_all():
         for attr in ("src", "href", "action", "poster", "srcset"):
-            for el in [node, *node.find_all()]:
-                value = el.attrs.get(attr, "")
-                assert not re.match(r"(https?:)?//", value) or value == MERMAID, (attr, value)
+            value = el.attrs.get(attr, "")
+            assert not re.match(r"(https?:)?//", value.strip(), re.IGNORECASE), (el.tag, attr, value)
+    assert tree.find_all("link") == [] and tree.find_all("iframe") == []
+    assert all("src" not in s.attrs for s in tree.find_all("script"))
+    assert "mermaid" not in page_html.lower()
 
-    # nothing in the page's own code reaches the network
-    own = {k: v for k, v in scripts_of(page_html).items() if k != "portal-data"}
-    assert set(own) == {"portal-unicode61", "portal-search", "portal-filters", "portal-ui"}
-    for name, code in own.items():
+    scripts = scripts_of(page_html)
+    assert list(scripts) == ["portal-data", "portal-unicode61", "portal-search", "portal-filters", "portal-graph",
+                             "portal-cytoscape", "portal-ui"]  # fmt: skip
+    vendored = (PORTAL / "cytoscape.min.js").read_bytes()
+    assert len(vendored) == 373_734 and b"Cytoscape Consortium" in vendored[:200]
+    assert scripts["portal-cytoscape"].encode("utf-8") == vendored  # inlined byte for byte
+    for name in ("portal-unicode61", "portal-search", "portal-filters", "portal-graph", "portal-ui"):
+        code = scripts[name]
         assert not re.search(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|importScripts|import\s*\(", code), name
         assert "http://" not in code and "https://" not in code, name
     [style] = tree.find_all("style")
     assert not re.search(r"@import|url\(", style.raw())
 
-    # opened from disk the page needs no server: searching `email` lists the two cards
-    found = page.run('return PortalSearch.create(DATA).rank("email").map((r) => r.key);')
-    assert set(found) == {"ordering.customers@1.0.0", "marketing.campaign_audience@1.0.0"} and len(found) == 2
+    # Cytoscape draws no compound parent: the bubbles are the page's own
+    elements = page.run("return PortalGraph.create(DATA).elements();")
+    assert len(elements) == 30 and all("parent" not in e["data"] for e in elements)
+    assert 'layout: { name: "preset" }' in scripts["portal-ui"]
+
+
+def test_the_page_says_the_graph_could_not_be_drawn_when_drawing_throws(page_html):
+    ui = scripts_of(page_html)["portal-ui"]
+    message = "The lineage graph could not be drawn; each card's Reads and Read by list the same links."
+    assert ui.count(message) == 1
+    draw = ui[ui.index("function drawGraph()") :]
+    body = draw[: draw.index("graphMessage(GRAPH_FAILED)")]
+    # every call that can throw while drawing - Cytoscape missing or failing - sits inside the try that shows it
+    assert "try {" in body and "cytoscape({" in body[body.index("try {") :] and "} catch (e) {" in body
+    # the search, filters and cards start whatever the graph does: drawing comes first, and cannot stop them
+    start = ui[ui.index("/* --- start ---") :]
+    assert start.index("drawGraph();") < start.index("update();") < start.index("readAddress();")
+    assert "The lineage graph needs internet access" not in page_html

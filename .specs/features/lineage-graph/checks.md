@@ -35,7 +35,7 @@ Proof: run portal | test_portal_page.py::test_each_product_node_is_in_its_domain
 **C3** - Each of the 12 nodes carries its label, status and card key: a product reads its id without the domain prefix and `v<version>` (`catalog.products v2.0.0` reads `products v2.0.0`, key `catalog.products@2.0.0`, status `active`); the external feed reads `catalog.supplier-feed v1.0.0` and has no card key (AC 3)
 Proof: run portal | test_portal_page.py::test_each_node_carries_its_short_label_status_and_card_key PASSED
 
-**C4** - The page's colour tokens hold the 20 values of criterion 4 (hue and tint, light and dark, for slots 1 to 5); the domains take the slots in name order (`catalog` 1 ... `recommendations` 5) and on a mesh of six domains `a` to `f`, `f` takes slot 1; in both schemes the page's text colour on each tint is at least 4.5:1 (lowest 10.7:1) and each hue against the page surface (`#fbf8f3`, `#17140f`) at least 3:1 (lowest 3.6:1); switching the system between light and dark redraws the bubbles, dots and edges in that scheme's values (AC 4)
+**C4** - The page's colour tokens hold the 20 values of criterion 4 (hue and tint, light and dark, for slots 1 to 5); the domains take the slots in name order (`catalog` 1 ... `recommendations` 5) and on a mesh of six domains `a` to `f`, `f` takes slot 1; in both schemes the page's text colour on each tint is at least 4.5:1 (lowest 10.7:1) and each hue against the page surface (`--surface`: `#ffffff`, `#211d16`) at least 3:1 (lowest 3.6:1); switching the system between light and dark redraws the bubbles, dots and edges in that scheme's values (AC 4)
 Proof: run portal | test_portal_page.py::test_the_domain_colour_tokens_meet_wcag_contrast_in_both_schemes PASSED
 Proof: run portal | test_portal_graph.py::test_domains_take_colour_slots_in_name_order_and_a_sixth_wraps_to_slot_1 PASSED
 Proof: walk - emulate `prefers-color-scheme` light then dark and see each bubble, dot and edge change to that scheme's hue and tint
@@ -254,7 +254,7 @@ Proof: walk - repeat discoverability's walks C47, C49 to C57 on the new page
 
 ## Handoff
 
-- **Settled mid-build:** checks phase, 2026-11-01: criterion 37 was cut off in the approved plan ("a press with no movement SHALL"); it ends "still select the domain (criterion 35)" - user: "…still select the domain (Recommended)". Written into plan.md criterion 37
+- **Settled mid-build:** checks phase, 2026-11-01: criterion 37 was cut off in the approved plan ("a press with no movement SHALL"); it ends "still select the domain (criterion 35)" - user: "…still select the domain (Recommended)". Written into plan.md criterion 37; build, 2026-11-01: C4 named the page background (`#fbf8f3`, `#17140f`, lowest 3.44:1) as "the page surface", against the plan's 3.6:1, which is the hues against `--surface` (`#ffffff`, `#211d16`), the graph's background; C4 corrected - user: "Correct C4 to --surface (Recommended)"
 - **Dispatched:** none
 - **Boundary:** none yet
 - **Abandoned:** none
