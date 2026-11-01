@@ -81,7 +81,8 @@ transactions with `quantity = 0`. The published tables hold the rest, so the sup
 27 of 30 rows, customers 298 of 300 and transactions 2,997 of 3,000. Then 203 of 3,000 rows (6.8%) is
 strictly more than the 5% in `quarantine_threshold_pct`, so the run fails, the 2,997 published rows
 stay, and the 203 bad rows are in `ops.transactions__transactions__quarantine` under the failed run's
-`run_id`. Rows with PII (the customers' names and emails) appear in quarantine as SHA-256 digests.
+`run_id`. Quarantine is in Ordering's own `ops` schema, so the customers' names and emails appear
+there in clear.
 
 ## duplicate-key
 

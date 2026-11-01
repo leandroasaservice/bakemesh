@@ -6,8 +6,9 @@ the conventions the mesh adds to ODCS and the guarantee each contract field trig
 in the [README](../README.md); where contracts sit in the mesh is in [architecture.md](architecture.md).
 
 meshkit parses contracts with datacontract-cli's ODCS model and uses datacontract-cli for `lint`,
-`test` and `breaking`. It adds what ODCS has no field for through `customProperties` with fixed names,
-so every contract stays valid ODCS; other ODCS tools ignore those properties.
+`test` and `breaking`. Where ODCS has a field, meshkit reads it: `classification`, `tags` and `roles`.
+It adds what ODCS has no field for through `customProperties` with fixed names, so every contract stays
+valid ODCS; other ODCS tools ignore those properties.
 
 In data mesh terms, each schema object of an output contract is an **output port** of the product (one
 published table), and each `inputs` entry is an **input port** (one table the product reads). The
@@ -43,11 +44,8 @@ Top level of a contract:
 | `quarantine_threshold_pct` | number                             | `100`   | The circuit breaker: see [below](#quarantine-and-the-circuit-breaker)                                                                                                                                                                                                                         |
 | `superseded_by`            | path of the successor contract     | none    | Shown in the deprecation warning of a `deprecated` contract                                                                                                                                                                                                                                   |
 
-Per property:
-
-| Property | Value  | Meaning                                                                      |
-| -------- | ------ | ---------------------------------------------------------------------------- |
-| `pii`    | `true` | The column identifies a person or a card; see [PII](#classification-and-pii) |
+meshkit reads no `customProperties` on a property. A PII column is marked with the standard `tags`
+field; see [Classification and PII](#classification-and-pii).
 
 ```yaml
 customProperties:
@@ -67,28 +65,62 @@ customProperties:
 - **Classification (MK-22).** Every property of an output contract declares `classification` as
   `public`, `internal` or `restricted`. `datacontract lint` accepts any string there, so meshkit checks
   the value itself. ACL contracts need no classification.
-- **PII needs `restricted` (MK-23).** A property with `customProperties` `pii: true` must have
-  `classification: restricted`. Applies to ACL contracts too.
-- **PII never reaches quarantine in clear (MK-24).** When a row with a `pii: true` column is
-  quarantined, the quarantine `payload` holds the SHA-256 hex digest of that column's value instead of
-  the value (a null stays null).
-- **PII travels with the data (MK-28).** If a product reads an input whose contract declares property
-  `P` as `pii: true`, and publishes a property also named `P` that is not `pii: true`, the run is
-  refused, naming both contracts and the property.
+- **PII is a tag, and needs `restricted` (MK-23).** A property that identifies a person or a card
+  carries `tags: [pii]` and must have `classification: restricted`. The tag is matched without regard
+  to case, so `PII` counts too. Applies to ACL contracts too. The tag says what the column is;
+  `classification` says how it is protected, and the two rules below act on `restricted` alone, PII
+  or not.
+- **Restricted values reach other domains hashed (MK-24).** When a product reads an input from another
+  domain, each `restricted` column of the input view holds the SHA-256 hex digest of its value (a null
+  stays null), unless the upstream contract grants that product in `roles`. Products of the upstream's
+  own domain read the values in clear. Quarantine keeps the values in clear too: it is in the producer's
+  own `ops` schema.
+- **Restricted travels with the data (MK-28).** If a product reads an input whose contract classifies
+  property `P` as `restricted`, and publishes a property also named `P` that is not `restricted`, the
+  run is refused, naming both contracts and the property. Only `restricted` sets a floor: the same name
+  can mean different things in two contracts (a customer's `city` is `internal`, a franchise's is
+  `public`).
 
 ```yaml
 - name: email
+  description: The customer's email address; campaigns are sent to it.
   logicalType: string
   classification: restricted
-  customProperties:
-    - property: pii
-      value: true
+  tags: [pii]
 ```
 
-**Limitation of MK-28: it matches by name.** A column renamed in the transform (`email` to
-`contact_address`) is not tracked, and republishing it without `pii: true` is not caught. meshkit
-checks the declaration, not where the data came from. Declare `pii: true` on every column that
-carries personal data, whatever its name.
+Give each PII column a `description` that says what it holds and why it is personal; meshkit does not
+check it.
+
+### Granting clear access
+
+A producer lets a product of another domain read its `restricted` columns in clear with an ODCS
+`roles` entry. `role` is the consumer product as `<domain>.<product folder>` (its contract `id`), and
+`access` is `restricted`:
+
+```yaml
+roles:
+  - role: marketing.campaign_audience
+    access: restricted
+    description: Sends the campaign, so it needs the customers' real names and emails.
+```
+
+A grant covers every `restricted` column of the contract. meshkit ignores any other `access` value.
+Only the producer can grant: the role lives in the upstream contract, not in the consumer's.
+
+### Limitations
+
+- **MK-28 matches by name.** A column renamed in the transform (`email` to `contact_address`) is not
+  tracked, and republishing it as `internal` is not caught. meshkit checks the declaration, not where
+  the data came from. Classify every column that carries restricted data `restricted`, whatever its
+  name.
+- **MK-24 is a convention, not access control.** meshkit masks the values when it builds a consumer's
+  input view, and the transform sandbox (MK-34) keeps the transform on that view. DuckDB has no column
+  permissions, though: anyone who opens the producer's `warehouse/<domain>.duckdb` reads the clear
+  values.
+- **The digest is unsalted.** A value with few possible values is reversed by hashing them all:
+  `card_last4` has 10,000. The digest stops a consumer from reading the value at a glance, and keeps it
+  joinable; it does not keep it secret.
 
 ## Rules and their actions
 
@@ -185,7 +217,7 @@ Each row is a guarantee meshkit enforces on every run, the contract field that t
 | MK-05        | The run is refused if a port has no primary key                                                                                                                                                          | `primaryKey: true`                                                                                                                                      | `governance policy`                     |
 | MK-06        | All tables of a contract are replaced in one transaction, or none                                                                                                                                        | the contract's `schema` objects                                                                                                                         | `publish`                               |
 | MK-07, MK-09 | A violating row, or a null in a compared column, is quarantined                                                                                                                                          | `required`, `minimum`, `exclusiveMinimum`, `maximum`, `exclusiveMaximum`, `pattern`                                                                     | none (quarantine)                       |
-| MK-08        | The quarantine row carries `run_id`, `audit_ts`, `rule`, `reason`, `payload`                                                                                                                             | the rule that failed                                                                                                                                    | none                                    |
+| MK-08        | The quarantine row carries `run_id`, `audit_ts`, `rule`, `reason`, `payload` (the values in clear)                                                                                                       | the rule that failed                                                                                                                                    | none                                    |
 | MK-10        | The run fails on a duplicate non-null key                                                                                                                                                                | `unique: true`, `primaryKey: true`                                                                                                                      | `unique`, `primary key`                 |
 | MK-11        | The run fails when the quarantined share is strictly above the threshold                                                                                                                                 | `customProperties` `quarantine_threshold_pct`                                                                                                           | `quarantine threshold`                  |
 | MK-13        | Before publishing, `datacontract test` runs the contract's own checks on the staged rows; each failed check is named                                                                                     | `quality` checks on an object, e.g. the SQL check in `ordering.transactions`                                                                            | `datacontract test`                     |
@@ -197,12 +229,12 @@ Each row is a guarantee meshkit enforces on every run, the contract field that t
 | MK-20        | The run fails before any transform if the upstream table, a property, or a type family is wrong                                                                                                          | the upstream contract's `properties` and `logicalType`                                                                                                  | `input conformance`                     |
 | MK-21        | The run is refused without an owner or with a foreign domain                                                                                                                                             | `team[].role: owner`, `domain`                                                                                                                          | `governance policy`                     |
 | MK-22        | The run is refused if an output property lacks a valid classification                                                                                                                                    | `classification`                                                                                                                                        | `governance policy`                     |
-| MK-23        | The run is refused if `pii` is not paired with `restricted`                                                                                                                                              | `customProperties` `pii: true`, `classification: restricted`                                                                                            | `governance policy`                     |
-| MK-24        | A quarantined PII value appears as its SHA-256 digest                                                                                                                                                    | `pii: true`                                                                                                                                             | none                                    |
+| MK-23        | The run is refused if a property tagged `pii` is not `restricted`                                                                                                                                        | `tags: [pii]`, `classification: restricted`                                                                                                             | `governance policy`                     |
+| MK-24        | A product of another domain reads a `restricted` column as its SHA-256 digest, unless the upstream grants it                                                                                             | `classification: restricted`; `roles` `role: <domain>.<product>`, `access: restricted`                                                                  | none                                    |
 | MK-25        | A reader gets a warning naming the contract and its successor                                                                                                                                            | `status: deprecated`, `customProperties` `superseded_by`                                                                                                | none (warning)                          |
 | MK-26        | A reader fails before any transform                                                                                                                                                                      | `status: retired`                                                                                                                                       | `input status`                          |
 | MK-27        | An input from the same domain is read in place                                                                                                                                                           | an `inputs` entry whose contract has the product's own `database`                                                                                       | none                                    |
-| MK-28        | The run is refused if an upstream PII property is republished without `pii: true`                                                                                                                        | `pii: true` on the property of the same name; name-based                                                                                                | `pii propagation`                       |
+| MK-28        | The run is refused if an upstream `restricted` property is republished as anything else                                                                                                                  | `classification: restricted` on the property of the same name; name-based                                                                               | `restricted propagation`                |
 | MK-31, MK-32 | `task breaking` fails on a breaking change that keeps its major version                                                                                                                                  | `version` (its major part)                                                                                                                              | `task breaking` output, not a run       |
 | MK-33        | A reader gets a warning when the upstream's last published run is older than its promise                                                                                                                 | `slaProperties` `frequency` (`value` and `unit`: `min`, `h`, `d`, `w` or their long forms)                                                              | none (warning)                          |
 | MK-34        | The run fails if a transform reads anything but its declared inputs and its domain's operational schemas. It also fails if a contract of the domain cannot be read, so the published schemas are unknown | `inputs` `name`; the server `schema` of every output contract in the domain, which a transform cannot read                                              | `transform`, `transform isolation`      |
