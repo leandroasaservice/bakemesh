@@ -17,7 +17,8 @@ K1, B = 1.2, 0.75
 ASSETS = ("style.css", "search.js", "filters.js", "ui.js")
 
 
-def data(con: sqlite3.Connection, built_at: datetime) -> dict:
+def data(con: sqlite3.Connection, built_at: datetime, root_href: str = "..") -> dict:
+    """``root_href`` is the mesh root relative to the page's folder: README and contract links start with it."""
     cards = [card(con, cid, version) for cid, version in keys(con)]
     rowids = dict(con.execute("SELECT contract_id || '@' || version, rowid FROM products"))
     items = _items(con)
@@ -25,6 +26,7 @@ def data(con: sqlite3.Connection, built_at: datetime) -> dict:
         c["search"] = items.get(rowids[c["key"]], [])
     return {
         "built_at": built_at.isoformat(sep=" ", timespec="seconds"),
+        "root_href": root_href,
         "cards": cards,
         "stats": _stats(con),
         "graph": graph(cards),
@@ -76,10 +78,10 @@ def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def render(con: sqlite3.Connection, built_at: datetime) -> str:
+def render(con: sqlite3.Connection, built_at: datetime, root_href: str = "..") -> str:
     assets = files("meshportal") / "portal"
     page = (assets / "page.html").read_text(encoding="utf-8")
-    page = page.replace("<!--portal:data-->", _json(data(con, built_at)))
+    page = page.replace("<!--portal:data-->", _json(data(con, built_at, root_href)))
     for name in ASSETS:
         page = page.replace(f"<!--portal:{name}-->", (assets / name).read_text(encoding="utf-8"))
     return page.replace("<!--portal:mermaid-->", MERMAID)

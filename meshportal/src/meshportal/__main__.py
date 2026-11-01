@@ -46,6 +46,7 @@ def _build(root: Path, out: Path | None) -> int:
     out = out or root / "discovery"
     out.mkdir(parents=True, exist_ok=True)
     db, html = out / "index.sqlite", out / "index.html"
+    href = Path(os.path.relpath(root.resolve(), out.resolve())).as_posix()
 
     def write_db(path: Path) -> None:
         disk = sqlite3.connect(path)
@@ -56,7 +57,9 @@ def _build(root: Path, out: Path | None) -> int:
     staged = []
     try:
         staged.append((_replace(db, write_db), db))
-        staged.append((_replace(html, lambda p: p.write_text(page.render(con, built_at), encoding="utf-8")), html))
+        staged.append(
+            (_replace(html, lambda p: p.write_text(page.render(con, built_at, href), encoding="utf-8")), html)
+        )
     except BaseException:
         for tmp, _ in staged:
             tmp.unlink(missing_ok=True)
