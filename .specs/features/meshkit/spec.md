@@ -219,6 +219,12 @@ every contract to name its owner so that PII cannot be published or copied witho
    not `restricted` THEN meshkit SHALL refuse the run naming the property.
 4. **MK-24** WHEN a row containing a `pii: true` column is quarantined (output or ACL) THEN the
    `payload` SHALL hold the SHA-256 hex digest of that column's value instead of the value.
+5. **MK-35** WHEN a contract does not have exactly one server, or an output contract's server is not
+   `type: duckdb` with `database: warehouse/<domain>.duckdb` (the product's domain folder) THEN
+   meshkit SHALL refuse the run naming the contract and the server found; WHEN an upstream contract
+   does not have exactly one server THEN the run SHALL fail with the `placement` guarantee.
+6. **MK-36** WHEN an input name is declared more than once across a product's contracts THEN meshkit
+   SHALL refuse the run naming the input and every contract that declares it.
 
 **Independent Test**: Fixture contracts missing an owner, a classification, or pairing `pii: true`
 with `internal` are each refused; a quarantined row with an email shows a 64-char hex digest.
@@ -325,7 +331,6 @@ upstream, from a sibling product's published table or from `read_csv(...)` fails
 - WHEN a product writes two contracts (e.g. v1 and v2 of the same data) THEN every contract SHALL be
   built and staged first, then audited and published one contract at a time in file-name order; a
   failure SHALL stop the run without unpublishing a contract already published in that run.
-- WHEN the same input name is declared twice THEN meshkit SHALL refuse the run naming it.
 
 ---
 
@@ -352,7 +357,7 @@ upstream, from a sibling product's published table or from `read_csv(...)` fails
 | MK-01..MK-14 | P1: Contract gate | Design | Pending |
 | MK-15..MK-18 | P1: ACL | Design | Pending |
 | MK-19, MK-20, MK-25..MK-27 | P1: Consume through contract | Design | Pending |
-| MK-21..MK-24 | P1: PII & ownership | Design | Pending |
+| MK-21..MK-24, MK-35, MK-36 | P1: PII & ownership | Design | Pending |
 | MK-28 | P2: PII propagation | Design | Pending |
 | MK-29, MK-30 | P2: Run log | Design | Pending |
 | MK-31, MK-32 | P2: Breaking-change check | Design | Pending |

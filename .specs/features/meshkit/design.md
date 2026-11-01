@@ -28,7 +28,7 @@ graph TD
     R[run.py] --> P[product.run_product]
     P --> D[discover: contracts, transforms, root, domain]
     D --> L[lint: datacontract lint per contract — MK-01]
-    L --> G[policies: owner, domain, placement, classification, PII, PK, transforms — MK-02/05/21-23]
+    L --> G[policies: owner, domain, placement, classification, PII, PK, transforms — MK-02/05/21-23/35/36]
     G --> O[open RW connection to warehouse/&lt;domain&gt;.duckdb]
     O --> I[inputs.bind: upstream views — MK-19/20/25-27/33<br/>acl.bind: CSV views + ACL quarantine — MK-15-18]
     I --> X[policies.pii_propagation — MK-28]
@@ -143,15 +143,15 @@ All under `bakemesh/meshkit/src/meshkit/`. Tests are under `bakemesh/meshkit/tes
 
 ### `policies.py`
 
-- **Purpose**: Global-governance checks that need no data (MK-02, MK-05, MK-21..23, MK-28, placement, duplicate inputs).
+- **Purpose**: Global-governance checks that need no data (MK-02, MK-05, MK-21..23, MK-28, MK-35, MK-36).
 - **Interfaces** (each returns `list[str]` of violations; `enforce(product, contracts)` raises one `GuaranteeBroken` listing all of them):
   - `ownership(product, c)`: has a `team` member with `role: owner`; `c.domain == product.domain` (MK-21).
-  - `placement(product, c)`: output server is `type: duckdb` and its `database` is `warehouse/<product.domain>.duckdb`.
+  - `placement(product, c)`: output server is `type: duckdb` and its `database` is `warehouse/<product.domain>.duckdb` (MK-35).
   - `classification(c)`: output properties' `classification` ∈ {public, internal, restricted} (MK-22).
   - `pii_restricted(c)`: `pii: true` ⇒ `restricted` (MK-23; output and ACL contracts).
   - `primary_key(c)`: every output object has ≥1 `primaryKey` (MK-05).
   - `transforms_exist(product, c)` (MK-02).
-  - `unique_input_names(contracts)`.
+  - `unique_input_names(contracts)` (MK-36).
   - `pii_propagation(own: list[Contract], upstream: dict[str, tuple[Contract, str]]) -> list[str]` (MK-28, name-based).
 
 ### `lint.py`
