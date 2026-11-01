@@ -189,6 +189,21 @@ at the same time, and a DuckDB client holding the file open blocks a run (see
 Published tables change only in step 5, and only all at once per contract. A run that fails leaves
 them as they were.
 
+```mermaid
+flowchart TD
+    S1["1 · Lint contracts and<br/>check governance policies"] --> S2["2 · Make each declared input<br/>available as a view"]
+    S2 --> S3["3 · Copy inputs and operational<br/>schemas into the sandbox"]
+    S3 --> S4["4 · For each output object: run the transform<br/>in the sandbox, check it, quarantine bad rows,<br/>stage clean rows"]
+    S4 --> S5["5 · For each contract: datacontract test,<br/>then replace its published tables<br/>in one transaction"]
+    S5 --> S6["6 · Log the run in ops.runs<br/>and print the summary"]
+
+    S1 -- fails --> F0(["Run fails · no data read"])
+    S2 -- fails --> F1(["Run fails · published tables unchanged"])
+    S4 -- fails --> F1
+    S5 -- fails --> F2(["Run fails · contracts published earlier<br/>in this run stay published"])
+    F0 & F1 & F2 --> L["Logged in ops.runs"]
+```
+
 ## Features
 
 Each feature is switched on by something you write in a contract. The exact field names, defaults and
@@ -308,6 +323,23 @@ turn that back on. Anything outside the file fails with DuckDB's error, e.g. `Ca
 not exist!` or `Permission Error: Cannot access file ...`. The run breaks `transform`, quoting the SQL
 file and the error, before anything is staged; published tables are unchanged. The result is copied
 back with its types, and the sandbox is deleted when the build ends, whether it succeeded or not.
+
+```mermaid
+flowchart LR
+    subgraph DB["Domain database"]
+        IN["Input views<br/>(contract columns only)"]
+        OP["Operational schemas"]
+        EX["ops · *__staging ·<br/>published schemas"]
+    end
+    subgraph SB["Sandbox (temporary DuckDB file)"]
+        T["Your transform SQL"]
+    end
+    IN -- copied --> SB
+    OP -- copied --> SB
+    EX -. not copied .-x SB
+    OUT["Other domains · files ·<br/>ATTACH · COPY · extensions"] -. blocked .-x T
+    T -- result, with types --> ST["Checks, then staging"]
+```
 
 If meshkit cannot load a contract of a product in the domain, it cannot tell which schemas the domain
 publishes, so the run breaks `transform isolation`, naming the file. The fix is in that contract.
