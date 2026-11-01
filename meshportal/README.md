@@ -108,24 +108,33 @@ it straight from disk, with no server, and send it to a colleague who cloned the
 - The search is in the address as `#q=<words>`, so `discovery/index.html#q=email` runs that search. Each
   card has the anchor `#<id>@<version>`, for example `discovery/index.html#catalog.products@2.0.0`. A
   `Reads` or `Read by` entry goes to that product's card.
-- A lineage graph of the products and what they read. It is drawn by Mermaid, loaded from a CDN, so it
-  needs internet access. Without it, the page says so, and each card's `Reads` and `Read by` lists
-  carry the same links. Nothing else in the page needs the network.
+- A lineage graph of the products and what they read. Each product is a dot inside a coloured bubble for
+  its domain, sized by its number of edges; a deprecated version is a hollow dot and the external
+  supplier feed a grey diamond outside every bubble. The graph follows the search and the filters: it
+  shrinks to the matching products and, faded, the products right next to them. Select a product to
+  light up everything it reads from and everything that reads from it, and to open a panel with its
+  owners, purpose, freshness, Reads and Read by. Select a bubble for the domain's panel: its README's
+  first paragraph, its owners, products, and the domains it reads from and that read it. Drag a product
+  or a whole bubble and the rest follows; Ctrl or Cmd with the wheel, or a pinch, zooms.
+- The graph is drawn by Cytoscape.js 3.30.4 (MIT), vendored in `src/meshportal/portal/cytoscape.min.js`
+  and inlined in the page, so the page needs no network at all. If the graph cannot be drawn, the page
+  says so, and each card's `Reads` and `Read by` lists carry the same links.
 
 ## The index
 
 `discovery/index.sqlite` is yours to open with any SQLite tool. It is rebuilt whole on every `build`, so
 never edit it. Its tables, with their keys:
 
-| Table      | One row per                                                                               | Key                                                    |
-| ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `products` | output contract file: id, name, status, domain, owners, purpose, usage, limitations, tags | `contract_id`, `version`                               |
-| `ports`    | output port (schema object): description, database, schema, table, quality rules          | `contract_id`, `version`, `port` (`<schema>.<object>`) |
-| `columns`  | property of a port: logical type, classification, `pii`, tags, description                | `contract_id`, `version`, `port`, `column`             |
-| `lineage`  | `inputs` entry of a consumer: the upstream id, version and port, and the `access` it gets | `consumer_id`, `consumer_version`, `input_name`        |
-| `status`   | port: its last run, its last published run and its freshness verdict                      | `contract_id`, `version`, `port`                       |
-| `runs`     | run in `ops.runs`, up to the last 10 per port                                             | `contract_id`, `version`, `port`, `run_id`             |
-| `search`   | contract version: the FTS5 table (`porter unicode61`) over the words listed above         | `contract_id`, `version` (unindexed)                   |
+| Table      | One row per                                                                                | Key                                                    |
+| ---------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `products` | output contract file: id, name, status, domain, owners, purpose, usage, limitations, tags  | `contract_id`, `version`                               |
+| `ports`    | output port (schema object): description, database, schema, table, quality rules           | `contract_id`, `version`, `port` (`<schema>.<object>`) |
+| `columns`  | property of a port: logical type, classification, `pii`, tags, description                 | `contract_id`, `version`, `port`, `column`             |
+| `lineage`  | `inputs` entry of a consumer: the upstream id, version and port, and the `access` it gets  | `consumer_id`, `consumer_version`, `input_name`        |
+| `status`   | port: its last run, its last published run and its freshness verdict                       | `contract_id`, `version`, `port`                       |
+| `runs`     | run in `ops.runs`, up to the last 10 per port                                              | `contract_id`, `version`, `port`, `run_id`             |
+| `search`   | contract version: the FTS5 table (`porter unicode61`) over the words listed above          | `contract_id`, `version` (unindexed)                   |
+| `domains`  | domain with an output contract: its `<domain>/README.md` and that README's first paragraph | `domain`                                               |
 
 ```sh
 sqlite3 discovery/index.sqlite "SELECT contract_id, freshness FROM status"
@@ -153,6 +162,8 @@ task test
 uv run pytest meshportal/tests -q
 ```
 
-The suite needs the built mesh (`task up`) and Node.js v18 or newer on your `PATH`: one test runs the
-page's JavaScript under Node and checks that its search returns the same list, in the same order, as
-SQLite for a fixed set of searches and for every stemmed word in the mesh.
+The suite needs the built mesh (`task up`) and Node.js v18 or newer on your `PATH`: the tests run the
+page's JavaScript under Node. They check that its search returns the same list, in the same order, as
+SQLite for a fixed set of searches and for every stemmed word in the mesh, and that the lineage graph
+shows, lights up and places the products as the plan's examples say. Drawing the graph is checked in a
+browser.
