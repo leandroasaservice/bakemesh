@@ -138,7 +138,10 @@ Domain files are only ever read: `ops.runs` is never written.
 ## Surface
 
 None - no route or API is added; nothing is consumed over a network. The commands below are consumed
-by people and scripts with a checkout, and their output and exit codes are criteria in S2 to S5:
+by people and scripts with a checkout, and their output and exit codes are criteria in S2 to S5. The
+exit codes below are those of `python -m meshportal`, the form scripts use. The `task` wrappers exit 0
+on success and 201 (go-task's code for a failed command) on any failure; `task -x` passes the code
+through:
 
 - `task find -- TERM` (wraps `python -m meshportal search TERM [--root DIR]`): exit 0 at least
   one match, 1 no match, 2 no term or a usage error
@@ -373,6 +376,8 @@ The page anyone can open: the same facts as `show`, for every product, searchabl
 | Freshness keyed by version | latest published run for the same `contract_id` and `contract_version` | v1 and v2 of `catalog.products` run separately; MK-33 keys by id only and is left as it is | n |
 | Portal widths and theme | works from 390 px (a phone) to desktop; follows the system's light or dark mode; no theme toggle | no capture settles it; a teaching page is opened on laptops and shared to phones | n |
 | How `task portal` opens the page | `python -m webbrowser` on the file's `file://` URL | works on macOS, Linux and Windows with no new tool | n |
+| Exit codes of the `task` wrappers | 0, 1 and 2 are promised by `python -m meshportal search\|show\|build`; `task find`, `show`, `discover` and `portal` exit 0 on success and non-zero (201) on any failure, and the READMEs point scripts at `python -m meshportal` or `task -x` | go-task 3.54.0 exits 201 on any failed command (found in the checks phase); user (2026-11-01): "On python -m (Recommended)" | y |
+| The ACL edge in the lineage graph | 11 contract-version nodes plus 1 node styled as an external feed for `catalog.supplier-feed`; all 18 edges drawn | user (checks phase, 2026-11-01): "External feed node (Recommended)" | y |
 | Commit subject convention | subjects end with a period, as in the repo history and the `commit-author` rule; `check_commit.py` is run with the period stripped, because it refuses a trailing period | the repo convention wins over the skill's generic rule | n |
 
 **Open questions:** none - all resolved or logged above.
