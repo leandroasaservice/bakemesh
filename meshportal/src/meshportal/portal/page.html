@@ -3,11 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Mesh portal</title>
 <style><!--portal:style.css--></style>
 </head>
 <body>
-<main id="app"></main>
+<header class="top">
+<h1>Mesh portal</h1>
+<p id="built" class="built"></p>
+</header>
+<div class="bar" id="bar" role="search">
+<input id="q" type="search" placeholder="Search products  ( / )" aria-label="Search products" autocomplete="off" spellcheck="false">
+<label>Domain <select id="domain"><option value="">All domains</option></select></label>
+<label>Status <select id="status"><option value="">Any status</option><option value="active">active</option><option value="deprecated">deprecated</option></select></label>
+<label class="check"><input type="checkbox" id="pii"> Contains PII</label>
+<label class="check"><input type="checkbox" id="incomplete"> Incomplete documentation</label>
+<output id="count" aria-live="polite"></output>
+</div>
+<section class="lineage-graph" aria-labelledby="graph-title">
+<h2 id="graph-title">Lineage</h2>
+<div id="graph" class="graph"><p class="none">Drawing the lineage graph...</p></div>
+</section>
+<main id="app"><noscript><p>This page needs JavaScript to list the products.</p></noscript></main>
 <script id="portal-data" type="application/json"><!--portal:data--></script>
 <script id="portal-search"><!--portal:search.js--></script>
 <script id="portal-filters"><!--portal:filters.js--></script>
