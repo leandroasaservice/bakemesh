@@ -238,6 +238,8 @@ Each row is a guarantee meshkit enforces on every run, the contract field that t
 | MK-31, MK-32 | `task breaking` fails on a breaking change that keeps its major version                                                                                                                                  | `version` (its major part)                                                                                                                              | `task breaking` output, not a run       |
 | MK-33        | A reader gets a warning when the upstream's last published run is older than its promise                                                                                                                 | `slaProperties` `frequency` (`value` and `unit`: `min`, `h`, `d`, `w` or their long forms)                                                              | none (warning)                          |
 | MK-34        | The run fails if a transform reads anything but its declared inputs and its domain's operational schemas. It also fails if a contract of the domain cannot be read, so the published schemas are unknown | `inputs` `name`; the server `schema` of every output contract in the domain, which a transform cannot read                                              | `transform`, `transform isolation`      |
+| MK-35        | The run is refused unless an output contract has one server, the domain's own DuckDB file; an upstream with no or several servers fails the run                                                          | `servers`: one entry, `type: duckdb`, `database: warehouse/<domain>.duckdb`                                                                             | `governance policy`, `placement`        |
+| MK-36        | The run is refused if an input name is declared in more than one of the product's contracts                                                                                                              | `customProperties` `inputs` `name`                                                                                                                      | `governance policy`                     |
 
 Not triggered from a contract: MK-12 (published plus quarantined must equal the input rows; an
 internal invariant), MK-14 (every failure ends the run with one stderr line, exit 1, and leaves the
@@ -248,5 +250,5 @@ published tables unchanged), MK-29 and MK-30 (the `ops.runs` log and the per-por
 SQL file and the DuckDB error. [The user guide](../meshkit/docs/user/README.md#transform-isolation)
 says what the sandbox allows.
 
-A violation of the governance policies (MK-02, MK-05, MK-21..23 and the placement rules) is reported
+A violation of the governance policies (MK-02, MK-05, MK-21..23, MK-35 and MK-36) is reported
 in one message listing every violation, not just the first.

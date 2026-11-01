@@ -25,13 +25,13 @@ them are in [contracts.md](contracts.md); the run pipeline is in
 
 A policy acts at one of five points. The earlier it acts, the less a violation costs:
 
-| When                                 | Where in meshkit                                      | Policies                                                         |
-| ------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------- |
-| Before any data is read              | `lint.lint_all`, `policies.enforce`                   | MK-01, MK-02, MK-05, MK-21, MK-22, MK-23, placement, input names |
-| While binding the inputs             | `inputs.bind`, then `policies.restricted_propagation` | MK-19, MK-20, MK-24, MK-25, MK-26, MK-28, MK-33                  |
-| While the transforms run             | `sandbox.prepared`                                    | MK-34                                                            |
-| While building and publishing        | `gate`, `audit`, `publish`                            | MK-03, MK-04, MK-06 to MK-14 (the contract gate)                 |
-| Outside a run, when a contract edits | `versioning` (`task breaking`)                        | MK-31, MK-32                                                     |
+| When                                 | Where in meshkit                                      | Policies                                               |
+| ------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------ |
+| Before any data is read              | `lint.lint_all`, `policies.enforce`                   | MK-01, MK-02, MK-05, MK-21, MK-22, MK-23, MK-35, MK-36 |
+| While binding the inputs             | `inputs.bind`, then `policies.restricted_propagation` | MK-19, MK-20, MK-24, MK-25, MK-26, MK-28, MK-33        |
+| While the transforms run             | `sandbox.prepared`                                    | MK-34                                                  |
+| While building and publishing        | `gate`, `audit`, `publish`                            | MK-03, MK-04, MK-06 to MK-14 (the contract gate)       |
+| Outside a run, when a contract edits | `versioning` (`task breaking`)                        | MK-31, MK-32                                           |
 
 A policy has one of four outcomes:
 
@@ -69,13 +69,12 @@ else, so all ten products run the same policies.
 | MK-31, MK-32   | [A breaking change needs a new major](#mk-31-mk-32-a-breaking-change-needs-a-new-major)               | Lifecycle        | every contract file        | fail             | `task breaking` output, not a run  |
 | MK-33          | [Freshness](#mk-33-freshness)                                                                         | Lifecycle        | inputs from products       | warn             | none                               |
 | MK-34          | [The transform sandbox](#mk-34-the-transform-sandbox)                                                 | Boundaries       | every transform            | fail             | `transform`, `transform isolation` |
-| none           | [The domain's own file](#placement-the-domains-own-file)                                              | Ownership        | output contracts           | refuse           | `governance policy`                |
-| none           | [Input names declared once](#input-names-declared-once)                                               | Ownership        | every product              | refuse           | `governance policy`                |
+| MK-35          | [The domain's own file](#mk-35-the-domains-own-file)                                                  | Ownership        | output contracts           | refuse           | `governance policy`                |
+| MK-36          | [Input names declared once](#mk-36-input-names-declared-once)                                         | Ownership        | every product              | refuse           | `governance policy`                |
 
-The MK numbers are meshkit's requirement IDs, used in the code, the tests and
-[contracts.md](contracts.md#what-a-contract-author-can-trigger). Placement and input names have
-none. Each entry below gives the rule, why the mesh has it, where meshkit enforces it and tests it,
-and its limits.
+The MK numbers are meshkit's requirement IDs, used in the spec, the code, the tests and
+[contracts.md](contracts.md#what-a-contract-author-can-trigger). Each entry below gives the rule, why
+the mesh has it, where meshkit enforces it and tests it, and its limits.
 
 ## Ownership and placement
 
@@ -98,14 +97,16 @@ Every product, contract and table belongs to exactly one domain, and that domain
 - **Enforced.** `policies.ownership`. Tested in `meshkit/tests/unit/test_policies.py`.
 - **Limits.** The owner is a name; meshkit does not check that the person exists or still works there.
 
-### Placement: the domain's own file
+### MK-35: the domain's own file
 
 - **Rule.** An output contract has one server, `type: duckdb`, `database: warehouse/<domain>.duckdb`.
+  An upstream contract with no server or several fails its readers' runs with `broke placement`.
 - **Why.** A domain writes only to its own database. With the ownership rule, a product's output port
   address is fixed by where its folder sits.
-- **Enforced.** `policies.placement`. Tested in `test_policies.py`.
+- **Enforced.** `policies.placement`, and `Contract.server` for the one-server rule. Tested in
+  `test_policies.py` and `test_contract.py`.
 
-### Input names: declared once
+### MK-36: input names declared once
 
 - **Rule.** An input name is declared once across all of a product's contracts.
 - **Why.** Each input becomes a view named after it; two declarations of one name would make the view
