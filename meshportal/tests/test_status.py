@@ -55,6 +55,13 @@ def test_freshness_verdict(tmp_path, at, mesh):
     hour, day = timedelta(hours=1), timedelta(days=1)
     assert case("fresh", runs=[("published", hour)]) == "fresh"
     assert case("boundary", runs=[("published", day)]) == "fresh"
+    second = timedelta(seconds=1)
+    assert case("past", runs=[("published", day + second)]) == "stale (last published 1 days ago, promised every 1 day)"
+    half = [{"property": "frequency", "value": 0.5, "unit": "day"}]
+    assert case("half-fresh", sla=half, runs=[("published", 11 * hour)]) == "fresh"
+    assert case("half-stale", sla=half, runs=[("published", 13 * hour)]) == (
+        "stale (last published 13 hours ago, promised every 0.5 day)"
+    )
     assert case("stale", runs=[("published", 2 * day)]) == "stale (last published 2 days ago, promised every 1 day)"
     fortnight = [{"property": "frequency", "value": 1, "unit": "fortnight"}]
     assert case("fortnight", sla=fortnight, runs=[("published", hour)]) == "no sla"
@@ -123,3 +130,14 @@ def test_a_card_lists_the_ten_newest_runs_newest_first(mesh, at):
     assert [r["published_rows"] for r in runs] == list(range(10))  # 0 is the newest; 10 and 11 are left out
     con = index.build(mesh.root, now=at)
     assert con.execute("SELECT count(*) FROM runs").fetchone() == (10,)
+
+
+def test_a_frequency_that_is_not_a_number_is_no_sla(mesh, cli, at):
+    port = products(mesh, sla=[{"property": "frequency", "value": "daily", "unit": "day"}])
+    mesh.runs("catalog", ("catalog.products", "1.0.0", port, "published", at, 1, 0))
+    assert port_status(mesh, at)["status"]["freshness_detail"] == "no sla"
+    show = cli("show", "catalog.products", "--root", str(mesh.root))
+    assert show.returncode == 0, show.stderr
+    assert "    freshness: no sla" in show.stdout.splitlines()
+    build = cli("build", "--root", str(mesh.root), "--out", str(mesh.root / "out"))
+    assert build.returncode == 0, build.stderr

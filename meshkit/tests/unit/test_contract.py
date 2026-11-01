@@ -207,3 +207,10 @@ def test_frequency_maps_every_mk33_unit_spelling_in_any_case(tmp_path):
             for written in (spelling, spelling.upper()):
                 path = write_contract(tmp_path, name=f"{written}.odcs.yaml", **sla(3, written))
                 assert load(path).frequency == timedelta(**{unit: 3}), written
+
+
+def test_frequency_is_none_for_a_value_that_is_not_a_number(tmp_path):
+    assert load(write_contract(tmp_path, name="daily.odcs.yaml", **sla("daily", "day"))).frequency is None
+    no_value = {"slaProperties": [{"property": "frequency", "unit": "day"}]}
+    assert load(write_contract(tmp_path, name="none.odcs.yaml", **no_value)).frequency is None
+    assert load(write_contract(tmp_path, name="half.odcs.yaml", **sla(0.5, "day"))).frequency == timedelta(hours=12)

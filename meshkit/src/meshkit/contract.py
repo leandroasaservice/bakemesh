@@ -112,10 +112,14 @@ class Contract:
 
     @property
     def frequency(self) -> timedelta | None:
-        """The ``slaProperties`` ``frequency`` promise; ``None`` when there is none or its unit is not an MK-33 unit."""
+        """The ``slaProperties`` ``frequency`` promise; ``None`` when there is none, its unit is not an MK-33 unit or
+        its value is not a number."""
         sla = next((s for s in self.odcs.slaProperties or [] if s.property == "frequency"), None)
         unit = _UNITS.get(str(sla.unit).lower()) if sla else None
-        return timedelta(**{unit: float(sla.value)}) if unit else None
+        try:
+            return timedelta(**{unit: float(sla.value)}) if unit else None
+        except (TypeError, ValueError):
+            return None
 
     @property
     def threshold_pct(self) -> float:
