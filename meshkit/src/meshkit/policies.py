@@ -26,7 +26,7 @@ def ownership(product: Product, c: Contract) -> list[str]:
 
 
 def placement(product: Product, c: Contract) -> list[str]:
-    """The output server is the product domain's own DuckDB file."""
+    """MK-35: the output server is the product domain's own DuckDB file."""
     try:
         server = c.server
     except GuaranteeBroken as e:
@@ -87,7 +87,7 @@ def transforms_exist(product: Product, c: Contract) -> list[str]:
 
 
 def unique_input_names(contracts: Sequence[Contract]) -> list[str]:
-    """An input name is declared once across the product's contracts."""
+    """MK-36: an input name is declared once across the product's contracts."""
     seen: dict[str, list[str]] = {}
     for c in contracts:
         for decl in c.inputs():

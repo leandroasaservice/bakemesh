@@ -66,7 +66,7 @@ class Contract:
     @property
     def server(self) -> Server:
         servers = self.odcs.servers or []
-        if len(servers) != 1:
+        if len(servers) != 1:  # MK-35
             raise GuaranteeBroken(
                 "placement",
                 f"expected exactly one server, found {len(servers)}",

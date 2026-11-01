@@ -1,5 +1,5 @@
 """Contract loading with datacontract-cli's ODCS model: MK-11 (threshold), MK-15 (is_acl),
-MK-19 (inputs), MK-23 (pii tag), MK-24 (restricted, grants), MK-25 (superseded_by), placement (one server)."""
+MK-19 (inputs), MK-23 (pii tag), MK-24 (restricted, grants), MK-25 (superseded_by), MK-35 (one server)."""
 
 from pathlib import Path
 

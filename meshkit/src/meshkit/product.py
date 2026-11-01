@@ -84,7 +84,7 @@ class _Run:
             raise GuaranteeBroken("contract lint", f"no contracts/*.odcs.yaml in {product.dir}", product=product.name)
         lint.lint_all(paths)  # MK-01
         contracts = [load(p) for p in paths]
-        policies.enforce(product, contracts)  # MK-02, MK-05, MK-21..23
+        policies.enforce(product, contracts)  # MK-02, MK-05, MK-21..23, MK-35, MK-36
         outputs = [c for c in contracts if not c.is_acl]
 
         con = self.connect()

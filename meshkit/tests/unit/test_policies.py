@@ -1,4 +1,4 @@
-"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23, MK-28 and the duplicate-input-name edge case."""
+"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23, MK-28, MK-35 (placement) and MK-36 (input names)."""
 
 import copy
 
