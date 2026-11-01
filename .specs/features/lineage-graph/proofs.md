@@ -1,9 +1,9 @@
 # lineage-graph proofs
 
-**HEAD**: 1904a2e
+**HEAD**: a45544d
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 108 pass, 0 fail
+**Result**: 110 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 | C3 | `run portal / test_portal_page.py::test_each_node_carries_its_short_label_status_and_card_key PASSED` | pass |
 | C4 | `run portal / test_portal_page.py::test_the_domain_colour_tokens_meet_wcag_contrast_in_both_schemes PASSED` | pass |
 | C4 | `run portal / test_portal_graph.py::test_domains_take_colour_slots_in_name_order_and_a_sixth_wraps_to_slot_1 PA` | pass |
-| C4 | `walk - emulate prefers-color-scheme light then dark and see each bubble, dot and edge change to that scheme's ` | pass (Walked) |
+| C4 | `walk - open the page (dark), press Light, and see each bubble, dot and edge change to that scheme's hue and ti` | pass (Walked) |
 | C5 | `run portal / test_portal_graph.py::test_each_dot_is_sized_by_its_edge_count PASSED` | pass |
 | C5 | `run portal / test_portal_graph.py::test_deprecated_dots_are_hollow_and_dashed_and_the_external_feed_a_grey_dia` | pass |
 | C5 | `run portal / test_portal_page.py::test_the_legend_names_each_domain_deprecated_external_feed_context_and_dot_s` | pass |
@@ -113,6 +113,8 @@
 | C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[setext] PASSED` | pass |
 | C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[bom] PASSED` | pass |
 | C43 | `run portal / test_portal_graph.py::test_moving_the_catalog_bubble_moves_its_3_products_by_one_offset PASSED` | pass |
+| C44 | `run portal / test_portal_page.py::test_the_page_is_named_bakemesh_portal_and_opens_dark_with_a_light_switch PA` | pass |
+| C44 | `walk - with the system set to light, open the page and see it dark; press Light and see the page, dots and bub` | pass (Walked) |
 | Build | `uv sync --all-packages --locked` | pass |
 | Build | `task lint` | pass |
 
