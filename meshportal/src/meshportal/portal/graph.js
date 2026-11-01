@@ -373,13 +373,15 @@
             const push = (horizontal ? ox : oy) * P.apart; // not cooled: two domains never settle overlapping
             const sx = horizontal ? Math.sign(A.x1 + A.x2 - (B.x1 + B.x2)) || 1 : 0;
             const sy = horizontal ? 0 : Math.sign(A.y1 + A.y2 - (B.y1 + B.y2)) || 1;
+            // each group takes the push as a whole, shared among its dots: equal and opposite, so the two groups
+            // part and the graph as a whole does not drift
             for (const s of A.members) {
-              s.vx += sx * push;
-              s.vy += sy * push;
+              s.vx += (sx * push) / A.members.length;
+              s.vy += (sy * push) / A.members.length;
             }
             for (const s of B.members) {
-              s.vx -= sx * push;
-              s.vy -= sy * push;
+              s.vx -= (sx * push) / B.members.length;
+              s.vy -= (sy * push) / B.members.length;
             }
           }
         }

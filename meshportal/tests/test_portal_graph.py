@@ -290,7 +290,7 @@ def test_a_held_node_pulls_its_neighbours_and_nothing_stays_pinned_after_release
         const before = sim.positions();
         const held = before["catalog.ingredients@1.0.0"];
         sim.hold("catalog.ingredients@1.0.0", held.x + 200, held.y);
-        for (let i = 0; i < 60; i++) sim.step();
+        for (let i = 0; i < 240; i++) sim.step();  // the forces settle around the held node
         const during = sim.positions();
         const pinnedWhileHeld = sim.pinned();
         sim.release();

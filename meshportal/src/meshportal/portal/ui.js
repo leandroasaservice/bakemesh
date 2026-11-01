@@ -479,8 +479,10 @@
 
     cy.on("render", paintBubbles);
     cy.on("tap", "node", (e) => select(e.target.id()));
+    // an edge counts as the background: a press on one inside a bubble is a press on the bubble
+    const onBackground = (e) => e.target === cy || e.target.isEdge();
     cy.on("tap", (e) => {
-      if (e.target === cy && !domainAt(e.position)) select(null);
+      if (onBackground(e) && !domainAt(e.position)) select(null);
     });
 
     // Obsidian's hover: the node, its direct neighbours and the edges between them stand out.
@@ -507,16 +509,15 @@
     });
 
     // A dragged product follows the pointer and its edges pull the rest after it; on release nothing stays pinned.
-    cy.on("grab", "node", (e) => {
-      grabbed = e.target.id();
-      sim.hold(grabbed);
-      heat();
-    });
+    // A press that does not move is a selection only: it leaves the forces at rest.
     cy.on("drag", "node", (e) => {
       const p = e.target.position();
-      sim.hold(e.target.id(), p.x, p.y);
+      grabbed = e.target.id();
+      sim.hold(grabbed, p.x, p.y);
+      heat();
     });
     cy.on("free", "node", () => {
+      if (!grabbed) return;
       grabbed = null;
       sim.release();
       heat();
@@ -531,7 +532,7 @@
       if (!overNode) graph.style.cursor = over ? "grab" : "";
     });
     cy.on("tapstart", (e) => {
-      if (e.target !== cy) return;
+      if (!onBackground(e)) return;
       const domain = domainAt(e.position);
       if (!domain) return;
       cy.userPanningEnabled(false);
