@@ -7,3 +7,6 @@ dist/
 .vscode/
 .claude/settings.local.json
 .DS_Store
+.cursor/
+.windsurf/
+.agents/
