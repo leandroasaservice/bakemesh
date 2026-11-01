@@ -103,13 +103,13 @@ both `products` ports and 33 / 33 / 0 for both `recipe_lines` ports. Only Tokyo 
 five are available.
 
 | product_id | product_name           | v1 `unit_price` | v2 `unit_price_cents` | `is_available` |
-| ---------- | ---------------------- | --------------- | --------------------- | -------------- |
-| `ck-001`   | Golden Gate Ginger     | 3.50            | 350                   | true           |
-| `ck-002`   | Outback Oatmeal        | 3.25            | 325                   | true           |
-| `ck-003`   | Austin Almond Biscotti | 4.00            | 400                   | true           |
-| `ck-004`   | Tokyo Tidbits          | 4.50            | 450                   | false          |
-| `ck-005`   | Pearly Pies            | 3.75            | 375                   | true           |
-| `ck-006`   | Orchard Oasis          | 3.95            | 395                   | true           |
+| ---------- | ---------------------- | --------------: | --------------------: | -------------- |
+| `ck-001`   | Golden Gate Ginger     |            3.50 |                   350 | true           |
+| `ck-002`   | Outback Oatmeal        |            3.25 |                   325 | true           |
+| `ck-003`   | Austin Almond Biscotti |            4.00 |                   400 | true           |
+| `ck-004`   | Tokyo Tidbits          |            4.50 |                   450 | false          |
+| `ck-005`   | Pearly Pies            |            3.75 |                   375 | true           |
+| `ck-006`   | Orchard Oasis          |            3.95 |                   395 | true           |
 
 ## Sample data
 
