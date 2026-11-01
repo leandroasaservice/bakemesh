@@ -378,6 +378,8 @@ The page anyone can open: the same facts as `show`, for every product, searchabl
 | How `task portal` opens the page | `python -m webbrowser` on the file's `file://` URL | works on macOS, Linux and Windows with no new tool | n |
 | Exit codes of the `task` wrappers | 0, 1 and 2 are promised by `python -m meshportal search\|show\|build`; `task find`, `show`, `discover` and `portal` exit 0 on success and non-zero (201) on any failure, and the READMEs point scripts at `python -m meshportal` or `task -x` | go-task 3.54.0 exits 201 on any failed command (found in the checks phase); user (2026-11-01): "On python -m (Recommended)" | y |
 | The ACL edge in the lineage graph | 11 contract-version nodes plus 1 node styled as an external feed for `catalog.supplier-feed`; all 18 edges drawn | user (checks phase, 2026-11-01): "External feed node (Recommended)" | y |
+| The card's copyable query | `ATTACH 'warehouse/<domain>.duckdb' AS <domain> (READ_ONLY); SELECT * FROM <domain>.<schema>.<table> LIMIT 10;` (criterion 25's two-part name fails in DuckDB: the default catalog stays `memory`) | user (build, 2026-11-01): "Alias + 3-part name (Recommended)" | y |
+| `Read by` order | by consumer id, then version, then input name; criterion 27's example reads `recommendations.next_cookie, recommendations.product_affinity` | user (build, 2026-11-01): "Alphabetical (Recommended)" | y |
 | Commit subject convention | subjects end with a period, as in the repo history and the `commit-author` rule; `check_commit.py` is run with the period stripped, because it refuses a trailing period | the repo convention wins over the skill's generic rule | n |
 
 **Open questions:** none - all resolved or logged above.

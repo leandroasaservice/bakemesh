@@ -163,14 +163,15 @@ Proof: run portal | test_cli.py::test_show_without_an_id_prints_usage_and_exits_
 **C32** - After `search`, `show` and `build`, every `warehouse/<domain>.duckdb` has the same SHA-256 as before, and `warehouse/` holds the same file names (no `.wal` or other file added) (AC 24, AC 35)
 Proof: run portal | test_build.py::test_find_show_and_build_leave_the_domain_files_byte_identical PASSED
 
-**C33** - A card gives each port a copyable `inputs` entry and query: `show ordering.customers` prints `- name: customers`, `contract: ordering/customers/contracts/customers.v1.odcs.yaml`, `object: customers` and `ATTACH 'warehouse/ordering.duckdb' (READ_ONLY); SELECT * FROM customers.customers LIMIT 10;` (AC 25)
+**C33** - A card gives each port a copyable `inputs` entry and query: `show ordering.customers` prints `- name: customers`, `contract: ordering/customers/contracts/customers.v1.odcs.yaml`, `object: customers` and `ATTACH 'warehouse/ordering.duckdb' AS ordering (READ_ONLY); SELECT * FROM ordering.customers.customers LIMIT 10;`, and that query, run in DuckDB from the mesh root after `task up`, returns rows (AC 25)
 Proof: run portal | test_mesh_examples.py::test_show_ordering_customers_gives_its_inputs_entry_and_query PASSED
+Proof: run portal | test_mesh_examples.py::test_every_card_query_runs_against_the_built_warehouse PASSED
 
 **C34** - A contract with `restricted` columns gets an access section listing them, the products its `roles` grant, and `Other domains read these columns as SHA-256 digests; ask <owner> for a roles grant.`: `show ordering.customers` lists five columns, grants `marketing.campaign_audience`, owner `ordering-team`; `show ordering.franchises` has no access section (AC 26)
 Proof: run portal | test_mesh_examples.py::test_show_ordering_customers_has_the_access_section PASSED
 Proof: run portal | test_mesh_examples.py::test_show_ordering_franchises_has_no_access_section PASSED
 
-**C35** - A `deprecated` version with `superseded_by` shows `Superseded by <id> v<version>` and `Still read by: <its consumers>`: `catalog.products` v1.0.0 shows `Superseded by catalog.products v2.0.0` and `Still read by: recommendations.product_affinity, recommendations.next_cookie`; v2.0.0 has no such section (AC 27)
+**C35** - A `deprecated` version with `superseded_by` shows `Superseded by <id> v<version>` and `Still read by: <its consumers>`: `catalog.products` v1.0.0 shows `Superseded by catalog.products v2.0.0` and `Still read by: recommendations.next_cookie, recommendations.product_affinity`; v2.0.0 has no such section; `Read by` and `Still read by` are sorted by consumer id, then version, then input name (AC 27)
 Proof: run portal | test_mesh_examples.py::test_show_catalog_products_v1_is_superseded_and_still_read PASSED
 
 **C36** - Per port a card gives its last runs, newest first, at most 10 (12 runs → the 10 newest), and `no runs yet` for a port never run; the contract's `quarantine_threshold_pct`; and per port the number of quality rules it declares (`procurement.supply_risk`: 4 in all across its two ports) (AC 28)
@@ -345,7 +346,7 @@ Proof: `sed -n '/^### AD-012/,/^### AD-013/p' .specs/STATE.md | grep -q "discove
 
 ## Handoff
 
-- **Settled mid-build:** checks phase, 2026-11-01: the lineage graph draws an external-feed node for the ACL edge - user: "External feed node (Recommended)"; the 0/1/2 exit codes are promised by `python -m meshportal`, and the `task` wrappers exit 201 on any failure - user: "On python -m (Recommended)". Both are in plan.md Assumptions and Surface; build, 2026-11-01: C5 corrected to log the refused run as `failed` like the other policy refusals (it said no `ops.runs` row) - user: "Correct C5 (Recommended)"
+- **Settled mid-build:** checks phase, 2026-11-01: the lineage graph draws an external-feed node for the ACL edge - user: "External feed node (Recommended)"; the 0/1/2 exit codes are promised by `python -m meshportal`, and the `task` wrappers exit 201 on any failure - user: "On python -m (Recommended)". Both are in plan.md Assumptions and Surface; build, 2026-11-01: C5 corrected to log the refused run as `failed` like the other policy refusals (it said no `ops.runs` row) - user: "Correct C5 (Recommended)"; build, 2026-11-01: `Read by` and `Still read by` are sorted by consumer id, version, input name, so C35's example reads `recommendations.next_cookie, recommendations.product_affinity` (it quoted the Taskfile's run order, which no contract gives) - user: "Alphabetical (Recommended)"; build, 2026-11-01: the card query is `ATTACH '<file>' AS <domain> (READ_ONLY); SELECT * FROM <domain>.<schema>.<table> LIMIT 10;` because the plan's two-part form fails in DuckDB (schema not found) - user: "Alias + 3-part name (Recommended)"
 - **Dispatched:** build helper `contracts-content` (Sonnet, worktree): the 11 purposes, tags and the 75 column descriptions - at `7feec6b`, returned, committed as `0593476`
 - **Boundary:** C1-C5, C6 (test), C11, C12 green in `uv run pytest meshkit/tests` (347 passed) and `tests/test_mesh.py -k purpose`; C7 and C8 not yet run: `task up` failed at `task sample` because a VS Code helper process (PID 29833) holds a lock on `warehouse/catalog.duckdb` - waiting for the user to release it. Next: meshportal core (index, search, freshness, CLI), then the JS stemmer and BM25 with the Node parity test
 - **Abandoned:** none

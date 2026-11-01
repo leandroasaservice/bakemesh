@@ -1,5 +1,6 @@
 /warehouse/
 /external/
+/discovery/
 .venv/
 __pycache__/
 .pytest_cache/

@@ -8,7 +8,7 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["meshkit", "catalog", "ordering", "recommendations", "marketing", "procurement"]
+members = ["meshkit", "meshportal", "catalog", "ordering", "recommendations", "marketing", "procurement"]
 
 [dependency-groups]
 dev = [
