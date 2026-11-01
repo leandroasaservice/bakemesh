@@ -150,7 +150,7 @@ warehouse (not parallel-safe), then recomputes both tables in Python from the pu
 - sales count, units and revenue add up to the published ledger;
 - the latest `ops.runs` rows are 6 / 6 / 0 and 33 / 33 / 0, `published`;
 - the contract's id, version, status, domain, owner, threshold, four inputs (products at v2), primary
-  keys, quality checks, and no `pii` or `restricted` column.
+  keys, quality checks, and no column tagged `pii` or classified `restricted`.
 
 [`../tests/test_supply_risk_isolated.py`](../tests/test_supply_risk_isolated.py) needs no built
 warehouse. Each test copies the product and its three upstream contracts into a temporary mesh root

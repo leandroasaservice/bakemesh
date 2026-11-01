@@ -25,7 +25,8 @@ upstream contract declares. The `campaign_audience` view therefore has the audie
 columns, and nothing that is only in the physical table. Because the audience is in the same DuckDB file
 as this product's output, meshkit reads it in place without a second attach (MK-27). The SQL reads only
 `home_franchise_id` and `offer_product_name` from it; the two PII columns (`first_name`, `email`) are
-visible in the view but are not selected, so they are not republished.
+visible in the view, in clear because the audience is in Marketing too (MK-24), but are not selected, so
+they are not republished.
 
 Versions: both are v1, the only version of each. This product does not read `catalog.products`
 directly, so it has no deprecation warning to worry about; the price and offer names come in through
@@ -43,9 +44,9 @@ Published table `franchise_campaign_summary.franchise_campaign_summary`, primary
 | `audience_size`          | integer | internal       | no  | required, minimum 0           |
 | `top_offer_product_name` | string  | internal       | no  | none (nullable)               |
 
-This product has **no PII column**: no column is declared `pii: true` and none is `restricted`. It
-publishes no customer-level data, so there is nothing for MK-28 (PII propagation) to carry over: it
-publishes none of the audience's PII property names (`first_name`, `email`).
+This product has **no PII column**: no column is tagged `pii` and none is `restricted`. It publishes no
+customer-level data, so there is nothing for MK-28 (restricted propagation) to carry over: it publishes
+none of the audience's `restricted` property names (`first_name`, `email`).
 
 ## What the transform does
 
@@ -103,7 +104,7 @@ and `ordering` franchises, not from the SQL.
   franchises;
 - the run exits 0 with no traceback, and the contract has the id, version and status above, exactly the
   four columns in order, `franchise_id` as the only primary key, a classification on every column, no `pii`
-  property and no `restricted` column;
+  tag and no `restricted` column;
 - the contract declares `audience_size` as integer with minimum 0;
 - the contract reads exactly the audience and franchises contracts.
 

@@ -134,7 +134,7 @@ def test_the_run_prints_no_deprecation_warning_and_succeeds(run_result):
     assert "Traceback" not in run_result.stderr
 
 
-def test_the_contract_reads_products_v2_declares_pii_and_classifies_every_column():
+def test_the_contract_reads_products_v2_tags_pii_and_classifies_every_column():
     contract = yaml.safe_load(CONTRACT.read_text())
     assert (contract["id"], contract["version"], contract["status"]) == (
         "marketing.campaign_audience",
@@ -153,10 +153,6 @@ def test_the_contract_reads_products_v2_declares_pii_and_classifies_every_column
     assert [p["name"] for p in schema["properties"]] == COLUMNS
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["customer_id"]
     assert all("classification" in p for p in schema["properties"])
-    pii = {
-        p["name"]
-        for p in schema["properties"]
-        if any(c.get("property") == "pii" and c.get("value") is True for c in p.get("customProperties", []))
-    }
+    pii = {p["name"] for p in schema["properties"] if "pii" in p.get("tags", [])}
     assert pii == {"first_name", "email"}
     assert all(p["classification"] == "restricted" for p in schema["properties"] if p["name"] in pii)

@@ -40,8 +40,7 @@ def test_published_columns_are_exactly_the_contracts_and_no_property_is_pii():
     [franchises] = contract["schema"]
     assert [p["name"] for p in franchises["properties"]] == COLUMNS
     for prop in franchises["properties"]:
-        flags = {c["property"]: c["value"] for c in prop.get("customProperties", [])}
-        assert flags.get("pii", False) is False, f"{prop['name']} is declared pii"
+        assert "pii" not in prop.get("tags", []), f"{prop['name']} is tagged pii"
         assert prop["classification"] != "restricted"
     published = [r[0] for r in query("SELECT column_name FROM (DESCRIBE franchises.franchises)")]
     assert published == COLUMNS

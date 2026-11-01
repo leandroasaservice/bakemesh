@@ -57,7 +57,7 @@ Published table `product_affinity.product_affinity` in `warehouse/recommendation
 | `shared_customers`  | integer         | internal       | no  | required, minimum 1              |
 | `confidence`        | number (DOUBLE) | internal       | no  | required, between 0 and 1        |
 
-No column is declared `pii: true`.
+No column is tagged `pii`.
 
 ## What the transform does
 

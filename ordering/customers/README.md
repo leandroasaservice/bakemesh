@@ -46,13 +46,14 @@ Table `customers.customers`. `quarantine_threshold_pct`: **5**.
 | `country`          | string  | internal       | no  | required                                         |
 | `marketing_opt_in` | boolean | internal       | no  | required                                         |
 
-**PII.** Five columns carry `customProperties` `pii: true` and `classification: restricted`: `first_name`,
-`last_name`, `email`, `phone`, `postal_code`. meshkit refuses a contract where `pii` is not paired with
-`restricted`. The published table holds these values as they are (they are the product's content); the
-contract is what tells consumers to treat them as personal data. A product that reads this table and
-republishes a column of the same name must declare it `pii: true` too (name-based check, see
-[contracts.md](../../docs/contracts.md#classification-and-pii)). In quarantine the PII is not kept in clear,
-see below.
+**PII.** Five columns carry `tags: [pii]`, `classification: restricted` and a `description`: `first_name`,
+`last_name`, `email`, `phone`, `postal_code`. meshkit refuses a contract where the `pii` tag is not paired with
+`restricted`. The published table holds these values as they are (they are the product's content), and so
+do Ordering's own products and quarantine. A product of another domain reads them as SHA-256 digests,
+except `marketing.campaign_audience`, which the contract grants clear access under `roles` because it
+sends the campaign. A product that reads this table and republishes a column of the same name must
+classify it `restricted` too (name-based check, see
+[contracts.md](../../docs/contracts.md#classification-and-pii)).
 
 ## What the transform does
 
@@ -68,9 +69,8 @@ quarantines it, the transform does not repair it.
   - id 17, email `dana.whitfield.example.com` (no `@`)
   - id 211, email `omar@@mail.example.org` (two `@`)
 - **PII in quarantine.** The `payload` of a quarantined row is the row as JSON, with the published column
-  names. Each of the five PII columns holds the SHA-256 hex digest of its value instead of the value (a null,
-  e.g. a missing phone, stays null); the other columns (`customer_id`, `city`, `country`, `marketing_opt_in`)
-  are kept. The tests check that the original email appears nowhere in the payload.
+  names and every value in clear, the five PII columns included. Quarantine is in Ordering's own `ops`
+  schema, so the team can see what was wrong with the row.
 - **Dataset rules (fail the run).** A repeated `customer_id` fails with `broke unique`. If more than 5 % of the
   input rows are quarantined (more than 15 of 300), the run fails with `broke quarantine threshold`, nothing
   is published, the quarantined rows are kept and the previous snapshot keeps serving.
@@ -106,14 +106,13 @@ uv run pytest ordering/tests/test_customers.py ordering/tests/test_customers_sam
 
 `run.py` prints `customers.customers.customers v1.0.0: published 298, quarantined 2` on the sample data.
 
-| Test file                                                       | What it checks                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`test_customers.py`](../tests/test_customers.py)               | Needs the built mesh. 298 of the 300 customers published, all with a well-formed email; quarantine holds ids 17 and 211 under `email pattern`; the quarantined payload holds the SHA-256 of every PII column and not the email; the contract declares exactly the five PII columns as `restricted`; published rows equal the till rows with the renames; the run log shows 300 / 298 / 2 |
-| [`test_customers_sample.py`](../tests/test_customers_sample.py) | Runs the generator against a temporary root. 300 ids from 1 to 300; exactly customers 17 and 211 have a malformed email; both opt-in values present and never null (roughly 40 to 80 % opted in); names, city and country never null, while phone and postal code are each present for some customers and missing for others; a rerun gives identical rows                               |
+| Test file                                                       | What it checks                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`test_customers.py`](../tests/test_customers.py)               | Needs the built mesh. 298 of the 300 customers published, all with a well-formed email; quarantine holds ids 17 and 211 under `email pattern`; the quarantined payload holds every PII column in clear; the contract tags exactly the five PII columns, each `restricted` and described, and grants only `marketing.campaign_audience`; published rows equal the till rows with the renames; the run log shows 300 / 298 / 2 |
+| [`test_customers_sample.py`](../tests/test_customers_sample.py) | Runs the generator against a temporary root. 300 ids from 1 to 300; exactly customers 17 and 211 have a malformed email; both opt-in values present and never null (roughly 40 to 80 % opted in); names, city and country never null, while phone and postal code are each present for some customers and missing for others; a rerun gives identical rows                                                                   |
 
 ## Failure demos
 
 No demo breaks this product. The [`quarantine`](../../docs/demos.md#quarantine) demo reads its baseline
 quarantine (`customers: 2 quarantined {'email pattern': 2}`) before it breaks `ordering/transactions`. It only
-counts the rows per rule label; the SHA-256 digests of the customers' PII are checked by `test_customers.py`,
-not by the demo.
+counts the rows per rule label; the quarantined values are checked by `test_customers.py`, not by the demo.

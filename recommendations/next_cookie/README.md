@@ -63,7 +63,7 @@ Published table `next_cookie.next_cookie` in `warehouse/recommendations.duckdb`.
 | `basis_product_id` | string          | internal       | no  | required; the cookie the suggestion is based on |
 | `score`            | number (DOUBLE) | internal       | no  | required, between 0 and 1                       |
 
-No column is declared `pii: true`.
+No column is tagged `pii`.
 
 ## What the transform does
 
@@ -133,7 +133,7 @@ Python from the published `products.products`, `transactions.transactions` and
 - the contract declares `score` between 0 and 1;
 - the run exits 0 and prints the products v1 deprecation line above;
 - the contract's id, version, status, three inputs, `customer_id` as the only primary key, a
-  classification on every column and no `pii` property.
+  classification on every column and no `pii` tag.
 
 ## Failure demos
 

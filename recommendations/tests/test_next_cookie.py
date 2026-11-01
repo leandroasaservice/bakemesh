@@ -146,4 +146,4 @@ def test_the_contract_declares_its_three_inputs_with_customer_id_as_the_primary_
     [schema] = contract["schema"]
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["customer_id"]
     assert all("classification" in p for p in schema["properties"])
-    assert not any(c.get("property") == "pii" for p in schema["properties"] for c in p.get("customProperties", []))
+    assert not any("pii" in p.get("tags", []) for p in schema["properties"])

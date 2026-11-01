@@ -102,7 +102,7 @@ def test_the_top_offer_is_null_exactly_when_the_audience_is_empty(world):
         assert (top is None) == (size == 0), franchise_id
 
 
-def test_the_run_succeeds_and_the_contract_declares_no_pii_column(run_result):
+def test_the_run_succeeds_and_the_contract_tags_no_pii_column(run_result):
     assert run_result.returncode == 0, run_result.stderr
     assert "Traceback" not in run_result.stderr
     contract = yaml.safe_load(CONTRACT.read_text())
@@ -120,7 +120,7 @@ def test_the_run_succeeds_and_the_contract_declares_no_pii_column(run_result):
     ]
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["franchise_id"]
     assert all("classification" in p for p in schema["properties"])
-    assert not any(c.get("property") == "pii" for p in schema["properties"] for c in p.get("customProperties", []))
+    assert not any("pii" in p.get("tags", []) for p in schema["properties"])
     assert all(p["classification"] != "restricted" for p in schema["properties"])
 
 

@@ -1,5 +1,6 @@
 # What the tills sold. The card number never leaves the till: only its last four digits are published,
-# declared `pii: true` and `restricted`. The `quality` check below is run by `datacontract test`.
+# tagged `pii` and `restricted`, so products in other domains read them as SHA-256 digests. The
+# `quality` check below is run by `datacontract test`.
 apiVersion: v3.1.0
 kind: DataContract
 id: ordering.transactions
@@ -81,11 +82,10 @@ schema:
         logicalTypeOptions:
           pattern: "^(visa|mastercard|amex)$"
       - name: card_last4
+        description: The last four digits of the payment card; the rest never leaves the till.
         logicalType: string
         classification: restricted
         required: true
         logicalTypeOptions:
           pattern: "^[0-9]{4}$"
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]

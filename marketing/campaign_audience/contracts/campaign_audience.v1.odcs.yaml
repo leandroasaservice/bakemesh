@@ -1,6 +1,7 @@
 # Who the campaign writes to: customers who accepted marketing and have a suggested next cookie, with that
 # cookie's name and price and the franchise they buy from most. first_name and email are republished from
-# ordering.customers, so they stay declared `pii: true` and `restricted` (meshkit refuses them otherwise).
+# ordering.customers, which grants this product them in clear, so they stay `restricted` (meshkit refuses
+# a lower classification) and tagged `pii`.
 # catalog.products is read at major 2 (cents), so this product never sees the deprecation warning.
 apiVersion: v3.1.0
 kind: DataContract
@@ -53,19 +54,17 @@ schema:
         required: true
         unique: true
       - name: first_name
+        description: The customer's first name, from ordering.customers, used to greet them in the campaign.
         logicalType: string
         classification: restricted
         required: true
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: email
+        description: The customer's email address, from ordering.customers; the campaign is sent to it.
         logicalType: string
         classification: restricted
         required: true
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: home_franchise_id
         logicalType: integer
         classification: internal

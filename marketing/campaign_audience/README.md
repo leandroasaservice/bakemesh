@@ -52,12 +52,17 @@ Published table `campaign_audience.campaign_audience`, primary key `customer_id`
 | `offer_price_cents`   | integer         | internal       | no      | required, minimum 1           |
 | `score`               | number (DOUBLE) | internal       | no      | required, between 0 and 1     |
 
-**PII propagation (MK-28).** `ordering.customers` declares `first_name` and `email` as `pii: true` with
-`classification: restricted`. This product republishes both, so it declares them `pii: true` and
-`restricted` too. meshkit enforces this by name: if a published property has the same name as an upstream
-`pii: true` property but is not itself `pii: true`, the run is refused (`pii propagation`). The match is
-by name only, so a renamed column would not be caught. Because they are declared PII, a quarantined row
-would carry their SHA-256 digests instead of the values (MK-24). See
+**Clear access (MK-24).** `ordering.customers` is another domain, so by default this product would read
+its `restricted` columns as SHA-256 digests. The campaign has to write to real people, so the customers
+contract grants `marketing.campaign_audience` clear access under `roles`. `card_last4` in
+`ordering.transactions` is not granted, but this product does not read it.
+
+**Restricted propagation (MK-28).** `ordering.customers` classifies `first_name` and `email` as
+`restricted` and tags them `pii`. This product republishes both, so it classifies them `restricted` too,
+tags them `pii` and describes them. meshkit enforces the classification by name: if a published property
+has the same name as an upstream `restricted` property but is not itself `restricted`, the run is refused
+(`restricted propagation`). A renamed column would not be caught. Products in Marketing, such as
+`franchise_campaign_summary`, read these columns in clear. See
 [contracts.md](../../docs/contracts.md#classification-and-pii).
 
 ## What the transform does
@@ -130,8 +135,8 @@ SQL.
 - `first_name` and `email` equal the published customers' values;
 - the run exits 0 and prints no "deprecated" warning;
 - the contract id, version and status, the five `inputs` (including `products.v2`), the column list and
-  order, the primary key, that every column declares a `classification`, and the pii set (`first_name`,
-  `email`, both restricted).
+  order, the primary key, that every column declares a `classification`, and the set tagged `pii`
+  (`first_name`, `email`, both restricted).
 
 ## Failure demos
 

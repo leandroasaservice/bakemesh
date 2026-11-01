@@ -1,6 +1,6 @@
-# The customers of the tills. Everything that identifies a person is declared `pii: true` and
-# `restricted`; meshkit hashes those columns when it quarantines a row, so bad rows stay inspectable
-# without leaking the person.
+# The customers of the tills. Everything that identifies a person is tagged `pii` and `restricted`.
+# Products in other domains read the restricted columns as SHA-256 digests; marketing.campaign_audience
+# is granted them in clear under `roles`, because it sends the campaign.
 apiVersion: v3.1.0
 kind: DataContract
 id: ordering.customers
@@ -20,6 +20,10 @@ slaProperties:
   - property: frequency
     value: 1
     unit: day
+roles:
+  - role: marketing.campaign_audience
+    access: restricted
+    description: Sends the campaign, so it needs the customers' real names and emails.
 customProperties:
   - property: quarantine_threshold_pct
     value: 5
@@ -35,40 +39,35 @@ schema:
         required: true
         unique: true
       - name: first_name
+        description: The customer's first name, as given at the till.
         logicalType: string
         classification: restricted
         required: true
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: last_name
+        description: The customer's last name, as given at the till.
         logicalType: string
         classification: restricted
         required: true
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: email
+        description: The customer's email address; campaigns are sent to it.
         logicalType: string
         classification: restricted
         required: true
         logicalTypeOptions:
           pattern: '^[^@\s]+@[^@\s]+\.[a-z]{2,}$'
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: phone
+        description: The customer's phone number, when they gave one.
         logicalType: string
         classification: restricted
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: postal_code
+        description: The customer's postal code; with city, it narrows them down to a few households.
         logicalType: string
         classification: restricted
-        customProperties:
-          - property: pii
-            value: true
+        tags: [pii]
       - name: city
         logicalType: string
         classification: internal

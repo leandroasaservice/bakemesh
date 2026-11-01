@@ -1,10 +1,9 @@
 """BH-03 e2e: ordering/customers on the real mesh. Run `task sample run` first (shared warehouse, not parallel-safe).
 
-Expectations come from the spec (BH-01/BH-03, MK-24) and from the till's own rows read in Python, not from the
+Expectations come from the spec (BH-01/BH-03, MK-08, MK-24) and from the till's own rows read in Python, not from the
 transform SQL. The quarantine table is append-only, so every read is filtered by the latest run's id.
 """
 
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -27,10 +26,6 @@ def query(sql: str, *params) -> list[tuple]:
         return con.execute(sql, list(params)).fetchall()
     finally:
         con.close()
-
-
-def sha256(value: str) -> str:
-    return hashlib.sha256(value.encode()).hexdigest()
 
 
 @pytest.fixture(scope="module")
@@ -69,23 +64,20 @@ def test_quarantine_holds_ids_17_and_211_on_the_email_pattern_rule(latest_run):
     assert {json.loads(payload)["customer_id"] for _, payload in rows} == PLANTED
 
 
-def test_the_quarantined_payload_holds_the_sha256_of_the_email_and_not_the_email(latest_run, till):
+def test_the_quarantined_payload_holds_the_till_values_in_clear_for_ordering(latest_run, till):
     rows = query("SELECT payload FROM ops.customers__customers__quarantine WHERE run_id = ?", latest_run)
     for (payload,) in rows:
         row = json.loads(payload)
         original = till[row["customer_id"]]
-        assert row["email"] == sha256(original["email_address"])
-        assert re.fullmatch(r"[0-9a-f]{64}", row["email"])
-        assert original["email_address"] not in payload
-        # every PII column is hashed, a null stays null, the rest is kept as is (MK-24)
+        # quarantine is in ordering's own ops schema, so the producer sees the restricted values (MK-08)
         for column, source in {
             "first_name": "first_name",
             "last_name": "last_name",
+            "email": "email_address",
             "phone": "phone_number",
             "postal_code": "postal_zip_code",
         }.items():
-            value = original[source]
-            assert row[column] == (None if value is None else sha256(value))
+            assert row[column] == original[source]
         assert (row["city"], row["country"], row["marketing_opt_in"]) == (
             original["city"],
             original["country"],
@@ -93,13 +85,14 @@ def test_the_quarantined_payload_holds_the_sha256_of_the_email_and_not_the_email
         )
 
 
-def test_the_contract_declares_the_five_pii_properties_restricted_and_nothing_else_pii():
-    [customers] = yaml.safe_load(CONTRACT.read_text())["schema"]
+def test_the_contract_tags_the_five_pii_properties_restricted_and_nothing_else_pii():
+    doc = yaml.safe_load(CONTRACT.read_text())
+    [customers] = doc["schema"]
     pii, restricted = set(), set()
     for prop in customers["properties"]:
-        flags = {c["property"]: c["value"] for c in prop.get("customProperties", [])}
-        if flags.get("pii") is True:
+        if "pii" in prop.get("tags", []):
             pii.add(prop["name"])
+            assert prop.get("description"), f"{prop['name']} is pii but has no description"
         if prop["classification"] == "restricted":
             restricted.add(prop["name"])
     assert pii == PII
@@ -110,6 +103,8 @@ def test_the_contract_declares_the_five_pii_properties_restricted_and_nothing_el
         by_name["marketing_opt_in"]["logicalType"] == "boolean" and by_name["marketing_opt_in"].get("required") is True
     )
     assert "pattern" in by_name["email"]["logicalTypeOptions"]
+    # only the campaign is granted the restricted columns in clear (MK-24)
+    assert [(r["role"], r["access"]) for r in doc["roles"]] == [("marketing.campaign_audience", "restricted")]
 
 
 def test_the_published_rows_equal_the_till_with_its_columns_renamed(till):

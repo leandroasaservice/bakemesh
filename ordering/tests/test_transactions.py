@@ -1,10 +1,9 @@
 """BH-04/BH-05 e2e: ordering/transactions on the real mesh. Run `task sample run` first (shared warehouse, not parallel-safe).
 
-Expectations come from the spec (BH-01/BH-04/BH-05, MK-24) and from the till's own rows read in Python, not from the
+Expectations come from the spec (BH-01/BH-04/BH-05, MK-08) and from the till's own rows read in Python, not from the
 transform SQL. The quarantine table is append-only, so every read is filtered by the latest run's id.
 """
 
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -83,12 +82,12 @@ def test_no_card_number_is_published_and_card_last4_is_the_last_four_digits_of_t
         assert not values & full, f"{column} publishes a full card number"
 
 
-def test_the_quarantined_payload_hashes_card_last4_and_never_holds_the_card_number(latest_run, till):
+def test_the_quarantined_payload_keeps_card_last4_in_clear_and_never_holds_the_card_number(latest_run, till):
     rows = query("SELECT payload FROM ops.transactions__transactions__quarantine WHERE run_id = ?", latest_run)
     for (payload,) in rows:
         row = json.loads(payload)
         original = till[row["transaction_id"]]
-        assert row["card_last4"] == hashlib.sha256(original["card_number"][-4:].encode()).hexdigest()
+        assert row["card_last4"] == original["card_number"][-4:]
         assert original["card_number"] not in payload
         assert row["quantity"] == 0 and row["payment_method"] == original["payment_method"]
 
@@ -99,15 +98,11 @@ def test_the_total_rule_holds_on_every_published_row_recomputed_in_python():
     assert all(total == quantity * price for quantity, price, total in rows)
 
 
-def test_the_contract_declares_only_card_last4_pii_and_restricted_and_carries_the_quality_check():
+def test_the_contract_tags_only_card_last4_pii_and_restricted_and_carries_the_quality_check():
     contract = yaml.safe_load(CONTRACT.read_text())
     assert (contract["id"], contract["version"], contract["status"]) == ("ordering.transactions", "1.0.0", "active")
     [transactions] = contract["schema"]
-    pii = {
-        p["name"]
-        for p in transactions["properties"]
-        if {c["property"]: c["value"] for c in p.get("customProperties", [])}.get("pii") is True
-    }
+    pii = {p["name"] for p in transactions["properties"] if "pii" in p.get("tags", [])}
     restricted = {p["name"] for p in transactions["properties"] if p["classification"] == "restricted"}
     assert pii == restricted == {"card_last4"}
     [check] = transactions["quality"]

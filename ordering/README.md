@@ -61,9 +61,10 @@ graph LR
 
 For each of these, meshkit finds the table through the Ordering contract's `servers` entry, exposes only
 the columns the contract declares, and fails the consumer's run before its transform if the table does not
-honour the contract. Because `customers` and `transactions` declare PII columns, a consumer that
-republishes a column of the same name must also declare it `pii: true` (see
-[contracts.md](../docs/contracts.md#classification-and-pii)).
+honour the contract. `customers` and `transactions` have `restricted` columns (their PII): a consumer of
+another domain reads them as SHA-256 digests unless the contract grants it clear access, as `customers`
+grants `marketing.campaign_audience`. A consumer that republishes a column of the same name must also
+classify it `restricted` (see [contracts.md](../docs/contracts.md#classification-and-pii)).
 
 ## Run order in the mesh
 
