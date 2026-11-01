@@ -649,3 +649,52 @@ def test_the_panels_and_legend_escape_every_value_they_draw(page, html):
     panel = html(page.run(f"const G = PortalGraph.create(DATA); return G.panel({json.dumps('d:' + EVIL)}, G.all());",
                            data=evil_domain))  # fmt: skip
     assert panel.find_all("img") == [] and panel.find("h3").raw() == EVIL
+
+
+# --- found by the Verifier ---------------------------------------------------------------------------------------
+
+
+def test_a_node_shown_again_after_a_filter_hid_it_starts_at_its_row_place(page):
+    got = run(page, """
+        const sim = G.layout();
+        const full = shownFor('');
+        sim.show(full, true);
+        sim.settle();
+        const settled = sim.positions();
+        sim.show(shownFor('', {domain: 'procurement'}), false);
+        sim.settle();
+        sim.show(shownFor(''), false);
+        return {settled, again: sim.positions(), places: G.rowPlaces(full.nodes)};
+    """)  # fmt: skip
+    place = got["places"][CUS]
+    assert (place["x"], place["y"]) == (-40, 0)
+    assert got["again"][CUS] == {"x": -40, "y": 0} and got["settled"][CUS] != got["again"][CUS]
+    # what stayed shown through the filter (supply_risk and its 3 context nodes) kept its place
+    hidden_then = {n for n in got["settled"] if n not in {SR, ING, P2, TR}}
+    for node in hidden_then:
+        assert got["again"][node] == {"x": got["places"][node]["x"], "y": got["places"][node]["y"]}, node
+
+
+def test_moving_the_catalog_bubble_moves_its_3_products_by_one_offset(page):
+    got = run(page, SETTLED + """
+        const before = sim.positions();
+        sim.moveDomain("catalog", 90, -60);
+        const moved = sim.positions();
+        sim.release();
+        sim.settle();
+        const after = sim.positions();
+        const bs = G.bubbles(v, after);
+        const xs = Object.values(after).map((p) => p.x), ys = Object.values(after).map((p) => p.y);
+        let inTwo = 0;
+        for (let x = Math.min(...xs) - 200; x <= Math.max(...xs) + 200; x += 7)
+          for (let y = Math.min(...ys) - 200; y <= Math.max(...ys) + 200; y += 7)
+            if (bs.filter((b) => PortalGraph.inside(b.members, b.others, x, y)).length > 1) inTwo++;
+        return {before, moved, inTwo};
+    """)  # fmt: skip
+    b, m = got["before"], got["moved"]
+    for node in (ING, P1, P2):
+        assert m[node]["x"] == pytest.approx(b[node]["x"] + 90) and m[node]["y"] == pytest.approx(b[node]["y"] - 60), (
+            node
+        )
+    assert all(m[k] == b[k] for k in b if k not in {ING, P1, P2})
+    assert got["inTwo"] == 0

@@ -10,8 +10,11 @@ The real mesh must have been run (``task up``): its ports must have runs to be `
 """
 
 import copy
+import json
 import re
+import shutil
 import sqlite3
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -591,15 +594,64 @@ def test_the_page_loads_nothing_from_the_network_and_inlines_the_vendored_cytosc
     assert 'layout: { name: "preset" }' in scripts["portal-ui"]
 
 
+# ui.js under Node, on a document of stub elements and with no Cytoscape: drawing the graph throws.
+UI_STUB = """
+const listeners = {};
+const els = {};
+function element(id) {
+  return {
+    id, textContent: "", innerHTML: "", hidden: false, value: "", checked: false, className: "", offsetHeight: 40,
+    dataset: {}, style: { setProperty() {}, removeProperty() {} },
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    addEventListener(type, fn) { (listeners[id + ":" + type] ||= []).push(fn); },
+    append() {}, replaceChildren() { this.innerHTML = ""; }, querySelectorAll() { return []; },
+    querySelector() { return null; }, scrollIntoView() {}, focus() {},
+  };
+}
+globalThis.window = globalThis;
+globalThis.document = {
+  getElementById(id) { return id === "portal-data" ? { textContent: PAGE_DATA } : (els[id] ||= element(id)); },
+  createElement(tag) { return element(tag); },
+  documentElement: { style: { setProperty() {} } },
+  addEventListener(type, fn) { (listeners["document:" + type] ||= []).push(fn); },
+};
+globalThis.addEventListener = (type, fn) => { (listeners["window:" + type] ||= []).push(fn); };
+globalThis.location = { hash: "", pathname: "/index.html", search: "" };
+globalThis.history = { replaceState() {} };
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+globalThis.requestAnimationFrame = () => 0;
+"""
+
+UI_RUNNER = """
+const fs = require("fs"), vm = require("vm");
+const job = JSON.parse(fs.readFileSync(0, "utf8"));
+const ctx = { TextEncoder, TextDecoder, console, PAGE_DATA: job.data };
+vm.createContext(ctx);
+for (const code of job.scripts) vm.runInContext(code, ctx);
+process.stdout.write(JSON.stringify(vm.runInContext("(() => {" + job.body + "})()", ctx)));
+"""
+
+
 def test_the_page_says_the_graph_could_not_be_drawn_when_drawing_throws(page_html):
-    ui = scripts_of(page_html)["portal-ui"]
+    scripts = scripts_of(page_html)
+    assert "portal-cytoscape" in scripts  # the real page has it; this run leaves it out, so `cytoscape` is undefined
+    order = ["portal-unicode61", "portal-search", "portal-filters", "portal-graph", "portal-ui"]
+    body = """
+        const message = els["graph-message"];
+        const drawn = { text: message.textContent, hidden: message.hidden };
+        els.q.value = "email";
+        for (const fn of listeners["q:input"]) fn();
+        return { drawn, cards: (els.app.innerHTML.match(/<article /g) || []).length,
+                 count: els.count.textContent, graph: els.graph.innerHTML };
+    """
+    job = {"scripts": [UI_STUB, *[scripts[s] for s in order]], "data": scripts["portal-data"], "body": body}
+    proc = subprocess.run(
+        [shutil.which("node"), "-e", UI_RUNNER], input=json.dumps(job), capture_output=True, text=True
+    )
+    assert proc.returncode == 0, proc.stderr  # drawing threw, and the page went on
+    got = json.loads(proc.stdout)
     message = "The lineage graph could not be drawn; each card's Reads and Read by list the same links."
-    assert ui.count(message) == 1
-    draw = ui[ui.index("function drawGraph()") :]
-    body = draw[: draw.index("graphMessage(GRAPH_FAILED)")]
-    # every call that can throw while drawing - Cytoscape missing or failing - sits inside the try that shows it
-    assert "try {" in body and "cytoscape({" in body[body.index("try {") :] and "} catch (e) {" in body
-    # the search, filters and cards start whatever the graph does: drawing comes first, and cannot stop them
-    start = ui[ui.index("/* --- start ---") :]
-    assert start.index("drawGraph();") < start.index("update();") < start.index("readAddress();")
+    assert got["drawn"] == {"text": message, "hidden": False}
+    assert got["cards"] == 2 and got["count"] == "2 of 11 products"  # search and filters work as before
     assert "The lineage graph needs internet access" not in page_html

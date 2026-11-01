@@ -1,4 +1,6 @@
-"""Which contracts the index holds (criterion 15)."""
+"""Which contracts the index holds (criterion 15), and its domains table (lineage-graph door 2)."""
+
+import pytest
 
 from meshportal import index
 
@@ -65,3 +67,22 @@ def test_a_wrapped_readme_paragraph_is_one_line_with_markdown_as_written(mesh):
         "Catalog owns `items` and the **menu**, a list wrapped in the middle of a sentence (see [the guide](docs/guide.md))."
     )
     assert "\n" not in description
+
+
+@pytest.mark.parametrize(
+    "readme",
+    [
+        b"# Catalog\n\n## Overview\n\nCatalog sells cookies.\n",
+        b"# Catalog\n\n- the menu\n- the feed\n  wrapped list item\n\nCatalog sells cookies.\n",
+        b"# Catalog\n\n```sh\ntask up\n```\n\nCatalog sells cookies.\n",
+        b"Catalog\n=======\n\nCatalog sells cookies.\n",
+        b"\xef\xbb\xbf# Catalog\n\nCatalog sells cookies.\n",
+    ],
+    ids=["subheading", "list", "fence", "setext", "bom"],
+)
+def test_the_first_paragraph_skips_what_comes_before_it(mesh, readme):
+    mesh.add("catalog", "items", "items.v1.odcs.yaml", mesh.contract("catalog.items", "catalog", "items",
+                                                                     [mesh.obj("items", mesh.prop("sku"))]))  # fmt: skip
+    (mesh.root / "catalog" / "README.md").write_bytes(readme)
+    con = index.build(mesh.root)
+    assert con.execute("SELECT description FROM domains").fetchone() == ("Catalog sells cookies.",)

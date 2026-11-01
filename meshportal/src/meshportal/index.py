@@ -183,7 +183,7 @@ def _insert_domains(con: sqlite3.Connection, root: Path, outputs: list[Contract]
     for domain in sorted({c.domain for c in outputs if c.domain}):
         readme = root / domain / "README.md"
         if readme.is_file():
-            text = readme.read_text(encoding="utf-8", errors="replace")
+            text = readme.read_text(encoding="utf-8-sig", errors="replace")
             con.execute("INSERT INTO domains VALUES (?, ?, ?)", [domain, _rel(root, readme), first_paragraph(text)])
         else:
             con.execute("INSERT INTO domains VALUES (?, NULL, NULL)", [domain])
@@ -191,22 +191,48 @@ def _insert_domains(con: sqlite3.Connection, root: Path, outputs: list[Contract]
 
 # A line that starts a Markdown block other than a paragraph: a heading, a fence, a list item, a quote, a table, HTML.
 NOT_PROSE = re.compile(r"^(#|```|~~~|[-*+]\s|\d+[.)]\s|>|\||<)")
+SETEXT = re.compile(r"^(=+|-+)$")
+
+
+def _after_title(lines: list[str]) -> int:
+    """The index of the first line after the title: a ``# `` line, or a line underlined with ``=`` or ``-``."""
+    i = 0
+    while i < len(lines) and not lines[i].strip():
+        i += 1
+    if i < len(lines) and lines[i].startswith("# "):
+        return i + 1
+    if i + 1 < len(lines) and lines[i].strip() and SETEXT.match(lines[i + 1].strip()):
+        return i + 2
+    return i
 
 
 def first_paragraph(markdown: str) -> str | None:
-    """The first paragraph after the title, its lines joined with single spaces and its Markdown as written."""
-    lines = [line.strip() for line in markdown.splitlines()]
-    i = 0
-    while i < len(lines) and not lines[i]:
-        i += 1
-    if i < len(lines) and lines[i].startswith("# "):
-        i += 1
-    while i < len(lines) and not lines[i]:
-        i += 1
-    paragraph = []
-    while i < len(lines) and lines[i] and not NOT_PROSE.match(lines[i]):
-        paragraph.append(lines[i])
-        i += 1
+    """The first paragraph after the title, its lines joined with single spaces and its Markdown as written.
+
+    Headings, lists, quotes, tables, HTML and fenced code before it are skipped; a README with no paragraph gives
+    ``None``. The title is a ``# `` line or a line underlined with ``=``.
+    """
+    lines = markdown.splitlines()
+    fence = None  # inside fenced code: the fence that closes it
+    skipping = False  # inside a block that is not a paragraph, up to the next blank line
+    paragraph: list[str] = []
+    for raw in lines[_after_title(lines) :]:
+        line = raw.strip()
+        if fence:
+            fence = None if line.startswith(fence) else fence
+        elif not line:
+            if paragraph:
+                break
+            skipping = False
+        elif line.startswith(("```", "~~~")) or NOT_PROSE.match(line) or SETEXT.match(line):
+            if paragraph:
+                break
+            if line.startswith(("```", "~~~")):
+                fence = line[:3]
+            else:
+                skipping = True
+        elif paragraph or not (skipping or raw[0].isspace()):
+            paragraph.append(line)
     return " ".join(paragraph) or None
 
 

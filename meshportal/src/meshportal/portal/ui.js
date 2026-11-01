@@ -13,6 +13,7 @@
   const COPIED_MS = 1500;
   const FIT_PADDING = 90; // room for the bubbles around the dots and their names above
   const ZOOM_STEP = 1.25;
+  const TAP_SLOP = { mouse: 4, touch: 8 }; // px a press may wander and stay a tap, as Cytoscape allows on a node
   const TEXT_INPUTS = new Set(["text", "search", "email", "url", "tel", "password", "number", ""]);
 
   const $ = (id) => document.getElementById(id);
@@ -536,13 +537,18 @@
       const domain = domainAt(e.position);
       if (!domain) return;
       cy.userPanningEnabled(false);
-      carried = { domain, last: { ...e.position }, moved: false };
+      const touch = Boolean(e.originalEvent && e.originalEvent.type.startsWith("touch"));
+      carried = { domain, last: { ...e.position }, from: { ...e.renderedPosition }, slop: TAP_SLOP[touch ? "touch" : "mouse"], moved: false };
     });
     cy.on("tapdrag", (e) => {
       if (!carried) return;
+      if (!carried.moved) {
+        const r = e.renderedPosition;
+        if (Math.hypot(r.x - carried.from.x, r.y - carried.from.y) <= carried.slop) return; // still a tap
+        carried.moved = true;
+      }
       const dx = e.position.x - carried.last.x;
       const dy = e.position.y - carried.last.y;
-      if (Math.abs(dx) + Math.abs(dy) > 0.5) carried.moved = true;
       carried.last = { ...e.position };
       sim.moveDomain(carried.domain, dx, dy);
       place();

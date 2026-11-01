@@ -287,11 +287,14 @@
       let alpha = 0;
       let target = 0;
 
+      // A node shown before keeps its place; one the last view did not show starts at its row place, even when a
+      // filter had shown it earlier.
       function show(next, reset) {
+        const before = new Set(view.nodes);
         view = next;
         const places = rowPlaces(view.nodes);
         for (const id of view.nodes) {
-          if (!reset && sim.has(id)) continue;
+          if (!reset && before.has(id)) continue;
           sim.set(id, { x: places[id].x, y: places[id].y, vx: 0, vy: 0, fixed: false });
         }
         alpha = Math.max(alpha, reset ? 1 : 0.8);
