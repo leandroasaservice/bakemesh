@@ -213,7 +213,7 @@ def test_show_catalog_products_v1_is_superseded_and_still_read(run):
 def test_show_supply_risk_counts_its_quality_rules_per_port(run):
     lines = card(run, "procurement.supply_risk")
     counts = [int(line.split(": ")[1]) for line in lines if line.startswith("    quality rules: ")]
-    assert len(counts) == 2 and sum(counts) == 4
+    assert counts == [3, 1]  # product_risk, then ingredient_exposure: 4 in all
 
 
 # --- build -----------------------------------------------------------------------------------------------------------
