@@ -491,15 +491,16 @@ def style_of(page_html) -> str:
 
 
 def tokens(css: str) -> tuple[dict, dict]:
-    """The custom properties of the light ``:root`` and of the dark one, under ``prefers-color-scheme: dark``."""
-    dark_at = css.index("@media (prefers-color-scheme: dark)")
-    light_block = css[css.index(":root {") : dark_at]
+    """The custom properties of the light scheme (``:root[data-theme="light"]``) and of the dark one (``:root``)."""
+    dark_at = css.index(":root {")
+    light_at = css.index(':root[data-theme="light"] {')
     dark_block = css[dark_at : css.index("\n}\n", dark_at)]
+    light_block = css[light_at : css.index("\n}\n", light_at)]
 
     def props(block):
         return {k: v.strip() for k, v in re.findall(r"(--[\w-]+):\s*([^;]+);", block)}
 
-    return props(light_block), props(dark_block)
+    return {**props(dark_block), **props(light_block)}, props(dark_block)  # light is the root and its overrides
 
 
 def luminance(hex_colour: str) -> float:
@@ -612,7 +613,7 @@ globalThis.window = globalThis;
 globalThis.document = {
   getElementById(id) { return id === "portal-data" ? { textContent: PAGE_DATA } : (els[id] ||= element(id)); },
   createElement(tag) { return element(tag); },
-  documentElement: { style: { setProperty() {} } },
+  documentElement: { attributes: {}, style: { setProperty() {} }, setAttribute(k, v) { this.attributes[k] = v; } },
   addEventListener(type, fn) { (listeners["document:" + type] ||= []).push(fn); },
 };
 globalThis.addEventListener = (type, fn) => { (listeners["window:" + type] ||= []).push(fn); };
@@ -627,16 +628,33 @@ UI_RUNNER = """
 const fs = require("fs"), vm = require("vm");
 const job = JSON.parse(fs.readFileSync(0, "utf8"));
 const ctx = { TextEncoder, TextDecoder, console, PAGE_DATA: job.data };
+if (job.storage) {
+  const store = { ...job.storage };
+  ctx.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, store };
+}
 vm.createContext(ctx);
 for (const code of job.scripts) vm.runInContext(code, ctx);
 process.stdout.write(JSON.stringify(vm.runInContext("(() => {" + job.body + "})()", ctx)));
 """
 
 
+UI_SCRIPTS = ["portal-unicode61", "portal-search", "portal-filters", "portal-graph", "portal-ui"]
+
+
+def run_ui(scripts: dict, body: str, storage: dict | None = None):
+    job = {"scripts": [UI_STUB, *[scripts[s] for s in UI_SCRIPTS]], "data": scripts["portal-data"], "body": body}
+    if storage is not None:
+        job["storage"] = storage
+    proc = subprocess.run(
+        [shutil.which("node"), "-e", UI_RUNNER], input=json.dumps(job), capture_output=True, text=True
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
 def test_the_page_says_the_graph_could_not_be_drawn_when_drawing_throws(page_html):
     scripts = scripts_of(page_html)
     assert "portal-cytoscape" in scripts  # the real page has it; this run leaves it out, so `cytoscape` is undefined
-    order = ["portal-unicode61", "portal-search", "portal-filters", "portal-graph", "portal-ui"]
     body = """
         const message = els["graph-message"];
         const drawn = { text: message.textContent, hidden: message.hidden };
@@ -645,13 +663,41 @@ def test_the_page_says_the_graph_could_not_be_drawn_when_drawing_throws(page_htm
         return { drawn, cards: (els.app.innerHTML.match(/<article /g) || []).length,
                  count: els.count.textContent, graph: els.graph.innerHTML };
     """
-    job = {"scripts": [UI_STUB, *[scripts[s] for s in order]], "data": scripts["portal-data"], "body": body}
-    proc = subprocess.run(
-        [shutil.which("node"), "-e", UI_RUNNER], input=json.dumps(job), capture_output=True, text=True
-    )
-    assert proc.returncode == 0, proc.stderr  # drawing threw, and the page went on
-    got = json.loads(proc.stdout)
+    got = run_ui(scripts, body)  # drawing threw, and the page went on
     message = "The lineage graph could not be drawn; each card's Reads and Read by list the same links."
     assert got["drawn"] == {"text": message, "hidden": False}
     assert got["cards"] == 2 and got["count"] == "2 of 11 products"  # search and filters work as before
     assert "The lineage graph needs internet access" not in page_html
+
+
+# --- the name and the colour scheme (user, 2026-11-01) --------------------------------------------------------------
+
+
+def test_the_page_is_named_bakemesh_portal_and_opens_dark_with_a_light_switch(page_html):
+    tree = parse(page_html)
+    assert tree.find("title").text() == "bakemesh portal" and tree.find("h1").text() == "bakemesh portal"
+    switch = tree.find("div", "theme")
+    assert [(b.text(), b.attrs["data-theme-set"], b.attrs["aria-pressed"]) for b in switch.find_all("button")] == [
+        ("Dark", "dark", "true"), ("Light", "light", "false"),
+    ]  # fmt: skip
+    css = style_of(page_html)
+    assert "prefers-color-scheme" not in css  # the system's setting no longer decides
+    dark_root = css[css.index(":root {") : css.index("\n}\n", css.index(":root {"))]
+    assert "color-scheme: dark;" in dark_root and "--bg: #17140f;" in dark_root
+    light_root = css[css.index(':root[data-theme="light"] {') :]
+    assert "color-scheme: light;" in light_root[: light_root.index("}")]
+
+    scripts = scripts_of(page_html)
+    press = """
+        const opened = document.documentElement.attributes["data-theme"];
+        const light = { dataset: { themeSet: "light" } };
+        for (const fn of listeners["theme:click"]) fn({ target: { closest: () => light } });
+        return { opened, after: document.documentElement.attributes["data-theme"],
+                 stored: typeof localStorage === "undefined" ? null : localStorage.store["bakemesh-portal-theme"] };
+    """
+    assert run_ui(scripts, press, storage={}) == {"opened": "dark", "after": "light", "stored": "light"}
+    # a choice made before is how the page opens; with no storage at all it opens dark and still switches
+    reopened = run_ui(scripts, 'return document.documentElement.attributes["data-theme"];',
+                      storage={"bakemesh-portal-theme": "light"})  # fmt: skip
+    assert reopened == "light"
+    assert run_ui(scripts, press) == {"opened": "dark", "after": "light", "stored": None}

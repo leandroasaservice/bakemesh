@@ -3,14 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<title>Mesh portal</title>
+<meta name="color-scheme" content="dark light">
+<title>bakemesh portal</title>
 <style><!--portal:style.css--></style>
 </head>
 <body>
 <div class="awning" aria-hidden="true"></div>
 <header class="top">
-<h1>Mesh portal</h1>
+<div class="title-row">
+<h1>bakemesh portal</h1>
+<div class="theme" id="theme" role="group" aria-label="Colour scheme">
+<button type="button" data-theme-set="dark" aria-pressed="true">Dark</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+</div>
+</div>
 <p id="built" class="built"></p>
 </header>
 <div class="bar" id="bar" role="search">

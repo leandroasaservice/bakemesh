@@ -1,9 +1,38 @@
 /* The portal, dressed as a bakery: flour cream and crust brown, an awning across the top, recipe cards, price tags,
    the lineage graph on baking paper. System fonts only (the page runs from disk): an old-style serif for headings, the
-   system sans for text. Light and dark by the system's setting. Each domain has a bakery colour, a hue for borders,
-   dots and edges and a tint for its bubble, given to the domains in name order (slot 1 to 5). */
+   system sans for text. Dark by default; the Dark | Light switch in the header sets `data-theme="light"` on the root.
+   Each domain has a bakery colour, a hue for borders, dots and edges and a tint for its bubble, given to the domains
+   in name order (slot 1 to 5). */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --bg: #17140f;
+  --surface: #211d16;
+  --text: #ece5d8;
+  --muted: #a39a8a;
+  --line: #3a342a;
+  --accent: #e8b074;
+  --accent-bg: #3a2c1a;
+  --ok: #7fcf93;
+  --warn: #f0a070;
+  --code-bg: #2a251c;
+  --bar-height: 8rem;
+  --d1-hue: #e3b15a; /* wheat crust */
+  --d1-tint: #3a2d14;
+  --d2-hue: #e7839c; /* raspberry jam */
+  --d2-tint: #3b1d25;
+  --d3-hue: #a9c77a; /* pistachio */
+  --d3-tint: #26301a;
+  --d4-hue: #7fcdbe; /* mint icing */
+  --d4-tint: #173029;
+  --d5-hue: #9da9e0; /* blueberry */
+  --d5-tint: #1f2440;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
   --bg: #fbf8f3;
   --surface: #ffffff;
   --text: #231f1a;
@@ -14,45 +43,16 @@
   --ok: #2d6a3e;
   --warn: #9a3412;
   --code-bg: #f1ece3;
-  --bar-height: 8rem;
-  --d1-hue: #b7791f; /* wheat crust */
+  --d1-hue: #b7791f;
   --d1-tint: #f7e7c6;
-  --d2-hue: #b4405e; /* raspberry jam */
+  --d2-hue: #b4405e;
   --d2-tint: #f6dde3;
-  --d3-hue: #5f7f2e; /* pistachio */
+  --d3-hue: #5f7f2e;
   --d3-tint: #e4edd3;
-  --d4-hue: #2f8273; /* mint icing */
+  --d4-hue: #2f8273;
   --d4-tint: #d6ede8;
-  --d5-hue: #4a5a9a; /* blueberry */
+  --d5-hue: #4a5a9a;
   --d5-tint: #dee2f2;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17140f;
-    --surface: #211d16;
-    --text: #ece5d8;
-    --muted: #a39a8a;
-    --line: #3a342a;
-    --accent: #e8b074;
-    --accent-bg: #3a2c1a;
-    --ok: #7fcf93;
-    --warn: #f0a070;
-    --code-bg: #2a251c;
-    --d1-hue: #e3b15a;
-    --d1-tint: #3a2d14;
-    --d2-hue: #e7839c;
-    --d2-tint: #3b1d25;
-    --d3-hue: #a9c77a;
-    --d3-tint: #26301a;
-    --d4-hue: #7fcdbe;
-    --d4-tint: #173029;
-    --d5-hue: #9da9e0;
-    --d5-tint: #1f2440;
-  }
 }
 
 .slot-1 {
@@ -154,6 +154,36 @@ code {
   font-size: 2.1rem;
   line-height: 1.1;
   letter-spacing: 0.01em;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* The colour scheme switch: two halves of one pill, the chosen one filled. */
+.theme {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.theme button {
+  border: 0;
+  border-radius: 0;
+  padding: 2px 14px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.theme button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
 }
 
 .built, .none, .meta, .label {

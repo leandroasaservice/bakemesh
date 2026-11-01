@@ -229,7 +229,7 @@
     p.hidden = !text;
   }
 
-  // The page's colours and faces, read from the CSS so the graph follows the light and dark schemes.
+  // The page's colours and faces, read from the CSS so the graph follows the dark and light schemes.
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
@@ -597,12 +597,6 @@
         paintBubbles();
       }).observe(graph);
     }
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        cy.style(PortalGraph.style(colours()));
-        paintBubbles();
-      });
-    }
   }
 
   panel.addEventListener("click", (e) => {
@@ -623,6 +617,40 @@
 
   window.PortalUI = { select };
 
+  /* --- the colour scheme ------------------------------------------------------------------------------------------ */
+
+  // Dark unless the reader picks Light; the choice is remembered in this browser, and the page works without it.
+  const THEME_KEY = "bakemesh-portal-theme";
+
+  function storedTheme() {
+    try {
+      return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+    } catch (e) {
+      return "dark"; // storage blocked, e.g. a private window: the default stands
+    }
+  }
+
+  function setTheme(theme, remember) {
+    document.documentElement.setAttribute("data-theme", theme);
+    for (const b of $("theme").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.themeSet === theme));
+    if (remember) {
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch (e) {
+        /* not remembered; this visit still switches */
+      }
+    }
+    if (cy) {
+      cy.style(PortalGraph.style(colours()));
+      paintBubbles();
+    }
+  }
+
+  $("theme").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-theme-set]");
+    if (button) setTheme(button.dataset.themeSet, true);
+  });
+
   /* --- start ----------------------------------------------------------------------------------------------------- */
 
   $("built").textContent = F.headerText(data);
@@ -639,6 +667,7 @@
   measureBar();
   if (window.ResizeObserver) new ResizeObserver(measureBar).observe($("bar"));
 
+  setTheme(storedTheme(), false);
   drawGraph();
   update();
   readAddress();
