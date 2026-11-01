@@ -127,9 +127,9 @@ the site repo and moves to its own repository before implementation; nothing her
 
 ## Handoff
 
-- **Feature**: meshkit and bakehouse-mesh are both done. Repo is `bakemesh/` itself (git, branch main, no remote).
-- **Phase / Task**: Execute complete. meshkit T1–T20 (280 tests; `.specs/features/meshkit/validation.md`: accepted after fixes, not re-verified by a fresh Verifier). bakehouse-mesh B1–B28 (433 tests; `.specs/features/bakehouse-mesh/validation.md`: PASS in round 3 of 3, 0 spec-anchored survivors).
-- **Completed**: meshkit T1–T20; bakehouse-mesh B1–B28. Spec decisions made 2026-10-26: NULLs are not duplicate keys (MK-10), `pattern` is a full match (MK-07), failed-run counts documented (MK-29).
-- **Next step**: lineage-graph is done (2026-11-01): 43 checks, `proofs.md` 108 pass 0 fail at `1904a2e`, the Verifier's 5 findings closed by `e5056eb`, `validate_verification.py lineage-graph` exits 0. Otherwise user's call. Otherwise user's call. Open items: 12 non-blocking spec-precision gaps in bakehouse-mesh (G1–G12; notably G11 whether a demo must also rebuild at its start, G12 thresholds that exist only in design.md) and 6 in meshkit; the repo has no remote or CI by design (AD-008).
+- **Feature**: meshkit, bakehouse-mesh, discoverability and lineage-graph are all done. Repo is `bakemesh/` itself (git, branch main, no remote).
+- **Phase / Task**: Execute complete. meshkit T1–T20 (280 tests; `.specs/features/meshkit/validation.md`: accepted after fixes, not re-verified by a fresh Verifier). bakehouse-mesh B1–B28 (433 tests; `.specs/features/bakehouse-mesh/validation.md`: PASS in round 3 of 3, 0 spec-anchored survivors). discoverability (2026-11-01): 69 checks, `proofs.md` 141 pass 0 fail at `bcc97d2`, the Verifier's 5 findings closed. lineage-graph (2026-11-01): 44 checks, `proofs.md` 110 pass 0 fail at `a45544d`, the Verifier's 5 findings closed by `e5056eb`, then C44 added after the gate for AD-015, `validate_verification.py lineage-graph` exits 0.
+- **Completed**: meshkit T1–T20; bakehouse-mesh B1–B28; discoverability; lineage-graph. Spec decisions made 2026-10-26: NULLs are not duplicate keys (MK-10), `pattern` is a full match (MK-07), failed-run counts documented (MK-29).
+- **Next step**: user's call. Open items: 12 non-blocking spec-precision gaps in bakehouse-mesh (G1–G12; notably G11 whether a demo must also rebuild at its start, G12 thresholds that exist only in design.md) and 6 in meshkit; the repo has no remote or CI by design (AD-008).
 - **Blockers**: none
 - **Uncommitted files**: none after the validation commit
