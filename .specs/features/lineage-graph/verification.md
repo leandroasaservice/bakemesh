@@ -51,6 +51,7 @@
 | C41 | walk - a 3 px mouse and a 6 px touch press on the `procurement` bubble | added by the builder after this round for finding 2; not judged by the Verifier, walked by the builder |
 | C42 | `test_index.py` `test_the_first_paragraph_skips_what_comes_before_it` (5 cases) | added by the builder after this round for finding 3; not judged by the Verifier, proven green by `check_proofs.py` |
 | C43 | `test_portal_graph.py` `test_moving_the_catalog_bubble_moves_its_3_products_by_one_offset` | added by the builder after this round for finding 4; not judged by the Verifier, proven green by `check_proofs.py` |
+| C44 | `test_portal_page.py` `test_the_page_is_named_bakemesh_portal_and_opens_dark_with_a_light_switch`; walk | added by the builder after the gate for AD-015 (the user's rename and dark default); not judged by the Verifier, proven green by `check_proofs.py` and walked |
 
 ## Findings
 

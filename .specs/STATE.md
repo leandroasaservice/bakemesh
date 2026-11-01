@@ -117,6 +117,14 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Date**: 2026-11-01
 - **Status**: active
 
+### AD-015
+- **Decision**: The portal is named `bakemesh portal` (page title and heading) and opens in dark mode, whatever the system's setting; a Dark | Light switch beside the title changes it, and the choice is remembered in the browser's `localStorage` (`bakemesh-portal-theme`). This supersedes in part discoverability AC 51 and its C61 ("it follows the system's light and dark mode") and lineage-graph C4's switching by the system.
+- **Reason**: The user, 2026-11-01: "can we change \"mesh portal\" to \"bakemesh portal\", and also giving an option to a light mode, but defaults to dark mode?"
+- **Trade-off**: A reader whose system is light sees the dark page until they press Light. A choice kept in `localStorage` lives per browser and per file location; a private window, or a browser that blocks storage, opens dark every time.
+- **Scope**: `meshportal/src/meshportal/portal/` (page.html, style.css, ui.js), `meshportal/README.md`.
+- **Date**: 2026-11-01
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: meshkit and bakehouse-mesh are both done. Repo is `bakemesh/` itself (git, branch main, no remote).
