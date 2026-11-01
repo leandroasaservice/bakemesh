@@ -148,3 +148,21 @@ def test_find_show_and_build_leave_the_domain_files_byte_identical(two, cli):
         proc = cli(*args, "--root", str(two.root))
         assert proc.returncode == 0, (args, proc.stderr)
         assert digests(warehouse) == before, args
+
+
+def test_an_input_reading_a_missing_contract_names_the_consumer_and_keeps_the_pair(two, cli):
+    out = two.root / "out"
+    assert cli("build", "--root", str(two.root), "--out", str(out)).returncode == 0
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    orders = two.root / "sales" / "orders" / "contracts" / "orders.v1.odcs.yaml"
+    orders.write_text(
+        orders.read_text().replace("catalog/products/contracts/products.v1.odcs.yaml", "catalog/nope.odcs.yaml")
+    )
+    message = (
+        "meshkit: cannot load sales/orders/contracts/orders.v1.odcs.yaml: "
+        "input 'menu' reads catalog/nope.odcs.yaml, which does not exist\n"
+    )
+    for args in (["build", "--out", str(out)], ["search", "menu"], ["show", "catalog.products"]):
+        proc = cli(*args, "--root", str(two.root))
+        assert (proc.returncode, proc.stdout, proc.stderr) == (1, "", message), args
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before

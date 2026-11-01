@@ -193,6 +193,8 @@ def _insert_lineage(con: sqlite3.Connection, root: Path, c: Contract, contracts:
     consumer = Product(c.path.parents[1])
     for decl in c.inputs():
         path = (root / decl.contract).resolve()
+        if path not in contracts and not path.is_file():
+            raise LoadError(_rel(root, c.path), f"input {decl.name!r} reads {decl.contract}, which does not exist")
         up = contracts.get(path) or _load(root, root / decl.contract)
         if up.is_acl:
             port, access = decl.object, "acl"
