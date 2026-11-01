@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 
-from meshportal import index, search
+from meshportal import index, search, unicode61
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,7 +31,7 @@ def sqlite_stems(words: list[str]) -> list[str]:
 
 
 def page_stems(page, words: list[str]) -> list[str]:
-    return page.run(f"return {json.dumps(words)}.map((w) => PortalSearch.stem(PortalSearch.fold(w)));")
+    return page.run(f"return {json.dumps(words)}.map((w) => PortalSearch.stem(w));")
 
 
 def test_the_page_ranks_each_fixed_search_as_search_does(page):
@@ -45,10 +45,8 @@ def test_the_page_ranks_each_fixed_search_as_search_does(page):
 
 def test_the_page_stems_every_index_word_as_sqlite_does(page):
     con = index.build(ROOT)
-    words = sorted(
-        {w.lower() for (text,) in con.execute("SELECT text FROM temp.items") for w in search.words(text)}
-        | {w.lower() for t in FIXED_SEARCHES for w in search.words(t)}
-    )
+    texts = [text for (text,) in con.execute("SELECT text FROM temp.items")] + FIXED_SEARCHES
+    words = sorted({w for text in texts for w in search.tokens(con, text)})
     assert len(words) > 300  # 387 distinct words in the mesh on 2026-11-01
     assert page_stems(page, words) == sqlite_stems(words)
 
@@ -60,6 +58,60 @@ def test_the_page_stems_the_system_dictionary_as_sqlite_does(page):
         return
     words = sorted({w.strip().lower() for w in dictionary.read_text().split() if w.isascii() and w.isalpha()})
     assert page_stems(page, words) == sqlite_stems(words)
+
+
+def test_the_page_tokenizes_every_code_point_as_unicode61_does(page, page_html):
+    embedded = page_html.split('<script id="portal-unicode61">', 1)[1].split("</script>", 1)[0]
+    token_chars, fold = unicode61.table()  # probed from the running SQLite
+    assert json.loads(embedded.split("globalThis.Unicode61 = ", 1)[1].rstrip().rstrip(";")) == {
+        "tokenChars": token_chars,
+        "fold": fold,
+    }
+    cps = unicode61.code_points()
+    texts = ["".join(map(chr, cps[i : i + 400])) for i in range(0, len(cps), 400)]
+    texts += ["ÀÉÎõü straße ΟΔΟΣ οδος 한국어 データ ǖ ﬁle e\u0301t\u0301e\u0301", "\u0301abc", "a\u0301 \u0301"]
+    con = sqlite3.connect(":memory:")
+    expected = [search.tokens(con, text) for text in texts]
+    assert page.run("return DATA.map((text) => PortalSearch.tokens(text));", data=texts) == expected
+
+
+def test_the_page_ranks_non_ascii_searches_as_search_does(mesh, cli, page_of):
+    texts = {
+        "greek": "Ελληνικά δεδομένα για την ΟΔΟΣ και την οδός.",
+        "korean": "한국어 고객 데이터.",
+        "japanese": "データ製品の説明。",
+        "latin": "Ǖnicode café crème, straße and the ﬁle.",
+    }
+    for name, text in texts.items():
+        mesh.add("intl", name, f"{name}.v1.odcs.yaml", mesh.contract(
+            f"intl.{name}", "intl", name, [mesh.obj(name, mesh.prop("id", description=text))],
+            description={"purpose": text},
+        ))  # fmt: skip
+    out = mesh.root / "out"
+    assert cli("build", "--root", str(mesh.root), "--out", str(out)).returncode == 0
+    built = page_of((out / "index.html").read_text(encoding="utf-8"))
+    con = index.build(mesh.root)
+    terms = [
+        "Ελληνικά",
+        "ΟΔΟΣ",
+        "οδος",
+        "οδός",
+        "한국어",
+        "データ",
+        "ǖnicode",
+        "CAFÉ",
+        "straße",
+        "ﬁle",
+        "file",
+        "crème",
+    ]
+    found = 0
+    for term in terms:
+        expected = [[m.key, m.matched] for m in search.find(con, term)]
+        found += bool(expected)
+        got = built.run(f"return PortalSearch.create(DATA).rank({json.dumps(term)}).map((r) => [r.key, r.matched]);")
+        assert got == expected, term
+    assert found >= 8  # most of these words are found, so the comparison is not of two empty lists
 
 
 def test_the_page_ranks_with_fts5_bm25_parameters(page):

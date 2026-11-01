@@ -18,7 +18,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ("portal-search", "portal-filters")
+SCRIPTS = ("portal-unicode61", "portal-search", "portal-filters")
 
 
 def run_cli(*args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess:
@@ -130,6 +130,12 @@ class PageScripts:
         proc = subprocess.run([node, "-e", NODE_RUNNER], input=json.dumps(job), capture_output=True, text=True)
         assert proc.returncode == 0, proc.stderr
         return json.loads(proc.stdout)
+
+
+@pytest.fixture
+def page_of():
+    """``page_of(html)`` runs the scripts of another built page, e.g. one built from a small mesh."""
+    return PageScripts
 
 
 @pytest.fixture(scope="session")

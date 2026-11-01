@@ -1,7 +1,8 @@
 /* The portal's search, the same as `python -m meshportal search` (door 4).
  *
- * A search is split into words as meshportal splits it (runs of letters and digits), each word folded to lower case
- * and stemmed with a port of SQLite FTS5's `porter` tokenizer (ext/fts5/fts5_tokenize.c, SQLite 3.49.1), then
+ * A search is split into tokens and folded exactly as SQLite's `unicode61` tokenizer does (the table in
+ * unicode61.js, probed from SQLite), each token stemmed with a port of SQLite FTS5's `porter` tokenizer
+ * (ext/fts5/fts5_tokenize.c, SQLite 3.49.1), then
  * ranked with FTS5's bm25() (k1 1.2, b 0.75, every column weight 1) over the terms FTS5 itself stored for each
  * field. Every word must match. Equal scores are ordered by id, then version. No DOM: Node runs this file in the
  * parity test (meshportal/tests/test_portal_script.py).
@@ -10,7 +11,9 @@
   "use strict";
 
   const PORTER_MAX_TOKEN = 64; // FTS5_PORTER_MAX_TOKEN: longer tokens, and those under 3 bytes, pass through
-  const WORDS = /[\p{L}\p{N}]+/gu; // meshportal.search.WORD: letters and digits
+  const TOKEN_CHARS = global.Unicode61.tokenChars; // sorted inclusive ranges, flattened
+  const FOLD = new Map();
+  for (let i = 0; i < global.Unicode61.fold.length; i += 2) FOLD.set(global.Unicode61.fold[i], global.Unicode61.fold[i + 1]);
 
   /* --- the porter stemmer, on the token's UTF-8 bytes as the C code works ---------------------------------------- */
 
@@ -170,17 +173,39 @@
 
   /* --- words and terms ------------------------------------------------------------------------------------------- */
 
-  // unicode61 folds case and removes diacritics.
-  function fold(word) {
-    return word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  function isTokenChar(cp) {
+    let lo = 0;
+    let hi = TOKEN_CHARS.length / 2 - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (cp < TOKEN_CHARS[2 * mid]) hi = mid - 1;
+      else if (cp > TOKEN_CHARS[2 * mid + 1]) lo = mid + 1;
+      else return true;
+    }
+    return false;
   }
 
-  function words(text) {
-    return text.match(WORDS) || [];
+  // unicode61: runs of token characters, each character folded on its own (case, one diacritic); empty tokens
+  // (only removed diacritics) are dropped, as meshportal.search.tokens drops them.
+  function tokens(text) {
+    const out = [];
+    let current = null;
+    for (const ch of String(text)) {
+      const cp = ch.codePointAt(0);
+      if (isTokenChar(cp)) {
+        const folded = FOLD.has(cp) ? FOLD.get(cp) : cp;
+        current = (current === null ? "" : current) + (folded ? String.fromCodePoint(folded) : "");
+      } else if (current !== null) {
+        out.push(current);
+        current = null;
+      }
+    }
+    if (current !== null) out.push(current);
+    return out.filter((t) => t !== "");
   }
 
   function terms(query) {
-    return words(query).map((w) => stem(fold(w)));
+    return tokens(query).map(stem);
   }
 
   /* --- ranking --------------------------------------------------------------------------------------------------- */
@@ -257,5 +282,5 @@
     return { rank };
   }
 
-  global.PortalSearch = { create, stem, fold, words, terms };
+  global.PortalSearch = { create, stem, tokens, terms };
 })(globalThis);

@@ -1,21 +1,23 @@
 """Find output contracts by words: FTS5 ``porter unicode61`` matching, ranked by ``bm25`` best first.
 
-A term is split into plain words (runs of letters and digits, as ``unicode61`` splits text) and each word is quoted,
-so FTS5 syntax and punctuation are never parsed as a query. Every word must match. The page's script splits, stems
-and ranks the same way (``portal/search.js``).
+A term is split into tokens by SQLite's own ``unicode61`` tokenizer and each token is quoted, so FTS5 syntax and
+punctuation are never parsed as a query. Every token must match. The page's script splits (with the table in
+``portal/unicode61.js``), stems and ranks the same way (``portal/search.js``).
 """
 
-import re
 import sqlite3
 from dataclasses import dataclass, field
 
 from meshportal.index import semver
 
-WORD = re.compile(r"[^\W_]+")
 
-
-def words(term: str) -> list[str]:
-    return WORD.findall(term)
+def tokens(con: sqlite3.Connection, text: str) -> list[str]:
+    """``text`` split and folded by ``unicode61`` (no stemming), in order; empty tokens dropped."""
+    con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.query USING fts5(x, tokenize='unicode61')")
+    con.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.query_terms USING fts5vocab('temp', 'query', 'instance')")
+    con.execute("DELETE FROM temp.query")
+    con.execute("INSERT INTO temp.query (rowid, x) VALUES (1, ?)", [text.encode("utf-8", "replace").decode("utf-8")])
+    return [t for (t,) in con.execute('SELECT term FROM temp.query_terms ORDER BY "offset"') if t]
 
 
 def _phrases(ws: list[str], joiner: str) -> str:
@@ -43,7 +45,7 @@ class Match:
 
 def find(con: sqlite3.Connection, term: str) -> list[Match]:
     """The matching contract versions, best match first; equal ranks by id, then version."""
-    ws = words(term)
+    ws = tokens(con, term)
     if not ws:
         return []
     scores = dict(con.execute("SELECT rowid, bm25(search) FROM search WHERE search MATCH ?", [_phrases(ws, " ")]))

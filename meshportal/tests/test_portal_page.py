@@ -271,7 +271,7 @@ def test_each_card_holds_the_card_sections_with_copy_controls(page, cards):
     # the quality rules (C36): supply_risk has 4 in all across its two ports
     risk = cards["procurement.supply_risk@1.0.0"]
     rules = [facts(s)["quality rules"] for s in risk.find_all("section", "port")]
-    assert len(rules) == 2 and sum(map(int, rules)) == 4
+    assert rules == ["3", "1"]  # product_risk, then ingredient_exposure: 4 in all
 
 
 def test_a_port_without_runs_says_no_runs_yet_and_an_unreadable_one_says_unknown(page):
@@ -464,7 +464,7 @@ def test_the_page_loads_only_the_pinned_mermaid_script(page, cards, page_html):
 
     # nothing in the page's own code reaches the network
     own = {k: v for k, v in scripts_of(page_html).items() if k != "portal-data"}
-    assert set(own) == {"portal-search", "portal-filters", "portal-ui"}
+    assert set(own) == {"portal-unicode61", "portal-search", "portal-filters", "portal-ui"}
     for name, code in own.items():
         assert not re.search(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|importScripts|import\s*\(", code), name
         assert "http://" not in code and "https://" not in code, name

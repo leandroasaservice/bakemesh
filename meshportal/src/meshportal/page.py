@@ -14,7 +14,7 @@ from meshportal.cards import card, keys
 
 MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 K1, B = 1.2, 0.75
-ASSETS = ("style.css", "search.js", "filters.js", "ui.js")
+ASSETS = ("style.css", "unicode61.js", "search.js", "filters.js", "ui.js")
 
 
 def data(con: sqlite3.Connection, built_at: datetime, root_href: str = "..") -> dict:

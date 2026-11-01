@@ -132,7 +132,8 @@ def test_fts5_syntax_is_searched_as_plain_words(mesh, term):
     mesh.add("ordering", "c", "c.odcs.yaml", base(mesh, "ordering.customers", "A scone and tea, or not near."))
     mesh.add("ordering", "d", "d.odcs.yaml", base(mesh, "ordering.d", "Nothing here."))
     con = index.build(mesh.root)
-    expected = [m.key for m in search.find(con, " ".join(search.words(term)))] if search.words(term) else []
+    words = search.tokens(con, term)
+    expected = [m.key for m in search.find(con, " ".join(words))] if words else []
     assert [m.key for m in search.find(con, term)] == expected
     assert [m.key for m in search.find(con, "ordering.customers")] == ["ordering.customers@1.0.0"]
     for word in ("NOT", "AND", "OR", "NEAR"):
