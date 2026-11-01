@@ -1,8 +1,9 @@
-"""Read another product only through its contract (MK-19, MK-20, MK-25..MK-27).
+"""Read another product only through its contract (MK-19, MK-20, MK-24..MK-27).
 
 Each declared input becomes a temp view named after the input. Its location comes from the upstream
 contract, its columns are exactly the contract's properties, and a table that does not honour the
-contract fails the run before any transform. Upstream rows are never quarantined.
+contract fails the run before any transform. A restricted column read from another domain arrives as
+its SHA-256 digest unless the upstream grants this product. Upstream rows are never quarantined.
 """
 
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import duckdb
 
-from meshkit.contract import Contract, InputDecl, load
+from meshkit.contract import Contract, InputDecl, is_restricted, load
 from meshkit.errors import GuaranteeBroken
 from meshkit.gate import table_name
 from meshkit.layout import Product
@@ -100,7 +101,12 @@ def _bind_one(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl)
                 f"{where}: column {p.name} is {actual}, expected the {p.logicalType} family ({allowed})",
             )
 
-    cols = ", ".join(ident(p.name) for p in props)
+    # MK-24: another domain sees restricted values hashed, unless the upstream's roles grant this product.
+    masked = up.domain != product.domain and not up.grants_restricted(f"{product.domain}.{product.name}")
+    cols = ", ".join(
+        f"sha256(CAST({ident(p.name)} AS VARCHAR)) AS {ident(p.name)}" if masked and is_restricted(p) else ident(p.name)
+        for p in props
+    )
     con.execute(f"CREATE OR REPLACE TEMP VIEW {ident(decl.name)} AS SELECT {cols} FROM {table}")
     (rows,) = con.execute(f"SELECT count(*) FROM {ident(decl.name)}").fetchone()
     _warn_if_stale(con, up, catalog)

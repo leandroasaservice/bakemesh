@@ -1,5 +1,6 @@
-"""inputs.bind against real DuckDB files: MK-19, MK-20, MK-25, MK-26, MK-27 (and MK-33 freshness)."""
+"""inputs.bind against real DuckDB files: MK-19, MK-20, MK-24..MK-27 (and MK-33 freshness)."""
 
+import hashlib
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,14 +33,14 @@ class Mesh:
         self.consumer = Product(tmp_path / "sales" / "orders")
         self.cons = None  # the consumer's connection, opened by connect()
 
-    def upstream_contract(self, rel=UPSTREAM_REL, **top):
+    def upstream_contract(self, rel=UPSTREAM_REL, props=PROPS, **top):
         doc = {
             "apiVersion": "v3.1.0", "kind": "DataContract", "id": "catalog-products", "version": "2.0.0",
             "status": "active", "domain": "catalog",
             "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb",
                          "schema": "products_v2"}],
-            "schema": [{"name": "products", "physicalName": "products", "properties": PROPS},
-                       {"name": "stock_levels", "physicalName": "stock_levels", "properties": PROPS}],
+            "schema": [{"name": "products", "physicalName": "products", "properties": props},
+                       {"name": "stock_levels", "physicalName": "stock_levels", "properties": props}],
             **top,
         }  # fmt: skip
         path = self.root / rel
@@ -245,6 +246,65 @@ def test_two_inputs_from_one_upstream_file_attach_it_once(mesh):
     upstream = [n for n, p, _ in mesh.databases() if Path(p).resolve() == mesh.upstream_db.resolve()]
     assert len(upstream) == 1
     assert mesh.cons.execute("SELECT count(*) FROM levels").fetchone() == (2,)
+
+
+# --- MK-24: restricted columns reach other domains hashed ------------------------------------
+
+RESTRICTED_SKU = [{**PROPS[0], "classification": "restricted"}, *PROPS[1:]]
+
+
+def sha256(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def test_another_domain_reads_a_restricted_column_as_its_sha256_digest(mesh):
+    mesh.upstream_contract(props=RESTRICTED_SKU)
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    assert mesh.cons.execute("SELECT * FROM products ORDER BY stock").fetchall() == [
+        (sha256("ABC"), 1.5, 3), (sha256("DEF"), 2.0, 4),
+    ]  # fmt: skip
+
+
+def test_a_null_restricted_value_stays_null(mesh):
+    mesh.upstream_contract(props=RESTRICTED_SKU)
+    mesh.upstream_data(rows=((None, 1.5, 3, "s1"),))
+    mesh.connect()
+    bind(mesh, decl())
+    assert mesh.cons.execute("SELECT sku FROM products").fetchall() == [(None,)]
+
+
+def test_a_consumer_the_upstream_grants_reads_restricted_columns_in_clear(mesh):
+    mesh.upstream_contract(props=RESTRICTED_SKU, roles=[{"role": "sales.orders", "access": "restricted"}])
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    assert mesh.cons.execute("SELECT sku FROM products ORDER BY sku").fetchall() == [("ABC",), ("DEF",)]
+
+
+@pytest.mark.parametrize(
+    "role",
+    [{"role": "sales.invoices", "access": "restricted"}, {"role": "sales.orders", "access": "read"}],
+    ids=["another product", "another access"],
+)
+def test_a_role_that_does_not_name_this_product_with_restricted_access_grants_nothing(mesh, role):
+    mesh.upstream_contract(props=RESTRICTED_SKU, roles=[role])
+    mesh.upstream_data()
+    mesh.connect()
+    bind(mesh, decl())
+    assert mesh.cons.execute("SELECT sku FROM products ORDER BY stock").fetchone() == (sha256("ABC"),)
+
+
+def test_a_same_domain_consumer_reads_restricted_columns_in_clear(mesh):
+    mesh.upstream_contract(props=RESTRICTED_SKU)
+    mesh.consumer = Product(mesh.root / "catalog" / "reports")
+    mesh.connect("catalog.duckdb")
+    mesh.cons.execute("CREATE SCHEMA products_v2")
+    mesh.cons.execute(f"CREATE TABLE products_v2.products ({COLUMNS})")
+    mesh.cons.execute("INSERT INTO products_v2.products VALUES ('ABC', 1.5, 3, 's1')")
+    bind(mesh, decl())
+    assert mesh.cons.execute("SELECT sku FROM products").fetchall() == [("ABC",)]
 
 
 # --- MK-33: freshness (warn-only) -----------------------------------------------------------

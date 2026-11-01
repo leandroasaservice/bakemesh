@@ -1,6 +1,5 @@
-"""Quarantine envelope in a real DuckDB file: MK-08 (envelope, one audit_ts per run), MK-24 (PII hashed)."""
+"""Quarantine envelope in a real DuckDB file: MK-08 (envelope, one audit_ts per run, values in clear)."""
 
-import hashlib
 import json
 from datetime import datetime
 
@@ -21,11 +20,7 @@ COLUMNS = SchemaObject.model_validate(
         "properties": [
             {"name": "product_id", "logicalType": "integer"},
             {"name": "unit_price", "logicalType": "number"},
-            {
-                "name": "email",
-                "logicalType": "string",
-                "customProperties": [{"property": "pii", "value": True}],
-            },
+            {"name": "email", "logicalType": "string", "classification": "restricted", "tags": ["pii"]},
         ],
     }
 ).properties
@@ -100,16 +95,13 @@ def test_payload_is_json_with_every_contract_column_and_no_envelope_columns(con)
     assert (payload["product_id"], payload["unit_price"]) == (7, -1.5)
 
 
-def test_pii_value_is_replaced_by_its_sha256_hex_digest(con):
+def test_restricted_pii_value_is_kept_in_clear_for_the_producer(con):
     flag(con, (1, -1.0, "ana@x.io", "unit_price >=", "r"))
     append(con, TABLE, "flagged", COLUMNS, RUN)
-    (digest,) = con.execute(f"SELECT payload->>'$.email' FROM ops.\"{TABLE}\"").fetchone()
-    assert len(digest) == 64
-    assert digest == hashlib.sha256(b"ana@x.io").hexdigest()
-    assert "ana@x.io" not in con.execute(f'SELECT payload::VARCHAR FROM ops."{TABLE}"').fetchone()[0]
+    assert con.execute(f"SELECT payload->>'$.email' FROM ops.\"{TABLE}\"").fetchone() == ("ana@x.io",)
 
 
-def test_null_pii_value_stays_null(con):
+def test_null_value_stays_null(con):
     flag(con, (1, -1.0, None, "unit_price >=", "r"))
     append(con, TABLE, "flagged", COLUMNS, RUN)
     assert con.execute(f"SELECT payload->>'$.email' FROM ops.\"{TABLE}\"").fetchone() == (None,)

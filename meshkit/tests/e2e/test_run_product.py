@@ -5,6 +5,7 @@ CSV and an output contract ``products.v2`` (optionally also ``products.v1``). Do
 ``orders``, which consumes catalog's published ``products`` through catalog's contract.
 """
 
+import hashlib
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -45,7 +46,7 @@ def prop(name, logical, classification, **extra):
 PRODUCT_PROPS = [
     prop("sku", "string", "public", primaryKey=True, required=True),
     prop("unit_price", "number", "internal", physicalType="DECIMAL(10,2)", logicalTypeOptions={"minimum": 0}),
-    prop("supplier_email", "string", "restricted", customProperties=[{"property": "pii", "value": True}]),
+    prop("supplier_email", "string", "restricted", tags=["pii"]),
 ]  # fmt: skip
 
 
@@ -57,13 +58,12 @@ def acl_doc():
         "schema": [{"name": "supplier_feed", "properties": [
             {"name": "sku", "logicalType": "string", "required": True},
             {"name": "price", "logicalType": "number", "physicalType": "DECIMAL(10,2)"},
-            {"name": "email", "logicalType": "string", "classification": "restricted",
-             "customProperties": [{"property": "pii", "value": True}]},
+            {"name": "email", "logicalType": "string", "classification": "restricted", "tags": ["pii"]},
         ]}],
     }  # fmt: skip
 
 
-def catalog_doc(major=2, props=PRODUCT_PROPS, quality=(), threshold=None):
+def catalog_doc(major=2, props=PRODUCT_PROPS, quality=(), threshold=None, roles=None):
     """products.v<major>; v2 owns the declaration of the product's one input (the ACL feed)."""
     custom = []
     if major == 2:
@@ -80,6 +80,8 @@ def catalog_doc(major=2, props=PRODUCT_PROPS, quality=(), threshold=None):
     }  # fmt: skip
     if custom:
         doc["customProperties"] = custom
+    if roles:
+        doc["roles"] = roles
     return doc
 
 
@@ -459,16 +461,42 @@ def test_a_missing_upstream_contract_file_fails_the_run_with_one_message(catalog
     assert [r[0] for r in catalog.failed("sales")] == ["orders_v1.orders"]
 
 
-def test_republishing_an_upstream_pii_column_without_the_flag_is_refused(catalog):
-    leaked = ORDER_PROPS + [prop("supplier_email", "string", "restricted")]  # restricted, but pii not declared
+def test_republishing_an_upstream_restricted_column_less_restricted_is_refused(catalog):
+    leaked = ORDER_PROPS + [prop("supplier_email", "string", "internal")]
     catalog.sales_product(props=leaked)
     catalog.sql(catalog.sales, "orders.v1", "orders", "SELECT sku, unit_price, supplier_email FROM products")
     run = catalog.run_sales()
     assert_one_line_failure(
-        run, "orders", "pii propagation", "supplier_email", "orders.v1.odcs.yaml", "products.v2.odcs.yaml"
+        run, "orders", "restricted propagation", "supplier_email", "orders.v1.odcs.yaml", "products.v2.odcs.yaml"
     )  # MK-28
     assert catalog.sql_rows("sales", "SELECT count(*) FROM duckdb_tables() WHERE schema_name = 'orders_v1'") == [(0,)]
     assert [r[0] for r in catalog.failed("sales")] == ["orders_v1.orders"]
+
+
+def sales_republishing_supplier_email(catalog) -> None:
+    catalog.sales_product(props=ORDER_PROPS + [prop("supplier_email", "string", "restricted", tags=["pii"])])
+    catalog.sql(catalog.sales, "orders.v1", "orders", "SELECT sku, unit_price, supplier_email FROM products")
+
+
+def test_another_domain_reads_a_restricted_column_as_its_sha256_digest(catalog):
+    sales_republishing_supplier_email(catalog)
+    assert catalog.run_sales().code == 0  # MK-24
+    assert catalog.sql_rows("sales", "SELECT sku, supplier_email FROM orders_v1.orders ORDER BY sku") == [
+        (sku, hashlib.sha256(email.encode()).hexdigest()) for sku, _, email in GOOD_PRODUCTS
+    ]
+
+
+def test_a_consumer_granted_in_the_upstream_roles_reads_the_restricted_column_in_clear(catalog):
+    catalog.contract(
+        catalog.catalog,
+        "products.v2.odcs.yaml",
+        catalog_doc(2, roles=[{"role": "sales.orders", "access": "restricted"}]),
+    )
+    sales_republishing_supplier_email(catalog)
+    assert catalog.run_sales().code == 0
+    assert catalog.sql_rows("sales", "SELECT sku, supplier_email FROM orders_v1.orders ORDER BY sku") == [
+        (sku, email) for sku, _, email in GOOD_PRODUCTS
+    ]
 
 
 def test_the_same_input_name_declared_twice_is_refused(catalog):

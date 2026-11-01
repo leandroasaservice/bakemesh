@@ -1,4 +1,4 @@
-"""acl.bind against a real CSV and DuckDB file: MK-15, MK-16, MK-17, MK-18, MK-24 (ACL path)."""
+"""acl.bind against a real CSV and DuckDB file: MK-15, MK-16, MK-17, MK-18."""
 
 import json
 from datetime import datetime
@@ -23,7 +23,7 @@ PROPS = [
     {"name": "sku", "logicalType": "string", "required": True},
     {"name": "price", "logicalType": "number", "physicalType": "DECIMAL(10,2)", "logicalTypeOptions": {"minimum": 0}},
     {"name": "qty", "logicalType": "integer"},
-    {"name": "email", "logicalType": "string", "customProperties": [{"property": "pii", "value": True}]},
+    {"name": "email", "logicalType": "string", "classification": "restricted", "tags": ["pii"]},
 ]  # fmt: skip
 
 
@@ -175,13 +175,11 @@ def test_a_cast_failure_is_reported_before_the_contracts_row_rules(mesh):
     assert [r[2] for r in mesh.quarantine()] == ["price type"]
 
 
-def test_a_quarantined_pii_value_is_stored_as_its_sha256_hex(mesh):
+def test_a_quarantined_restricted_value_is_kept_in_clear_for_the_consumer_that_owns_the_feed(mesh):
     mesh.feed("ABC,-1.00,3,a@x.io")
     mesh.bind()
     ((*_, payload),) = mesh.quarantine()
-    email = json.loads(payload)["email"]
-    expected = mesh.con.execute("SELECT sha256('a@x.io')").fetchone()[0]
-    assert email == expected and len(email) == 64
+    assert json.loads(payload)["email"] == "a@x.io"
 
 
 # --- MK-18: breaker -------------------------------------------------------------------------

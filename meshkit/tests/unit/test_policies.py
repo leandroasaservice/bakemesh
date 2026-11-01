@@ -1,4 +1,4 @@
-"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23 and the duplicate-input-name edge case."""
+"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23, MK-28 and the duplicate-input-name edge case."""
 
 import copy
 
@@ -31,7 +31,7 @@ VALID = {
                     "name": "email",
                     "logicalType": "string",
                     "classification": "restricted",
-                    "customProperties": [{"property": "pii", "value": True}],
+                    "tags": ["pii"],
                 },
             ],
         }
@@ -121,14 +121,15 @@ def test_classification_outside_the_allowed_set_names_the_property(product):
     assert "products.v1.odcs.yaml" in msg and "products.email" in msg and "secret-sauce" in msg
 
 
-def test_pii_property_that_is_not_restricted_is_refused(product):
-    c = make(product, **with_props(classification="internal"))
+@pytest.mark.parametrize("tags", [["pii"], ["PII"]])
+def test_pii_property_that_is_not_restricted_is_refused(product, tags):
+    c = make(product, **with_props(classification="internal", tags=tags))
     (msg,) = policies.pii_restricted(c)
     assert "products.v1.odcs.yaml" in msg and "products.email" in msg and "restricted" in msg
 
 
 def test_non_pii_property_may_use_any_classification(product):
-    c = make(product, **with_props(classification="internal", customProperties=[]))
+    c = make(product, **with_props(classification="internal", tags=[]))
     assert policies.pii_restricted(c) == []
 
 
@@ -179,7 +180,7 @@ def test_enforce_checks_acl_contracts_for_owner_and_pii_only(product):
                     "name": "contact",
                     "logicalType": "string",
                     "classification": "internal",
-                    "customProperties": [{"property": "pii", "value": True}],
+                    "tags": ["pii"],
                 },
             ],
         }
@@ -200,54 +201,54 @@ def test_enforce_reports_two_servers_as_a_violation_not_a_crash(product):
     assert "products.v1.odcs.yaml" in str(exc.value) and "exactly one server" in str(exc.value)
 
 
-# --- pii_propagation (MK-28) -------------------------------------------------------------------
+# --- restricted_propagation (MK-28) ------------------------------------------------------------
 
 
-@pytest.fixture
-def upstream(tmp_path):
-    """An ordering contract whose 'customers.email' is pii."""
+def upstream_with(tmp_path, **email_changes):
+    """An ordering contract whose 'customers.email' is VALID's (restricted, tagged pii) plus `email_changes`."""
     d = Product(tmp_path / "ordering" / "customers")
-    (d.dir / "contracts").mkdir(parents=True)
+    (d.dir / "contracts").mkdir(parents=True, exist_ok=True)
     doc = copy.deepcopy(VALID)
     doc.update(id="ordering-customers", domain="ordering")
     doc["schema"][0].update(name="customers", physicalName="customers")
+    doc["schema"][0]["properties"][1].update(email_changes)
     path = d.dir / "contracts" / "customers.v1.odcs.yaml"
     path.write_text(yaml.safe_dump(doc, sort_keys=False))
     return {"customers": (load(path), "customers")}
 
 
-def test_republishing_a_pii_column_without_the_flag_names_both_contracts_and_the_column(product, upstream):
-    own = make(product, **with_props(customProperties=[]))
-    (msg,) = policies.pii_propagation([own], upstream)
+@pytest.fixture
+def upstream(tmp_path):
+    return upstream_with(tmp_path)
+
+
+def test_republishing_a_restricted_column_less_restricted_names_both_contracts_and_the_column(product, upstream):
+    own = make(product, **with_props(classification="internal", tags=[]))
+    (msg,) = policies.restricted_propagation([own], upstream)
     assert "products.v1.odcs.yaml" in msg
     assert "customers.v1.odcs.yaml" in msg and "ordering-customers" in msg
+    assert "email" in msg and "'internal'" in msg and "'restricted'" in msg
+
+
+def test_republishing_a_restricted_column_as_restricted_passes(product, upstream):
+    assert policies.restricted_propagation([make(product)], upstream) == []
+
+
+def test_renamed_restricted_column_is_not_tracked(product, upstream):
+    own = make(product, **with_props(name="contact", classification="internal", tags=[]))
+    assert policies.restricted_propagation([own], upstream) == []
+
+
+def test_an_internal_upstream_column_may_be_republished_as_public(product, tmp_path):
+    """Only restricted sets a floor: the same name may mean different things (a customer's city, a franchise's)."""
+    upstream = upstream_with(tmp_path, classification="internal", tags=[])
+    own = make(product, **with_props(classification="public", tags=[]))
+    assert policies.restricted_propagation([own], upstream) == []
+
+
+def test_the_floor_comes_from_the_restricted_classification_not_from_the_pii_tag(product, tmp_path):
+    """A restricted upstream column that is not tagged pii still cannot be republished less restricted."""
+    upstream = upstream_with(tmp_path, tags=[])
+    own = make(product, **with_props(classification="internal", tags=[]))
+    (msg,) = policies.restricted_propagation([own], upstream)
     assert "email" in msg
-
-
-def test_republishing_a_pii_column_declared_pii_passes(product, upstream):
-    assert policies.pii_propagation([make(product)], upstream) == []
-
-
-def test_renamed_pii_column_is_not_tracked(product, upstream):
-    own = make(product, **with_props(name="contact", customProperties=[]))
-    assert policies.pii_propagation([own], upstream) == []
-
-
-def test_non_pii_upstream_column_may_be_republished_freely(product, upstream):
-    own = make(product, **with_props(name="product_id", customProperties=[]))
-    assert policies.pii_propagation([own], upstream) == []
-
-
-def test_pii_names_come_from_the_pii_flag_not_from_the_restricted_classification(product, tmp_path):
-    """A restricted upstream column that is not pii does not force the consumer to declare pii."""
-    d = Product(tmp_path / "ordering" / "customers")
-    (d.dir / "contracts").mkdir(parents=True)
-    doc = copy.deepcopy(VALID)
-    doc.update(id="ordering-customers", domain="ordering")
-    doc["schema"][0].update(name="customers", physicalName="customers")
-    del doc["schema"][0]["properties"][1]["customProperties"]  # email: restricted, not pii
-    path = d.dir / "contracts" / "customers.v1.odcs.yaml"
-    path.write_text(yaml.safe_dump(doc, sort_keys=False))
-    upstream = {"customers": (load(path), "customers")}
-    own = make(product, **with_props(customProperties=[]))  # republished 'email' without the pii flag
-    assert policies.pii_propagation([own], upstream) == []

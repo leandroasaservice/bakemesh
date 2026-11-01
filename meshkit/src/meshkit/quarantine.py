@@ -1,21 +1,15 @@
-"""The quarantine envelope (MK-08) with PII masking (MK-24)."""
+"""The quarantine envelope (MK-08). Values are kept in clear: quarantine is in the producer's own ``ops`` schema."""
 
 import duckdb
 from open_data_contract_standard.model import SchemaProperty
 
-from meshkit.contract import is_pii
 from meshkit.records import RunContext
 from meshkit.rules import ident, literal
 
 
 def _payload_sql(columns: list[SchemaProperty]) -> str:
-    """The row as JSON; a ``pii`` column carries the SHA-256 hex of its value (null stays null)."""
-    pairs = []
-    for prop in columns:
-        col = ident(prop.name)
-        value = f"sha256(CAST({col} AS VARCHAR))" if is_pii(prop) else col
-        pairs.append(f"{literal(prop.name)}, {value}")
-    return f"json_object({', '.join(pairs)})"
+    """The row as JSON."""
+    return f"json_object({', '.join(f'{literal(p.name)}, {ident(p.name)}' for p in columns)})"
 
 
 def append(

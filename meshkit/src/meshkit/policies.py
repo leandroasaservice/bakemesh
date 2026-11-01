@@ -6,7 +6,7 @@ the port or property. ``enforce`` raises one ``GuaranteeBroken`` listing all of 
 
 from collections.abc import Sequence
 
-from meshkit.contract import Contract, is_pii
+from meshkit.contract import Contract, is_pii, is_restricted
 from meshkit.errors import GuaranteeBroken
 from meshkit.layout import Product
 
@@ -55,13 +55,13 @@ def classification(c: Contract) -> list[str]:
 
 
 def pii_restricted(c: Contract) -> list[str]:
-    """MK-23: a property declared pii is classified restricted."""
+    """MK-23: a property tagged pii is classified restricted."""
     return [
-        f"{c.path.name}: property '{obj.name}.{prop.name}' is pii but its classification is "
+        f"{c.path.name}: property '{obj.name}.{prop.name}' is tagged pii but its classification is "
         f"{prop.classification!r}, not 'restricted'"
         for obj in c.objects()
         for prop in obj.properties or []
-        if is_pii(prop) and prop.classification != "restricted"
+        if is_pii(prop) and not is_restricted(prop)
     ]
 
 
@@ -99,26 +99,27 @@ def unique_input_names(contracts: Sequence[Contract]) -> list[str]:
     ]
 
 
-def pii_propagation(own: Sequence[Contract], upstream: dict[str, tuple[Contract, str]]) -> list[str]:
-    """MK-28: a property republished under the name of an upstream pii property is pii too.
+def restricted_propagation(own: Sequence[Contract], upstream: dict[str, tuple[Contract, str]]) -> list[str]:
+    """MK-28: a property republished under the name of an upstream restricted property is restricted too.
 
     ``own`` are the product's output contracts; ``upstream`` maps each input name to the upstream
     contract and the object read. Name-based on purpose: a renamed column is not tracked.
     """
-    pii_names: dict[str, list[tuple[Contract, str]]] = {}
+    restricted_names: dict[str, list[tuple[Contract, str]]] = {}
     for contract, object_name in upstream.values():
         for prop in contract.object(object_name).properties or []:
-            if is_pii(prop):
-                pii_names.setdefault(prop.name, []).append((contract, object_name))
+            if is_restricted(prop):
+                restricted_names.setdefault(prop.name, []).append((contract, object_name))
     problems = []
     for c in own:
         for obj in c.objects():
             for prop in obj.properties or []:
-                if prop.name in pii_names and not is_pii(prop):
-                    for up, up_object in pii_names[prop.name]:
+                if prop.name in restricted_names and not is_restricted(prop):
+                    for up, up_object in restricted_names[prop.name]:
                         problems.append(
-                            f"{c.path.name}: property '{obj.name}.{prop.name}' is not declared pii, "
-                            f"but input {up.path.name} ({up.id}) declares '{up_object}.{prop.name}' as pii"
+                            f"{c.path.name}: property '{obj.name}.{prop.name}' is classified "
+                            f"{prop.classification!r}, but input {up.path.name} ({up.id}) classifies "
+                            f"'{up_object}.{prop.name}' as 'restricted'"
                         )
     return problems
 
@@ -127,7 +128,7 @@ def enforce(product: Product, contracts: Sequence[Contract]) -> None:
     """Run every check and raise one ``GuaranteeBroken`` listing all violations.
 
     Output contracts get every check; ACL contracts (consumer-owned CSV feeds) only get ownership
-    and the PII pairing, since they are not published.
+    and the PII tag pairing, since they are not published.
     """
     problems = unique_input_names(contracts)
     for c in contracts:

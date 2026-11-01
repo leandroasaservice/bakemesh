@@ -1,11 +1,11 @@
 """Contract loading with datacontract-cli's ODCS model: MK-11 (threshold), MK-15 (is_acl),
-MK-19 (inputs), MK-23 (pii), MK-25 (superseded_by), placement (one server)."""
+MK-19 (inputs), MK-23 (pii tag), MK-24 (restricted, grants), MK-25 (superseded_by), placement (one server)."""
 
 from pathlib import Path
 
 import pytest
 import yaml
-from meshkit.contract import InputDecl, is_pii, load, prop_custom
+from meshkit.contract import InputDecl, is_pii, is_restricted, load
 from meshkit.errors import GuaranteeBroken
 
 DUCKDB_SERVER = {
@@ -37,7 +37,7 @@ def write_contract(tmp_path: Path, name="products.v1.odcs.yaml", **overrides) ->
                         "name": "email",
                         "logicalType": "string",
                         "classification": "restricted",
-                        "customProperties": [{"property": "pii", "value": True}],
+                        "tags": ["pii"],
                     },
                     {"name": "name", "logicalType": "string", "classification": "public"},
                 ],
@@ -109,16 +109,38 @@ def test_no_inputs_property_means_no_declarations(tmp_path):
     assert load(write_contract(tmp_path)).inputs() == []
 
 
-def test_pii_is_read_per_property(tmp_path):
+def test_pii_is_read_per_property_from_its_tags(tmp_path):
     obj = load(write_contract(tmp_path)).object("products")
     by_name = {p.name: p for p in obj.properties}
     assert [is_pii(by_name[n]) for n in ("product_id", "email", "name")] == [False, True, False]
 
 
-def test_prop_custom_returns_value_or_default(tmp_path):
-    email = load(write_contract(tmp_path)).object("products").properties[1]
-    assert prop_custom(email, "pii") is True
-    assert prop_custom(email, "absent", "fallback") == "fallback"
+@pytest.mark.parametrize("tags", [["PII"], ["Pii"], ["finance", "pii"]])
+def test_pii_tag_is_matched_case_insensitively_among_other_tags(tmp_path, tags):
+    doc = yaml.safe_load(write_contract(tmp_path).read_text())
+    doc["schema"][0]["properties"][1]["tags"] = tags
+    (tmp_path / "products.v1.odcs.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
+    assert is_pii(load(tmp_path / "products.v1.odcs.yaml").object("products").properties[1])
+
+
+def test_restricted_is_read_per_property_from_its_classification(tmp_path):
+    obj = load(write_contract(tmp_path)).object("products")
+    assert [is_restricted(p) for p in obj.properties] == [False, True, False]
+
+
+def test_a_role_with_restricted_access_grants_that_consumer_only(tmp_path):
+    roles = [
+        {"role": "marketing.campaign_audience", "access": "restricted"},
+        {"role": "procurement.supply_risk", "access": "read"},
+    ]
+    c = load(write_contract(tmp_path, roles=roles))
+    assert c.grants_restricted("marketing.campaign_audience")
+    assert not c.grants_restricted("procurement.supply_risk")
+    assert not c.grants_restricted("recommendations.next_cookie")
+
+
+def test_no_roles_grants_no_one(tmp_path):
+    assert not load(write_contract(tmp_path)).grants_restricted("marketing.campaign_audience")
 
 
 def test_two_servers_break_placement_naming_the_contract(tmp_path):

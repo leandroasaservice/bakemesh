@@ -23,7 +23,7 @@ SKU = {"name": "sku", "logicalType": "string", "required": True, "primaryKey": T
 PRICE = {"name": "unit_price", "logicalType": "number", "physicalType": "DECIMAL(10,2)",
          "logicalTypeOptions": {"minimum": 0}}  # fmt: skip
 STOCK = {"name": "stock", "logicalType": "integer"}
-EMAIL = {"name": "email", "logicalType": "string", "customProperties": [{"property": "pii", "value": True}]}
+EMAIL = {"name": "email", "logicalType": "string", "classification": "restricted", "tags": ["pii"]}
 SELECT_ALL = "SELECT sku, unit_price, stock FROM src"
 
 
@@ -179,11 +179,11 @@ def test_null_under_a_rule_is_quarantined_never_published_or_dropped(mesh):
     assert (result.published_rows, result.quarantined_rows) == (1, 2)
 
 
-def test_quarantined_row_hashes_its_pii_column(mesh):
+def test_quarantined_row_keeps_its_restricted_column_in_clear(mesh):
     mesh.source([("ABC", -1.0, 3, "ana@x.io")], "sku VARCHAR, unit_price DECIMAL(10,2), stock INTEGER, email VARCHAR")
     mesh.run(products(mesh, "SELECT * FROM src", props=(SKU, PRICE, STOCK, EMAIL)))
     ((_, _, payload),) = mesh.quarantine()
-    assert len(json.loads(payload)["email"]) == 64 and "ana@x.io" not in payload
+    assert json.loads(payload)["email"] == "ana@x.io"
 
 
 # --- breaker (MK-11) and completeness (MK-12) ----------------------------------------------

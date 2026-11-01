@@ -30,12 +30,12 @@ def _custom(props, name: str, default: Any = None) -> Any:
     return default
 
 
-def prop_custom(prop: SchemaProperty, name: str, default: Any = None) -> Any:
-    return _custom(prop.customProperties, name, default)
-
-
 def is_pii(prop: SchemaProperty) -> bool:
-    return prop_custom(prop, "pii", False) is True
+    return any(t.lower() == "pii" for t in prop.tags or [])
+
+
+def is_restricted(prop: SchemaProperty) -> bool:
+    return prop.classification == "restricted"
 
 
 class Contract:
@@ -96,6 +96,10 @@ class Contract:
 
     def inputs(self) -> list[InputDecl]:
         return [InputDecl(i["name"], i["contract"], i["object"]) for i in self.custom("inputs", [])]
+
+    def grants_restricted(self, consumer_id: str) -> bool:
+        """A ``roles`` entry names ``consumer_id`` with ``access: restricted``: it reads restricted columns in clear."""
+        return any(r.role == consumer_id and r.access == "restricted" for r in self.odcs.roles or [])
 
     @property
     def threshold_pct(self) -> float:

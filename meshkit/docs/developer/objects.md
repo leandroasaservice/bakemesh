@@ -74,6 +74,7 @@ classDiagram
         custom(name: str, default: Any) Any
         /superseded_by: str | None
         inputs() list[InputDecl]
+        grants_restricted(consumer_id: str) bool
         /threshold_pct: float
     }
     class GuaranteeBroken {
@@ -327,27 +328,28 @@ classDiagram
 Only the fields in this table are read. A field missing here is ignored by meshkit (datacontract-cli
 may still use it during `lint` or `test`).
 
-| Type                       | Field                                                          | Read by                                          | For                                        |
-| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------ |
-| `OpenDataContractStandard` | `id`, `version`, `status`, `domain`                            | `Contract` accessors                             | identity, status checks, ownership         |
-|                            | `team` (a `Team` with `members`, or a bare `list[TeamMember]`) | `policies.ownership` directly                    | a member with `role == "owner"`            |
-|                            | `servers`                                                      | `Contract.server`                                | location of the data                       |
-|                            | `schema_`                                                      | `Contract.objects`                               | the ports                                  |
-|                            | `customProperties`                                             | `Contract.custom`                                | meshkit's extensions                       |
-|                            | `slaProperties` (`property`, `value`, `unit`)                  | `inputs._warn_if_stale` directly                 | the `frequency` promise                    |
-| `Server`                   | `type`, `format`                                               | `Contract.is_acl`, `policies.placement`          | output (`duckdb`) vs ACL (`local` + `csv`) |
-|                            | `database`, `schema_`                                          | `inputs`, `gate`, `publish`, `audit`, `policies` | domain file and published schema           |
-|                            | `path`                                                         | `acl.bind`                                       | the CSV                                    |
-| `SchemaObject`             | `name`, `physicalName`                                         | `gate.table_name`, ports                         | table name, port name                      |
-|                            | `properties`                                                   | everywhere                                       | columns                                    |
-|                            | `quality`                                                      | not read by meshkit; run by `datacontract test`  |                                            |
-| `SchemaProperty`           | `name`, `logicalType`                                          | `gate`, `inputs`, `types`                        | conformance                                |
-|                            | `physicalType`                                                 | `types.cast_type`                                | ACL cast target                            |
-|                            | `required`, `logicalTypeOptions`                               | `rules.row_rules`                                | row rules                                  |
-|                            | `unique`, `primaryKey`, `primaryKeyPosition`                   | `rules.dataset_rules`, `policies.primary_key`    | dataset rules                              |
-|                            | `classification`                                               | `policies`                                       | governance                                 |
-|                            | `customProperties`                                             | `contract.prop_custom`                           | `pii`                                      |
-| `CustomProperty`           | `property`, `value`                                            | `contract._custom`                               | key-value lookup                           |
+| Type                       | Field                                                          | Read by                                          | For                                                     |
+| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| `OpenDataContractStandard` | `id`, `version`, `status`, `domain`                            | `Contract` accessors                             | identity, status checks, ownership                      |
+|                            | `team` (a `Team` with `members`, or a bare `list[TeamMember]`) | `policies.ownership` directly                    | a member with `role == "owner"`                         |
+|                            | `servers`                                                      | `Contract.server`                                | location of the data                                    |
+|                            | `schema_`                                                      | `Contract.objects`                               | the ports                                               |
+|                            | `customProperties`                                             | `Contract.custom`                                | meshkit's extensions                                    |
+|                            | `roles` (`role`, `access`)                                     | `Contract.grants_restricted`                     | who reads `restricted` columns in clear                 |
+|                            | `slaProperties` (`property`, `value`, `unit`)                  | `inputs._warn_if_stale` directly                 | the `frequency` promise                                 |
+| `Server`                   | `type`, `format`                                               | `Contract.is_acl`, `policies.placement`          | output (`duckdb`) vs ACL (`local` + `csv`)              |
+|                            | `database`, `schema_`                                          | `inputs`, `gate`, `publish`, `audit`, `policies` | domain file and published schema                        |
+|                            | `path`                                                         | `acl.bind`                                       | the CSV                                                 |
+| `SchemaObject`             | `name`, `physicalName`                                         | `gate.table_name`, ports                         | table name, port name                                   |
+|                            | `properties`                                                   | everywhere                                       | columns                                                 |
+|                            | `quality`                                                      | not read by meshkit; run by `datacontract test`  |                                                         |
+| `SchemaProperty`           | `name`, `logicalType`                                          | `gate`, `inputs`, `types`                        | conformance                                             |
+|                            | `physicalType`                                                 | `types.cast_type`                                | ACL cast target                                         |
+|                            | `required`, `logicalTypeOptions`                               | `rules.row_rules`                                | row rules                                               |
+|                            | `unique`, `primaryKey`, `primaryKeyPosition`                   | `rules.dataset_rules`, `policies.primary_key`    | dataset rules                                           |
+|                            | `classification`                                               | `policies`, `contract.is_restricted`             | governance; `restricted` drives masking and propagation |
+|                            | `tags`                                                         | `contract.is_pii`                                | the `pii` tag                                           |
+| `CustomProperty`           | `property`, `value`                                            | `contract._custom`                               | key-value lookup                                        |
 
 ### datacontract-cli
 
@@ -396,7 +398,8 @@ Being frozen makes `Product` hashable and safe to share; nothing mutates it.
 ## `Contract` and `load` (`contract.py`)
 
 `Contract` wraps one parsed ODCS document and answers the questions meshkit asks of it. It is the
-**only place that knows the names of meshkit's `customProperties`**.
+**only place that knows the names of meshkit's `customProperties`**, and the meaning meshkit gives to
+the standard `tags`, `classification` and `roles` fields.
 
 ```python
 @cache
@@ -406,30 +409,31 @@ def load(path: Path) -> Contract:
 
 Accessor to source:
 
-| Accessor                | Computed from                                       | Returns                   | Raises                              | Used by                                                                                              |
-| ----------------------- | --------------------------------------------------- | ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `path`                  | constructor                                         | `Path` as given to `load` |                                     | messages (`[<contract>]`), `_Run.staged` keys, `policies` messages                                   |
-| `odcs`                  | constructor                                         | the model                 |                                     | `policies.ownership` (`team`), `inputs._warn_if_stale` (`slaProperties`), `audit.staged` (deep copy) |
-| `id`                    | `odcs.id`                                           | `str \| None`             |                                     | `runlog.record`, `inputs` messages and the staleness query                                           |
-| `version`               | `odcs.version`                                      | `str \| None`             |                                     | `runlog`, `inputs` messages                                                                          |
-| `major`                 | first dot-part of `odcs.version`                    | `int`                     | `ValueError` on a non-numeric major | tests only; `versioning` parses the major from raw YAML instead                                      |
-| `status`                | `odcs.status`                                       | `str \| None`             |                                     | `inputs` (`deprecated`, `retired`)                                                                   |
-| `domain`                | `odcs.domain`                                       | `str \| None`             |                                     | `policies.ownership`                                                                                 |
-| `server`                | `odcs.servers`, must have length 1                  | `Server`                  | `GuaranteeBroken("placement")`      | every step                                                                                           |
-| `is_acl`                | `server.type == "local" and server.format == "csv"` | `bool`                    | as `server`                         | `_Run.execute`, `policies.enforce`, `_output_contracts`                                              |
-| `objects()`             | `odcs.schema_ or []`                                | `list[SchemaObject]`      |                                     | `gate`, `publish`, `policies`, `_empty_ports`                                                        |
-| `object(name)`          | first object with that `name`                       | `SchemaObject`            | `KeyError`                          | `inputs`, `acl`, `policies.pii_propagation`                                                          |
-| `custom(name, default)` | top-level `customProperties`                        | the value                 |                                     | the three below                                                                                      |
-| `superseded_by`         | `custom("superseded_by")`                           | `str \| None`             |                                     | `inputs` deprecation warning                                                                         |
-| `inputs()`              | `custom("inputs", [])`, each a dict                 | `list[InputDecl]`         | `KeyError` on a malformed entry     | `_Run.execute`, `policies.unique_input_names`                                                        |
-| `threshold_pct`         | `float(custom("quarantine_threshold_pct", 100))`    | `float`                   |                                     | `gate`, `acl`                                                                                        |
+| Accessor                         | Computed from                                                                  | Returns                   | Raises                              | Used by                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------ | ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `path`                           | constructor                                                                    | `Path` as given to `load` |                                     | messages (`[<contract>]`), `_Run.staged` keys, `policies` messages                                   |
+| `odcs`                           | constructor                                                                    | the model                 |                                     | `policies.ownership` (`team`), `inputs._warn_if_stale` (`slaProperties`), `audit.staged` (deep copy) |
+| `id`                             | `odcs.id`                                                                      | `str \| None`             |                                     | `runlog.record`, `inputs` messages and the staleness query                                           |
+| `version`                        | `odcs.version`                                                                 | `str \| None`             |                                     | `runlog`, `inputs` messages                                                                          |
+| `major`                          | first dot-part of `odcs.version`                                               | `int`                     | `ValueError` on a non-numeric major | tests only; `versioning` parses the major from raw YAML instead                                      |
+| `status`                         | `odcs.status`                                                                  | `str \| None`             |                                     | `inputs` (`deprecated`, `retired`)                                                                   |
+| `domain`                         | `odcs.domain`                                                                  | `str \| None`             |                                     | `policies.ownership`                                                                                 |
+| `server`                         | `odcs.servers`, must have length 1                                             | `Server`                  | `GuaranteeBroken("placement")`      | every step                                                                                           |
+| `is_acl`                         | `server.type == "local" and server.format == "csv"`                            | `bool`                    | as `server`                         | `_Run.execute`, `policies.enforce`, `_output_contracts`                                              |
+| `objects()`                      | `odcs.schema_ or []`                                                           | `list[SchemaObject]`      |                                     | `gate`, `publish`, `policies`, `_empty_ports`                                                        |
+| `object(name)`                   | first object with that `name`                                                  | `SchemaObject`            | `KeyError`                          | `inputs`, `acl`, `policies.restricted_propagation`                                                   |
+| `custom(name, default)`          | top-level `customProperties`                                                   | the value                 |                                     | the three below                                                                                      |
+| `superseded_by`                  | `custom("superseded_by")`                                                      | `str \| None`             |                                     | `inputs` deprecation warning                                                                         |
+| `inputs()`                       | `custom("inputs", [])`, each a dict                                            | `list[InputDecl]`         | `KeyError` on a malformed entry     | `_Run.execute`, `policies.unique_input_names`                                                        |
+| `threshold_pct`                  | `float(custom("quarantine_threshold_pct", 100))`                               | `float`                   |                                     | `gate`, `acl`                                                                                        |
+| `grants_restricted(consumer_id)` | `odcs.roles`: an entry with `role == consumer_id` and `access == "restricted"` | `bool`                    |                                     | `inputs._bind_one` (MK-24)                                                                           |
 
 Per-property helpers in the same module:
 
-| Function                           | Returns                                                                      |
-| ---------------------------------- | ---------------------------------------------------------------------------- |
-| `prop_custom(prop, name, default)` | the value of a property's `customProperties` entry                           |
-| `is_pii(prop)`                     | `prop_custom(prop, "pii", False) is True`: only a real boolean `true` counts |
+| Function              | Returns                                          |
+| --------------------- | ------------------------------------------------ |
+| `is_pii(prop)`        | a tag of `prop.tags` equals `pii`, ignoring case |
+| `is_restricted(prop)` | `prop.classification == "restricted"`            |
 
 **`load` is cached per path for the life of the process.** Every step that loads the same file gets
 the same `Contract` instance, and the same `odcs` object. Consequences:

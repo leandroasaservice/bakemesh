@@ -1,6 +1,6 @@
 """The public entry point: run one product through every contract guarantee (MK-01..MK-30, MK-14).
 
-Pipeline: lint, policies, open the domain database, bind inputs, PII propagation, build and stage every
+Pipeline: lint, policies, open the domain database, bind inputs, restricted propagation, build and stage every
 contract, close, then audit and publish one contract at a time in file-name order. Any ``GuaranteeBroken``
 becomes exit code 1 with one message on stderr; published tables are only ever touched inside
 ``publish.swap``'s transaction, so they stay unchanged on failure.
@@ -90,14 +90,14 @@ class _Run:
         con = self.connect()
         decls = [d for c in contracts for d in c.inputs()]
         upstream = {d.name: self._upstream(d) for d in decls}
-        inputs.bind(con, product, [d for d in decls if not upstream[d.name].is_acl])  # MK-19, 20, 25..27, 33
+        inputs.bind(con, product, [d for d in decls if not upstream[d.name].is_acl])  # MK-19, 20, 24..27, 33
         for d in decls:
             if upstream[d.name].is_acl:
                 acl.bind(con, product, d, self.ctx)  # MK-15..18
 
-        problems = policies.pii_propagation(outputs, {d.name: (upstream[d.name], d.object) for d in decls})
+        problems = policies.restricted_propagation(outputs, {d.name: (upstream[d.name], d.object) for d in decls})
         if problems:
-            raise GuaranteeBroken("pii propagation", "; ".join(problems), product=product.name)  # MK-28
+            raise GuaranteeBroken("restricted propagation", "; ".join(problems), product=product.name)  # MK-28
 
         with sandbox.prepared(con, product, [d.name for d in decls]) as box:  # MK-34
             for c in outputs:  # build and stage every contract first

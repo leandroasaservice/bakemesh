@@ -1,4 +1,4 @@
-"""Anti-corruption layer: an external CSV read through a contract the consumer owns alone (MK-15..MK-18, MK-24).
+"""Anti-corruption layer: an external CSV read through a contract the consumer owns alone (MK-15..MK-18).
 
 The header must carry every contract property. Values are cast to the declared types; a value that
 cannot be cast, or a row that breaks a row rule, is quarantined and kept out of the view the product's
@@ -80,7 +80,7 @@ def bind(con: duckdb.DuckDBPyConnection, product: Product, decl: InputDecl, run_
         f"FROM (SELECT {typed} FROM {raw})"
     )
 
-    # Quarantine the CSV's own values (MK-08 envelope, PII hashed by the envelope), then the breaker.
+    # Quarantine the CSV's own values (MK-08 envelope), then the breaker.
     con.execute(
         f"CREATE OR REPLACE TEMP TABLE {rejected} AS SELECT "
         + ", ".join(f"{raw_col(p)} AS {ident(p.name)}" for p in props)
