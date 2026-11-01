@@ -44,7 +44,8 @@ clone. So your domain lives in the clone too. The steps below add a new domain, 
    ├── catalog/
    ├── ...
    └── delivery/                your new domain
-       └── pyproject.toml       the domain package (step 3)
+       ├── pyproject.toml       the domain package (step 3)
+       └── README.md            what the domain does (step 5)
    ```
 
 2. Open the root `pyproject.toml`, the one in `bakemesh/` itself, not in a domain folder. Find
@@ -86,6 +87,11 @@ clone. So your domain lives in the clone too. The steps below add a new domain, 
 
    The path printed is inside the clone's `meshkit/src/`. If uv instead reports that `meshkit` is not
    a workspace member, go back to step 2.
+
+5. Write `delivery/README.md`: a `# Delivery` title, then a paragraph saying what the domain does and
+   who owns its products. meshkit does not read it. [meshportal](../../../meshportal/README.md) shows
+   that first paragraph in the domain's panel when you select its bubble in the lineage graph; without
+   a README the panel says `No README for this domain.`
 
 meshkit needs Python 3.12 or newer and brings datacontract-cli and DuckDB with it.
 
