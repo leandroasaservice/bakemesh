@@ -78,6 +78,8 @@ meshkit/
 
 ## Commands
 
+meshkit is not published to any package index: clone this repository and install it from the clone,
+as a member of the uv workspace (see [Add meshkit to your domain package](docs/user/README.md#add-meshkit-to-your-domain-package)).
 From the mesh root:
 
 ```sh

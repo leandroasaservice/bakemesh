@@ -24,18 +24,70 @@ How the Bakehouse mesh's products are wired together is in [docs/architecture.md
 
 ### Add meshkit to your domain package
 
-meshkit is a member of the uv workspace. A domain package depends on it like this:
+meshkit is not published to PyPI or any other package index. You install it from a clone of this
+repository, where it is a member of the repository's [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/):
+one environment shared by meshkit and every domain, with each domain using meshkit straight from the
+clone. So your domain lives in the clone too. The steps below add a new domain, `delivery`.
 
-```toml
-[project]
-dependencies = ["meshkit>=0.1,<0.2"]
+1. Clone the repository and create the domain's folder at the mesh root, the clone's top folder:
 
-[tool.uv.sources]
-meshkit = { workspace = true }
-```
+   ```sh
+   git clone <repository URL> bakemesh
+   cd bakemesh
+   mkdir delivery
+   ```
 
-`uv sync --all-packages` (or `task setup`) installs it. meshkit needs Python 3.12 or newer and brings
-datacontract-cli and DuckDB with it.
+   ```text
+   bakemesh/                 the mesh root
+     pyproject.toml          the workspace: lists meshkit and every domain (step 2)
+     meshkit/
+     catalog/
+     ...
+     delivery/               your new domain
+       pyproject.toml        the domain package (step 3)
+   ```
+
+2. Open the root `pyproject.toml`, the one in `bakemesh/` itself, not in a domain folder. Find
+   `[tool.uv.workspace]` and add your folder's name to the end of `members`:
+
+   ```toml
+   [tool.uv.workspace]
+   members = ["meshkit", "catalog", "ordering", "recommendations", "marketing", "procurement", "delivery"]
+   ```
+
+   Each entry is a folder path relative to the mesh root. uv ignores a domain folder missing from
+   `members`: its dependencies are not installed, and any `uv` command run inside it fails with
+   ``meshkit references a workspace in `tool.uv.sources` [...], but is not a workspace member``.
+
+3. Create `delivery/pyproject.toml`:
+
+   ```toml
+   [project]
+   name = "delivery"                       # unique within the workspace
+   version = "0.1.0"
+   requires-python = ">=3.12"
+   dependencies = ["meshkit>=0.1,<0.2"]    # the meshkit versions this domain works with
+
+   [tool.uv.sources]
+   meshkit = { workspace = true }          # take meshkit from this clone
+   ```
+
+   Without the `[tool.uv.sources]` entry, uv looks for `meshkit` on PyPI, where this library is not
+   published, and the install fails.
+
+4. From the mesh root, install the workspace, then check from inside the domain folder that it is a
+   member and can import meshkit:
+
+   ```sh
+   uv sync --all-packages                      # or: task setup
+   cd delivery
+   uv run python -c "import meshkit; print(meshkit.__file__)"
+   ```
+
+   The path printed is inside the clone's `meshkit/src/`. If uv instead reports that `meshkit` is not
+   a workspace member, go back to step 2.
+
+meshkit needs Python 3.12 or newer and brings datacontract-cli and DuckDB with it.
 
 ### Lay out the product folder
 
