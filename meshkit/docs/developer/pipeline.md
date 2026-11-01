@@ -14,7 +14,7 @@ Part of the [maintainer docs](README.md). The objects named here are described i
   - [2. Policies](#2-policies)
   - [3. Bind upstream inputs](#3-bind-upstream-inputs)
   - [4. Bind ACL inputs](#4-bind-acl-inputs)
-  - [5. PII propagation](#5-pii-propagation)
+  - [5. Restricted propagation](#5-restricted-propagation)
   - [6. Prepare the sandbox](#6-prepare-the-sandbox)
   - [7. Build and stage](#7-build-and-stage)
   - [8. Audit](#8-audit)
@@ -47,7 +47,7 @@ graph LR
     subgraph policies.py
         EN[enforce]
         PCK["unique_input_names, ownership,<br/>placement, classification,<br/>primary_key, transforms_exist,<br/>pii_restricted"]
-        PP[pii_propagation]
+        PP[restricted_propagation]
     end
     subgraph inputs.py
         IB[bind]
@@ -138,7 +138,7 @@ sequenceDiagram
     X->>IN: acl.bind(con, product, decl, ctx) per ACL decl
     IN->>DB: read_csv, temp tables, TEMP VIEW
     IN->>Q: append rejected CSV rows
-    X->>LP: pii_propagation(outputs, upstream)
+    X->>LP: restricted_propagation(outputs, upstream)
     X->>SB: prepared(con, product, input names)
     SB->>DB: ATTACH _sandbox, copy operational tables and each input, DETACH
     loop each output contract, each object
@@ -191,7 +191,7 @@ graph TD
     CL --> PK["primary_key: one per object"]
     PK --> TE["transforms_exist: transform/stem/object.sql"]
     K -- "yes: ACL contract" --> PR
-    TE --> PR["pii_restricted: pii implies restricted"]
+    TE --> PR["pii_restricted: a pii tag implies restricted"]
     U & PR --> R{"any violation?"}
     R -- yes --> X["raise governance policy: v1; v2; ..."]
     R -- no --> OK[continue]
@@ -222,7 +222,10 @@ graph TD
     DS -- "duckdb.Error" --> F4["raise input conformance: table is missing"]
     DS --> PC{"each contract property:<br/>present? in its family?"}
     PC -- no --> F5["raise input conformance: column missing / wrong family"]
-    PC -- yes --> V["CREATE TEMP VIEW name AS SELECT declared columns"]
+    PC -- yes --> MK{"another domain, and up.roles<br/>does not grant domain.product?"}
+    MK -- yes --> VM["CREATE TEMP VIEW name AS SELECT declared columns,<br/>restricted ones as sha256(CAST(col AS VARCHAR))"]
+    MK -- no --> V["CREATE TEMP VIEW name AS SELECT declared columns"]
+    VM --> CNT
     V --> CNT[count rows]
     CNT --> SL["_warn_if_stale: upstream ops.runs vs slaProperties frequency"]
     SL --> R["BoundInput"]
@@ -234,6 +237,11 @@ Notes:
   `_catalog` first looks in `duckdb_databases()` for a catalog whose file is the upstream's. For a
   same-domain input that is the connection's own catalog, so the table is read in place.
 - **Extra upstream columns** are allowed and hidden: the view selects only declared properties.
+- **Masking (MK-24).** The consumer is `<product.domain>.<product.name>`. When `up.domain` differs and
+  `up.grants_restricted(consumer)` is false, each `restricted` property is selected as its SHA-256 hex
+  digest under its own name, so the view's column is `VARCHAR` and a null stays null. Conformance is
+  checked on the upstream table before masking. The sandbox copies the masked view, so a transform
+  never sees the clear value.
 - **Staleness** is skipped if the upstream declares no `frequency`, uses an unknown unit, or has no
   `ops.runs` table yet.
 
@@ -263,11 +271,11 @@ graph TD
 - An ACL contract is never published: it produces no `PortResult` and no `ops.runs` row. Its quarantine
   count is not in the summary.
 
-### 5. PII propagation
+### 5. Restricted propagation
 
-`policies.pii_propagation(outputs, {name: (upstream contract, object)})` collects the names of every
-`pii: true` property of every input object (upstream and ACL), then flags each output property with
-one of those names that is not itself `pii: true`. `_Run.execute` raises `pii propagation` with all
+`policies.restricted_propagation(outputs, {name: (upstream contract, object)})` collects the names of
+every `restricted` property of every input object (upstream and ACL), then flags each output property
+with one of those names that is not itself `restricted`. `_Run.execute` raises `restricted propagation` with all
 findings. The check is by name only.
 
 ### 6. Prepare the sandbox
@@ -386,7 +394,7 @@ stateDiagram-v2
 
     Linted --> Failed: contract lint
     Governed --> Failed: governance policy
-    Loaded --> Failed: input or pii failure<br/>(before any staging)
+    Loaded --> Failed: input or propagation failure<br/>(before any staging)
     Staged --> Failed: gate failure on a later object<br/>or contract
     Staged --> Failed: audit or publish failure
     Failed --> Discarded: _Run.fail<br/>publish.discard drops staging
@@ -519,22 +527,22 @@ and `products.v2.odcs.yaml` (schema `products_v2`), each with objects `products`
 `products.v2` declares one input, `ingredients`, the `ingredient_sources` object of
 `catalog/ingredients/contracts/ingredients.v1.odcs.yaml`, which lives in the same domain file.
 
-|   # | Step            | What happens                                                                                                                                                                                                                                                                                                             |
-| --: | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-|   1 | `Product`       | `dir=/repo/catalog/products`, `root=/repo`, `domain=catalog`, `contracts=[products.v1, products.v2]`                                                                                                                                                                                                                     |
-|   2 | lint            | both files pass `datacontract lint`                                                                                                                                                                                                                                                                                      |
-|   3 | policies        | both are output contracts: owner, domain `catalog`, server `warehouse/catalog.duckdb`, classifications, keys, four transform files                                                                                                                                                                                       |
-|   4 | connect         | `warehouse/catalog.duckdb` opened read-write; its catalog name is `catalog`                                                                                                                                                                                                                                              |
-|   5 | inputs          | one decl, `ingredients` (declared in v2, shared by v1). Upstream status `active`. `_catalog` finds `/repo/warehouse/catalog.duckdb` already open as `catalog`, so no attach. Temp view `ingredients` over `"catalog"."ingredients"."ingredient_sources"`                                                                 |
-|   6 | ACL             | none                                                                                                                                                                                                                                                                                                                     |
-|   7 | PII propagation | no upstream PII names are republished without the flag                                                                                                                                                                                                                                                                   |
-|   8 | sandbox         | the domain's published schemas are `ingredients`, `products` and `products_v2`, so the sandbox gets `recipe_book.*` (operational) and the table `main.ingredients` (the input)                                                                                                                                           |
-|   9 | build and stage | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms run in the sandbox and read the `ingredients` table and `recipe_book.*`. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
-|  10 | close           | the sandbox folder is deleted; temp view `ingredients` disappears                                                                                                                                                                                                                                                        |
-|  11 | v1              | audit `products__staging`, connect, swap into `products`, close                                                                                                                                                                                                                                                          |
-|  12 | v2              | audit `products_v2__staging`, connect, swap into `products_v2`, close                                                                                                                                                                                                                                                    |
-|  13 | record          | four `ops.runs` rows under one `run_id`, all `published`                                                                                                                                                                                                                                                                 |
-|  14 | summary         | `products.products.products v1.0.0: published 6, quarantined 0`, and three more                                                                                                                                                                                                                                          |
+|   # | Step                   | What happens                                                                                                                                                                                                                                                                                                             |
+| --: | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|   1 | `Product`              | `dir=/repo/catalog/products`, `root=/repo`, `domain=catalog`, `contracts=[products.v1, products.v2]`                                                                                                                                                                                                                     |
+|   2 | lint                   | both files pass `datacontract lint`                                                                                                                                                                                                                                                                                      |
+|   3 | policies               | both are output contracts: owner, domain `catalog`, server `warehouse/catalog.duckdb`, classifications, keys, four transform files                                                                                                                                                                                       |
+|   4 | connect                | `warehouse/catalog.duckdb` opened read-write; its catalog name is `catalog`                                                                                                                                                                                                                                              |
+|   5 | inputs                 | one decl, `ingredients` (declared in v2, shared by v1). Upstream status `active`. `_catalog` finds `/repo/warehouse/catalog.duckdb` already open as `catalog`, so no attach. Temp view `ingredients` over `"catalog"."ingredients"."ingredient_sources"`                                                                 |
+|   6 | ACL                    | none                                                                                                                                                                                                                                                                                                                     |
+|   7 | restricted propagation | no upstream `restricted` name is republished with a lower classification                                                                                                                                                                                                                                                 |
+|   8 | sandbox                | the domain's published schemas are `ingredients`, `products` and `products_v2`, so the sandbox gets `recipe_book.*` (operational) and the table `main.ingredients` (the input)                                                                                                                                           |
+|   9 | build and stage        | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms run in the sandbox and read the `ingredients` table and `recipe_book.*`. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
+|  10 | close                  | the sandbox folder is deleted; temp view `ingredients` disappears                                                                                                                                                                                                                                                        |
+|  11 | v1                     | audit `products__staging`, connect, swap into `products`, close                                                                                                                                                                                                                                                          |
+|  12 | v2                     | audit `products_v2__staging`, connect, swap into `products_v2`, close                                                                                                                                                                                                                                                    |
+|  13 | record                 | four `ops.runs` rows under one `run_id`, all `published`                                                                                                                                                                                                                                                                 |
+|  14 | summary                | `products.products.products v1.0.0: published 6, quarantined 0`, and three more                                                                                                                                                                                                                                          |
 
 The deprecation of `products.v1` plays no part here: `status` is read only when another product reads
 the contract, as `recommendations/product_affinity` does, and gets a warning.

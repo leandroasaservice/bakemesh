@@ -43,27 +43,27 @@ alternatives considered were an ibis-based gate, rejected because portability wa
 
 Bottom to top: each layer imports only from the layers below it (and from `errors`).
 
-| Layer         | Module          | Owns                                                                                        | Public names                                                                                                                                        | MK                |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Foundation    | `errors.py`     | The single failure type and its message format                                              | `GuaranteeBroken`                                                                                                                                   | 14                |
-|               | `layout.py`     | Where a product's files are, derived from its folder                                        | `Product`                                                                                                                                           |                   |
-|               | `types.py`      | `logicalType` to DuckDB type families; ACL cast types                                       | `FAMILIES`, `family_of`, `family_names`, `conforms`, `cast_type`                                                                                    | 04                |
-|               | `rules.py`      | ODCS constraints to `Rule`s, `Rule`s to SQL, SQL quoting                                    | `Rule`, `row_rules`, `dataset_rules`, `label`, `reason`, `predicate_sql`, `flag_sql`, `reason_sql`, `ident`, `literal`                              | 07, 09, 10        |
-|               | `contract.py`   | Loading an ODCS file and answering meshkit's questions of it                                | `Contract`, `load`, `InputDecl`, `is_pii`, `prop_custom`                                                                                            |                   |
-|               | `records.py`    | Records shared by pipeline steps                                                            | `RunContext`, `PortResult`                                                                                                                          |                   |
-| Services      | `lint.py`       | `datacontract lint` over a set of contract files                                            | `lint_all`                                                                                                                                          | 01                |
-|               | `policies.py`   | Governance checks that need no data                                                         | `ownership`, `placement`, `classification`, `pii_restricted`, `primary_key`, `transforms_exist`, `unique_input_names`, `pii_propagation`, `enforce` | 02, 05, 21–23, 28 |
-|               | `quarantine.py` | The quarantine envelope, PII hashed                                                         | `append`                                                                                                                                            | 08, 24            |
-|               | `runlog.py`     | `ops.runs`, summary lines, warnings                                                         | `record`, `summary`, `warn`                                                                                                                         | 29, 30            |
-|               | `sandbox.py`    | The temporary DuckDB file a transform runs in: declared inputs and operational schemas only | `Sandbox`, `prepared`                                                                                                                               | 34                |
-| Steps         | `inputs.py`     | Temp views over upstream products, through their contracts                                  | `bind`, `BoundInput`                                                                                                                                | 19, 20, 25–27, 33 |
-|               | `acl.py`        | A temp view over an external CSV, through a consumer-owned contract                         | `bind`, `AclResult`                                                                                                                                 | 15–18             |
-|               | `gate.py`       | Build, conform, quarantine, breaker, dataset rules, stage                                   | `build_and_stage`, `staging_schema`, `table_name`                                                                                                   | 03, 04, 07–12     |
-|               | `audit.py`      | `datacontract test` against the staging schema                                              | `staged`                                                                                                                                            | 13                |
-|               | `publish.py`    | Transactional swap from staging; discarding staging                                         | `swap`, `discard`                                                                                                                                   | 06                |
-| Orchestration | `product.py`    | Pipeline order, connection lifecycle, failure handling                                      | `run_product` (plus private `_Run`)                                                                                                                 | all               |
-| API           | `__init__.py`   | Re-exports `run_product`                                                                    | `run_product`                                                                                                                                       |                   |
-| Standalone    | `versioning.py` | Breaking-change check, not called by a run                                                  | `Report`, `check`, `check_mesh`, `main`                                                                                                             | 31, 32            |
+| Layer         | Module          | Owns                                                                                                      | Public names                                                                                                                                               | MK                |
+| ------------- | --------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Foundation    | `errors.py`     | The single failure type and its message format                                                            | `GuaranteeBroken`                                                                                                                                          | 14                |
+|               | `layout.py`     | Where a product's files are, derived from its folder                                                      | `Product`                                                                                                                                                  |                   |
+|               | `types.py`      | `logicalType` to DuckDB type families; ACL cast types                                                     | `FAMILIES`, `family_of`, `family_names`, `conforms`, `cast_type`                                                                                           | 04                |
+|               | `rules.py`      | ODCS constraints to `Rule`s, `Rule`s to SQL, SQL quoting                                                  | `Rule`, `row_rules`, `dataset_rules`, `label`, `reason`, `predicate_sql`, `flag_sql`, `reason_sql`, `ident`, `literal`                                     | 07, 09, 10        |
+|               | `contract.py`   | Loading an ODCS file and answering meshkit's questions of it                                              | `Contract`, `load`, `InputDecl`, `is_pii`, `is_restricted`                                                                                                 |                   |
+|               | `records.py`    | Records shared by pipeline steps                                                                          | `RunContext`, `PortResult`                                                                                                                                 |                   |
+| Services      | `lint.py`       | `datacontract lint` over a set of contract files                                                          | `lint_all`                                                                                                                                                 | 01                |
+|               | `policies.py`   | Governance checks that need no data                                                                       | `ownership`, `placement`, `classification`, `pii_restricted`, `primary_key`, `transforms_exist`, `unique_input_names`, `restricted_propagation`, `enforce` | 02, 05, 21–23, 28 |
+|               | `quarantine.py` | The quarantine envelope, values in clear                                                                  | `append`                                                                                                                                                   | 08                |
+|               | `runlog.py`     | `ops.runs`, summary lines, warnings                                                                       | `record`, `summary`, `warn`                                                                                                                                | 29, 30            |
+|               | `sandbox.py`    | The temporary DuckDB file a transform runs in: declared inputs and operational schemas only               | `Sandbox`, `prepared`                                                                                                                                      | 34                |
+| Steps         | `inputs.py`     | Temp views over upstream products, through their contracts; `restricted` columns hashed for other domains | `bind`, `BoundInput`                                                                                                                                       | 19, 20, 24–27, 33 |
+|               | `acl.py`        | A temp view over an external CSV, through a consumer-owned contract                                       | `bind`, `AclResult`                                                                                                                                        | 15–18             |
+|               | `gate.py`       | Build, conform, quarantine, breaker, dataset rules, stage                                                 | `build_and_stage`, `staging_schema`, `table_name`                                                                                                          | 03, 04, 07–12     |
+|               | `audit.py`      | `datacontract test` against the staging schema                                                            | `staged`                                                                                                                                                   | 13                |
+|               | `publish.py`    | Transactional swap from staging; discarding staging                                                       | `swap`, `discard`                                                                                                                                          | 06                |
+| Orchestration | `product.py`    | Pipeline order, connection lifecycle, failure handling                                                    | `run_product` (plus private `_Run`)                                                                                                                        | all               |
+| API           | `__init__.py`   | Re-exports `run_product`                                                                                  | `run_product`                                                                                                                                              |                   |
+| Standalone    | `versioning.py` | Breaking-change check, not called by a run                                                                | `Report`, `check`, `check_mesh`, `main`                                                                                                                    | 31, 32            |
 
 ## Module dependencies
 
@@ -102,9 +102,8 @@ graph BT
 
     records -- Contract --> contract
 
-    policies -- "Contract, is_pii" --> contract
+    policies -- "Contract, is_pii, is_restricted" --> contract
     policies -- Product --> layout
-    quarantine -- is_pii --> contract
     quarantine -- RunContext --> records
     quarantine -- "ident, literal" --> rules
     runlog -- Product --> layout
@@ -114,7 +113,7 @@ graph BT
     sandbox -- Product --> layout
     sandbox -- "ident, literal" --> rules
 
-    inputs -- "Contract, InputDecl, load" --> contract
+    inputs -- "Contract, InputDecl, is_restricted, load" --> contract
     inputs -- table_name --> gate
     inputs -- Product --> layout
     inputs -- "ident, literal" --> rules
@@ -145,7 +144,7 @@ graph BT
     publish -- ident --> rules
 
     product -- "lint_all" --> lint
-    product -- "enforce, pii_propagation" --> policies
+    product -- "enforce, restricted_propagation" --> policies
     product -- bind --> inputs
     product -- bind --> acl
     product -- build_and_stage --> gate

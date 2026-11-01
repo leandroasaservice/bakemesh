@@ -179,7 +179,7 @@ erDiagram
         timestamp audit_ts "RunContext.audit_ts"
         varchar rule "copied from _rule"
         varchar reason "copied from _reason"
-        json payload "json_object of the contract columns, pii hashed"
+        json payload "json_object of the contract columns, in clear"
     }
     FLAGGED_RELATION ||--o{ QUARANTINE_TABLE : "rows where _rule IS NOT NULL"
 ```
@@ -188,8 +188,9 @@ erDiagram
 
 - reads `flagged_relation` by name and keeps rows where `_rule IS NOT NULL`;
 - builds `payload` from `columns` (a `list[SchemaProperty]`), so every name in `columns` must be a
-  column of the relation; a `pii: true` column is written as `sha256(CAST(col AS VARCHAR))`, with null
-  kept as null;
+  column of the relation. Every value is kept in clear, `restricted` ones included: the table is in the
+  producer's own `ops` schema, and masking for other domains happens when they read an input
+  (`inputs._bind_one`);
 - creates `ops` and `ops.<table>` if missing, inserts, and returns the number of rows appended. The
   caller uses that count for the breaker and the completeness check.
 
@@ -200,10 +201,10 @@ The two producers:
 | `gate._stage_object` | `_flagged`: every row of `_built`        | the transform's typed values                                                     | `rules.flag_sql(row_rules(obj))`                           |
 | `acl.bind`           | `_acl_rejected__<n>`: only rejected rows | the CSV's **raw text**, copied back from the `_raw_<col>` columns of `_acl__<n>` | cast failures first, then `rules.flag_sql(row_rules(obj))` |
 
-The payload SQL for two columns of `ordering.transactions`, one of them PII:
+The payload SQL for two columns of `ordering.transactions`:
 
 ```sql
-json_object('transaction_id', "transaction_id", 'card_last4', sha256(CAST("card_last4" AS VARCHAR)))
+json_object('transaction_id', "transaction_id", 'card_last4', "card_last4")
 ```
 
 Real rows, one from each producer:
@@ -212,7 +213,7 @@ Real rows, one from each producer:
 ops.transactions__transactions__quarantine (gate)
   rule    quantity >=
   reason  quantity must be >= 1
-  payload {"transaction_id":100, ..., "quantity":0, ..., "card_last4":"bf91a58a6c67908f16a0..."}
+  payload {"transaction_id":100, ..., "quantity":0, ..., "card_last4":"6723"}
 
 ops.acl__supplier_feed__quarantine (acl: raw text values, so numbers are strings)
   rule    LATITUDE <=
@@ -363,7 +364,7 @@ a product.
 | `input status`                                                                    | `inputs._bind_one`                                  | input name                       | upstream contract                          | yes                                                                                                                                      |
 | `external feed`                                                                   | `acl.bind`                                          | input name                       | ACL contract                               | reads the CSV header                                                                                                                     |
 | `quarantine threshold`                                                            | `acl.bind`; `gate._stage_object`                    | input name; `<schema>.<object>`  | ACL contract; output contract              | no                                                                                                                                       |
-| `pii propagation`                                                                 | `_Run.execute`                                      |                                  |                                            | after binding, before transforms                                                                                                         |
+| `restricted propagation`                                                          | `_Run.execute`                                      |                                  |                                            | after binding, before transforms                                                                                                         |
 | `transform isolation`                                                             | `sandbox._published_schemas`                        |                                  | the sibling contract that cannot be loaded | after binding, before transforms                                                                                                         |
 | `transform`, `column set`, `column type`, `completeness`, `unique`, `primary key` | `gate._stage_object`                                | `<schema>.<object>`              | output contract                            | no                                                                                                                                       |
 | `datacontract test`                                                               | `audit.staged`                                      | `<schema>.<object>` if one model | output contract                            | no                                                                                                                                       |

@@ -33,8 +33,9 @@ guarantee, and leaves the published tables as they were.
   reads an external CSV only through a contract it owns (an anti-corruption layer). Its transform runs
   in a sandbox that holds only the declared inputs and the domain's operational schemas, so a read of
   anything else fails the run.
-- **Governance**: ownership, domain placement, classification, primary keys, PII declared as
-  `restricted`, PII masked in quarantine, and PII flags carried through to republished columns.
+- **Governance**: ownership, domain placement, classification, primary keys, PII tagged and
+  `restricted`, `restricted` columns hashed for other domains unless the producer grants them, and
+  `restricted` carried through to republished columns.
 - **Lifecycle**: warnings for deprecated or stale upstreams, failure on retired ones, and a check that
   fails a breaking contract change shipped without a major version bump.
 - **Run log**: every run, published or failed, is recorded per table in `ops.runs`.
