@@ -3,13 +3,13 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 28,
+  "next_id": 33,
   "lessons": [
     {
       "id": "L-001",
-      "key": "surviving_mutant::assert the exact edge value for every inclusive and exclusive bound upper as well as lower not just one side",
+      "key": "weak_test::assert the exact edge value for every inclusive and exclusive bound upper as well as lower not just one side",
       "text": "Assert the exact-edge value for every inclusive and exclusive bound, upper as well as lower, not just one side",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "rules",
       "status": "candidate",
       "features": [
@@ -25,9 +25,9 @@
     },
     {
       "id": "L-002",
-      "key": "surviving_mutant::test the fail closed path when an external engine returns an error result instead of a failed one",
+      "key": "weak_test::test the fail closed path when an external engine returns an error result instead of a failed one",
       "text": "Test the fail-closed path when an external engine returns an error result instead of a failed one",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "audit",
       "status": "candidate",
       "features": [
@@ -43,9 +43,9 @@
     },
     {
       "id": "L-003",
-      "key": "surviving_mutant::prove a stage runs before data is read by feeding input that would leave a visible trace if the stage ran late",
+      "key": "weak_test::prove a stage runs before data is read by feeding input that would leave a visible trace if the stage ran late",
       "text": "Prove a stage runs before data is read by feeding input that would leave a visible trace if the stage ran late",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "orchestration",
       "status": "candidate",
       "features": [
@@ -61,9 +61,9 @@
     },
     {
       "id": "L-004",
-      "key": "surviving_mutant::cover dataset level checks with a case where an already excluded row duplicates a retained row",
+      "key": "weak_test::cover dataset level checks with a case where an already excluded row duplicates a retained row",
       "text": "Cover dataset-level checks with a case where an already-excluded row duplicates a retained row",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "gate",
       "status": "candidate",
       "features": [
@@ -79,9 +79,9 @@
     },
     {
       "id": "L-005",
-      "key": "surviving_mutant::test both directions of every not equal guard fewer and more",
+      "key": "weak_test::test both directions of every not equal guard fewer and more",
       "text": "Test both directions of every not-equal guard, fewer and more",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "gate",
       "status": "candidate",
       "features": [
@@ -187,9 +187,9 @@
     },
     {
       "id": "L-011",
-      "key": "surviving_mutant::test a percentage breaker with a share just above the limit not only equal to it and far above",
+      "key": "weak_test::test a percentage breaker with a share just above the limit not only equal to it and far above",
       "text": "Test a percentage breaker with a share just above the limit, not only equal to it and far above",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "gate",
       "status": "candidate",
       "features": [
@@ -205,9 +205,9 @@
     },
     {
       "id": "L-012",
-      "key": "surviving_mutant::test an age or staleness threshold with a value between one and two limits not only far beyond it",
+      "key": "weak_test::test an age or staleness threshold with a value between one and two limits not only far beyond it",
       "text": "Test an age or staleness threshold with a value between one and two limits, not only far beyond it",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "inputs",
       "status": "candidate",
       "features": [
@@ -223,9 +223,9 @@
     },
     {
       "id": "L-013",
-      "key": "surviving_mutant::exercise every accepted unit alias and every rendering branch of a parsed duration not just the one used in the fixture",
+      "key": "weak_test::exercise every accepted unit alias and every rendering branch of a parsed duration not just the one used in the fixture",
       "text": "Exercise every accepted unit alias and every rendering branch of a parsed duration, not just the one used in the fixture",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "inputs",
       "status": "candidate",
       "features": [
@@ -241,9 +241,9 @@
     },
     {
       "id": "L-014",
-      "key": "surviving_mutant::when a rule keys on a declared flag include a case where a correlated attribute is set without the flag",
+      "key": "weak_test::when a rule keys on a declared flag include a case where a correlated attribute is set without the flag",
       "text": "When a rule keys on a declared flag, include a case where a correlated attribute is set without the flag",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "policies",
       "status": "candidate",
       "features": [
@@ -259,9 +259,9 @@
     },
     {
       "id": "L-015",
-      "key": "surviving_mutant::assert every contract declared pattern and numeric bound by reading the contract or planting a violating row not only property names pii flags and classification on clean data",
+      "key": "weak_test::assert every contract declared pattern and numeric bound by reading the contract or planting a violating row not only property names pii flags and classification on clean data",
       "text": "Assert every contract-declared pattern and numeric bound by reading the contract or planting a violating row, not only property names, PII flags and classification on clean data",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "contracts",
       "status": "candidate",
       "features": [
@@ -278,9 +278,9 @@
     },
     {
       "id": "L-016",
-      "key": "surviving_mutant::compare every file a demo restores including git ignored generated inputs not only database row counts and git status",
+      "key": "weak_test::compare every file a demo restores including git ignored generated inputs not only database row counts and git status",
       "text": "Compare every file a demo restores, including git-ignored generated inputs, not only database row counts and git status",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "demos",
       "status": "candidate",
       "features": [
@@ -296,9 +296,9 @@
     },
     {
       "id": "L-017",
-      "key": "surviving_mutant::pin every task a spec requires with the command text that carries its behaviour not only the tasks other tests execute",
+      "key": "weak_test::pin every task a spec requires with the command text that carries its behaviour not only the tasks other tests execute",
       "text": "Pin every task a spec requires, with the command text that carries its behaviour, not only the tasks other tests execute",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "taskfile",
       "status": "candidate",
       "features": [
@@ -440,9 +440,9 @@
     },
     {
       "id": "L-025",
-      "key": "surviving_mutant::assert the exact threshold value the spec states by reading the contract since a demo that breaches it far above only proves the breaker trips",
+      "key": "weak_test::assert the exact threshold value the spec states by reading the contract since a demo that breaches it far above only proves the breaker trips",
       "text": "Assert the exact threshold value the spec states by reading the contract, since a demo that breaches it far above only proves the breaker trips",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "contracts",
       "status": "candidate",
       "features": [
@@ -458,9 +458,9 @@
     },
     {
       "id": "L-026",
-      "key": "surviving_mutant::make an interrupt test change state before the signal and compare that state after so a skipped restore step cannot pass on an untouched mesh",
+      "key": "weak_test::make an interrupt test change state before the signal and compare that state after so a skipped restore step cannot pass on an untouched mesh",
       "text": "Make an interrupt test change state before the signal and compare that state after, so a skipped restore step cannot pass on an untouched mesh",
-      "signal": "surviving_mutant",
+      "signal": "weak_test",
       "scope": "demos",
       "status": "candidate",
       "features": [
@@ -491,6 +491,96 @@
       ],
       "created": "2026-10-26T16:53:01Z",
       "last_seen": "2026-10-26T16:53:01Z"
+    },
+    {
+      "id": "L-028",
+      "key": "spec_precision_gap::when a second implementation must match sqlite s tokenizer derive its tables from sqlite itself and prove parity over every code point not over the ascii words in the data",
+      "text": "When a second implementation must match SQLite's tokenizer, derive its tables from SQLite itself and prove parity over every code point, not over the ASCII words in the data.",
+      "signal": "spec_precision_gap",
+      "scope": "meshportal",
+      "status": "candidate",
+      "features": [
+        "discoverability"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 1, C67 (meshportal)"
+      ],
+      "created": "2026-11-01T18:31:51Z",
+      "last_seen": "2026-11-01T18:31:51Z"
+    },
+    {
+      "id": "L-029",
+      "key": "ac_gap::a contract field read as a number must yield a no promise result on a non numeric or missing value never raise",
+      "text": "A contract field read as a number must yield a no-promise result on a non-numeric or missing value, never raise.",
+      "signal": "ac_gap",
+      "scope": "meshkit/contract",
+      "status": "candidate",
+      "features": [
+        "discoverability"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 2, C68 (meshkit/contract)"
+      ],
+      "created": "2026-11-01T18:31:51Z",
+      "last_seen": "2026-11-01T18:31:51Z"
+    },
+    {
+      "id": "L-030",
+      "key": "ac_gap::an error about a reference that does not resolve names the file and field that declare it not only the missing target",
+      "text": "An error about a reference that does not resolve names the file and field that declare it, not only the missing target.",
+      "signal": "ac_gap",
+      "scope": "meshportal",
+      "status": "candidate",
+      "features": [
+        "discoverability"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 3, C69 (meshportal)"
+      ],
+      "created": "2026-11-01T18:31:51Z",
+      "last_seen": "2026-11-01T18:31:51Z"
+    },
+    {
+      "id": "L-031",
+      "key": "weak_test::assert per item counts in order not only their sum",
+      "text": "Assert per-item counts in order, not only their sum.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "discoverability"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 4, C36 (tests)"
+      ],
+      "created": "2026-11-01T18:31:51Z",
+      "last_seen": "2026-11-01T18:31:51Z"
+    },
+    {
+      "id": "L-032",
+      "key": "weak_test::test a time threshold on both sides at the promise and one unit past it",
+      "text": "Test a time threshold on both sides: at the promise and one unit past it.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "discoverability"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "verification.md finding 5, C29 (tests)"
+      ],
+      "created": "2026-11-01T18:31:51Z",
+      "last_seen": "2026-11-01T18:31:51Z"
     }
   ]
 }
