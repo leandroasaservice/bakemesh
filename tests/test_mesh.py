@@ -212,9 +212,9 @@ def test_every_output_contract_states_its_purpose_and_describes_every_column():
 # --- BH-15 -----------------------------------------------------------------------------------------------------------
 
 
-def test_taskfile_lists_the_products_in_bh15_order_verbatim():
+def test_taskfile_lists_the_products_in_bh15_order_then_discover():
     tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
-    assert tasks["run"]["cmds"] == RUN_COMMANDS
+    assert tasks["run"]["cmds"] == [*RUN_COMMANDS, {"task": "discover"}]  # the index is rebuilt after every run
     assert tasks["up"]["cmds"] == [{"task": "setup"}, {"task": "sample"}, {"task": "run"}]
     # every product that has a generator is generated before any product runs (`up` runs `sample` first)
     generators = [c.removeprefix("uv run python ") for c in tasks["sample"]["cmds"]]
@@ -309,7 +309,7 @@ def test_taskfile_breaking_checks_against_main_unless_a_ref_is_given():
     assert tasks["breaking"]["cmds"] == ['uv run python -m meshkit.versioning --ref {{.REF | default "main"}}']
 
 
-def test_taskfile_test_builds_the_mesh_then_runs_the_meshkit_domain_and_mesh_suites():
+def test_taskfile_test_builds_the_mesh_then_runs_the_meshkit_domain_portal_and_mesh_suites():
     tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
     up, script = tasks["test"]["cmds"]
     assert up == {"task": "up"}
@@ -317,13 +317,35 @@ def test_taskfile_test_builds_the_mesh_then_runs_the_meshkit_domain_and_mesh_sui
     assert loop.split() == ["meshkit/tests", "*/tests", "tests"]
     assert "uv run pytest $suites" in script
     suites = {p.relative_to(ROOT).as_posix() for glob in loop.split() for p in ROOT.glob(glob) if p.is_dir()}
-    assert suites >= {"meshkit/tests", "tests", "demos/tests", *(f"{domain}/tests" for domain in DOMAINS)}
+    assert suites >= {
+        "meshkit/tests",
+        "meshportal/tests",
+        "tests",
+        "demos/tests",
+        *(f"{domain}/tests" for domain in DOMAINS),
+    }
+
+
+def test_taskfile_discover_find_and_show_wrap_meshportal():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    assert tasks["discover"]["cmds"] == ["uv run python -m meshportal build"]
+    assert tasks["find"]["cmds"] == ["uv run python -m meshportal search {{.CLI_ARGS}}"]
+    assert tasks["show"]["cmds"] == ["uv run python -m meshportal show {{.CLI_ARGS}}"]
+
+
+def test_taskfile_portal_builds_then_opens_the_page():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    assert tasks["portal"]["cmds"] == [
+        {"task": "discover"},
+        'uv run python -m webbrowser -t "file://{{.ROOT_DIR}}/discovery/index.html"',
+    ]
 
 
 def test_task_up_from_clean_exits_0_and_runs_setup_generators_then_the_products_in_bh15_order():
     clean = subprocess.run(["task", "clean"], cwd=ROOT, capture_output=True, text=True)
     assert clean.returncode == 0, clean.stderr
     assert not (ROOT / "warehouse").exists() and not (ROOT / "external").exists()
+    assert not (ROOT / "discovery").exists()
 
     up = subprocess.run(["task", "up"], cwd=ROOT, capture_output=True, text=True, timeout=600)
     assert up.returncode == 0, up.stderr
@@ -336,6 +358,8 @@ def test_task_up_from_clean_exits_0_and_runs_setup_generators_then_the_products_
     assert sync < min(generated) and max(generated) < min(ran)
     assert ran == sorted(ran), "the products ran out of BH-15 order"
     assert len([c for c in commands if c.endswith("/run.py")]) == len(PRODUCT_ORDER)
+    assert commands.index("uv run python -m meshportal build") > max(ran)  # task run ends with task discover
+    assert (ROOT / "discovery" / "index.sqlite").is_file() and (ROOT / "discovery" / "index.html").is_file()
 
     # every product left a published run behind in its domain's warehouse file
     for product in PRODUCT_ORDER:

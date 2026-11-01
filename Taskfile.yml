@@ -1,7 +1,7 @@
 version: "3"
 
 # Each generator task appends its command to `sample`; each product task appends its `run.py`
-# to `run`, in BH-15 order. `task sample run` always builds everything implemented so far.
+# to `run`, in BH-15 order, before the final `task: discover`. `task sample run` always builds everything implemented so far.
 
 tasks:
   setup:
@@ -19,7 +19,7 @@ tasks:
       - uv run python ordering/transactions/generate_sample.py
 
   run:
-    desc: Run every data product, in dependency order.
+    desc: Run every data product, in dependency order, then rebuild the discovery index.
     cmds:
       - uv run python catalog/ingredients/run.py
       - uv run python catalog/products/run.py
@@ -31,6 +31,28 @@ tasks:
       - uv run python marketing/campaign_audience/run.py
       - uv run python marketing/franchise_campaign_summary/run.py
       - uv run python procurement/supply_risk/run.py
+      - task: discover
+
+  discover:
+    desc: Build the discovery index and the portal page (discovery/index.sqlite, discovery/index.html).
+    cmds:
+      - uv run python -m meshportal build
+
+  find:
+    desc: Find output contracts by words, best match first (task find -- WORDS).
+    cmds:
+      - uv run python -m meshportal search {{.CLI_ARGS}}
+
+  show:
+    desc: Print the cards of an output contract, one per version (task show -- ID).
+    cmds:
+      - uv run python -m meshportal show {{.CLI_ARGS}}
+
+  portal:
+    desc: Rebuild the discovery index, then open the portal page in the default browser.
+    cmds:
+      - task: discover
+      - uv run python -m webbrowser -t "file://{{.ROOT_DIR}}/discovery/index.html"
 
   up:
     desc: Build the whole mesh from a clean checkout (setup, sample, run).
@@ -135,6 +157,6 @@ tasks:
       - task: demo:contract-v2
 
   clean:
-    desc: Delete the generated warehouse and external data.
+    desc: Delete the generated warehouse, external data and discovery index.
     cmds:
-      - rm -rf warehouse external
+      - rm -rf warehouse external discovery
