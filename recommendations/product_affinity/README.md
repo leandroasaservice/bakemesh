@@ -12,18 +12,18 @@ Owner: `recommendations-team` (`role: owner` in the contract `team`).
 
 ## Contract
 
-| File | Id | Version | Status | Server |
-| --- | --- | --- | --- | --- |
-| [`product_affinity.v1.odcs.yaml`](contracts/product_affinity.v1.odcs.yaml) | `recommendations.product_affinity` | 1.0.0 | active | `local`, DuckDB `warehouse/recommendations.duckdb`, schema `product_affinity` |
+| File                                                                       | Id                                 | Version | Status | Server                                                                        |
+| -------------------------------------------------------------------------- | ---------------------------------- | ------- | ------ | ----------------------------------------------------------------------------- |
+| [`product_affinity.v1.odcs.yaml`](contracts/product_affinity.v1.odcs.yaml) | `recommendations.product_affinity` | 1.0.0   | active | `local`, DuckDB `warehouse/recommendations.duckdb`, schema `product_affinity` |
 
 The contract also declares `slaProperties` `frequency: 1 day` and the two inputs below.
 
 ## Inputs
 
-| Input (view name in the SQL) | Upstream contract | Object | Domain |
-| --- | --- | --- | --- |
-| `products` | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml) | `products` | cross-domain (Catalog), v1 |
-| `transactions` | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering), v1 |
+| Input (view name in the SQL) | Upstream contract                                                                                                              | Object         | Domain                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------- |
+| `products`                   | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml)                   | `products`     | cross-domain (Catalog), v1  |
+| `transactions`               | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering), v1 |
 
 meshkit reads an input only through the upstream contract
 ([`inputs.py`](../../meshkit/src/meshkit/inputs.py)). It finds the table from the upstream contract's
@@ -50,12 +50,12 @@ the coexistence: Recommendations reads v1 and is warned, Marketing reads v2 and 
 Published table `product_affinity.product_affinity` in `warehouse/recommendations.duckdb`. Primary key
 (`product_id`, `paired_product_id`). `quarantine_threshold_pct`: **0**.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `product_id` | string | internal | no | required, primary key position 1 |
-| `paired_product_id` | string | internal | no | required, primary key position 2 |
-| `shared_customers` | integer | internal | no | required, minimum 1 |
-| `confidence` | number (DOUBLE) | internal | no | required, between 0 and 1 |
+| Column              | Type            | Classification | PII | Constraints                      |
+| ------------------- | --------------- | -------------- | --- | -------------------------------- |
+| `product_id`        | string          | internal       | no  | required, primary key position 1 |
+| `paired_product_id` | string          | internal       | no  | required, primary key position 2 |
+| `shared_customers`  | integer         | internal       | no  | required, minimum 1              |
+| `confidence`        | number (DOUBLE) | internal       | no  | required, between 0 and 1        |
 
 No column is declared `pii: true`.
 

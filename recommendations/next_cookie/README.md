@@ -14,19 +14,19 @@ Owner: `recommendations-team` (`role: owner` in the contract `team`).
 
 ## Contract
 
-| File | Id | Version | Status | Server |
-| --- | --- | --- | --- | --- |
-| [`next_cookie.v1.odcs.yaml`](contracts/next_cookie.v1.odcs.yaml) | `recommendations.next_cookie` | 1.0.0 | active | `local`, DuckDB `warehouse/recommendations.duckdb`, schema `next_cookie` |
+| File                                                             | Id                            | Version | Status | Server                                                                   |
+| ---------------------------------------------------------------- | ----------------------------- | ------- | ------ | ------------------------------------------------------------------------ |
+| [`next_cookie.v1.odcs.yaml`](contracts/next_cookie.v1.odcs.yaml) | `recommendations.next_cookie` | 1.0.0   | active | `local`, DuckDB `warehouse/recommendations.duckdb`, schema `next_cookie` |
 
 The contract also declares `slaProperties` `frequency: 1 day` and the three inputs below.
 
 ## Inputs
 
-| Input (view name in the SQL) | Upstream contract | Object | Domain |
-| --- | --- | --- | --- |
-| `transactions` | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering), v1 |
-| `products` | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml) | `products` | cross-domain (Catalog), v1 |
-| `product_affinity` | [`recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml`](../product_affinity/contracts/product_affinity.v1.odcs.yaml) | `product_affinity` | same domain, v1 |
+| Input (view name in the SQL) | Upstream contract                                                                                                                         | Object             | Domain                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------------------- |
+| `transactions`               | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml)            | `transactions`     | cross-domain (Ordering), v1 |
+| `products`                   | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml)                              | `products`         | cross-domain (Catalog), v1  |
+| `product_affinity`           | [`recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml`](../product_affinity/contracts/product_affinity.v1.odcs.yaml) | `product_affinity` | same domain, v1             |
 
 meshkit reads an input only through the upstream contract
 ([`inputs.py`](../../meshkit/src/meshkit/inputs.py)). It finds the table from the upstream contract's
@@ -56,12 +56,12 @@ Recommendations reads v1 and is warned, Marketing reads v2 and is not.
 Published table `next_cookie.next_cookie` in `warehouse/recommendations.duckdb`. Primary key
 `customer_id`. `quarantine_threshold_pct`: **0**.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `customer_id` | integer | internal | no | required, unique, primary key |
-| `product_id` | string | internal | no | required; the suggested cookie |
-| `basis_product_id` | string | internal | no | required; the cookie the suggestion is based on |
-| `score` | number (DOUBLE) | internal | no | required, between 0 and 1 |
+| Column             | Type            | Classification | PII | Constraints                                     |
+| ------------------ | --------------- | -------------- | --- | ----------------------------------------------- |
+| `customer_id`      | integer         | internal       | no  | required, unique, primary key                   |
+| `product_id`       | string          | internal       | no  | required; the suggested cookie                  |
+| `basis_product_id` | string          | internal       | no  | required; the cookie the suggestion is based on |
+| `score`            | number (DOUBLE) | internal       | no  | required, between 0 and 1                       |
 
 No column is declared `pii: true`.
 

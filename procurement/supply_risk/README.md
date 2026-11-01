@@ -8,20 +8,20 @@ revenue. Owning team: `procurement-team` (contract `team`, role `owner`). Part o
 
 ## Contract
 
-| File | Id | Version | Status | Server |
-| --- | --- | --- | --- | --- |
-| [`supply_risk.v1.odcs.yaml`](contracts/supply_risk.v1.odcs.yaml) | `procurement.supply_risk` | 1.0.0 | active | DuckDB `warehouse/procurement.duckdb`, schema `supply_risk` |
+| File                                                             | Id                        | Version | Status | Server                                                      |
+| ---------------------------------------------------------------- | ------------------------- | ------- | ------ | ----------------------------------------------------------- |
+| [`supply_risk.v1.odcs.yaml`](contracts/supply_risk.v1.odcs.yaml) | `procurement.supply_risk` | 1.0.0   | active | DuckDB `warehouse/procurement.duckdb`, schema `supply_risk` |
 
 The contract declares `slaProperties` `frequency` of 1 day and `quarantine_threshold_pct: 0`.
 
 ## Inputs
 
-| Input (view name in the SQL) | Upstream contract | Object | Scope |
-| --- | --- | --- | --- |
-| `ingredients` | [`ingredients.v1`](../../catalog/ingredients/contracts/ingredients.v1.odcs.yaml) | `ingredient_sources` | cross-domain (Catalog) |
-| `products` | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml) | `products` | cross-domain (Catalog) |
-| `recipe_lines` | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml) | `recipe_lines` | cross-domain (Catalog) |
-| `transactions` | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering) |
+| Input (view name in the SQL) | Upstream contract                                                                    | Object               | Scope                   |
+| ---------------------------- | ------------------------------------------------------------------------------------ | -------------------- | ----------------------- |
+| `ingredients`                | [`ingredients.v1`](../../catalog/ingredients/contracts/ingredients.v1.odcs.yaml)     | `ingredient_sources` | cross-domain (Catalog)  |
+| `products`                   | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)              | `products`           | cross-domain (Catalog)  |
+| `recipe_lines`               | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)              | `recipe_lines`       | cross-domain (Catalog)  |
+| `transactions`               | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions`       | cross-domain (Ordering) |
 
 meshkit binds each input as a view holding exactly the columns the upstream contract declares, and
 fails the run with `input conformance` before the transform if an upstream table no longer honours its
@@ -39,32 +39,32 @@ Two tables, published together in one transaction. No column is PII; none is `re
 
 One row per cookie on the menu. Primary key `product_id`.
 
-| Column | Type | Classification | Constraints | Meaning |
-| --- | --- | --- | --- | --- |
-| `product_id` | string | public | required, unique, primary key, pattern `^ck-[0-9]{3}$` | |
-| `product_name` | string | public | required | |
-| `is_available` | boolean | public | required | Catalog's flag, copied from `products` v2 |
-| `ingredient_count` | integer | internal | required, minimum 0 | recipe lines of the cookie |
-| `blocked_ingredients` | integer | internal | required, minimum 0 | ingredients with no approved supplier |
-| `single_source_ingredients` | integer | internal | required, minimum 0 | ingredients with exactly one approved supplier |
-| `risk_level` | string | internal | required, pattern `^(blocked\|single_source\|diversified)$` | `blocked` if any ingredient is blocked, else `single_source` if any is single-sourced, else `diversified` |
-| `sales_count` | integer | internal | required, minimum 0 | published transactions of the cookie |
-| `units_sold` | integer | internal | required, minimum 0 | sum of their `quantity` |
-| `revenue_cents` | integer | internal | required, minimum 0 | sum of their `total_price`, in cents |
-| `revenue_at_risk_cents` | integer | internal | required, minimum 0 | `revenue_cents` if `risk_level` is not `diversified`, else 0 |
+| Column                      | Type    | Classification | Constraints                                                 | Meaning                                                                                                   |
+| --------------------------- | ------- | -------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `product_id`                | string  | public         | required, unique, primary key, pattern `^ck-[0-9]{3}$`      |                                                                                                           |
+| `product_name`              | string  | public         | required                                                    |                                                                                                           |
+| `is_available`              | boolean | public         | required                                                    | Catalog's flag, copied from `products` v2                                                                 |
+| `ingredient_count`          | integer | internal       | required, minimum 0                                         | recipe lines of the cookie                                                                                |
+| `blocked_ingredients`       | integer | internal       | required, minimum 0                                         | ingredients with no approved supplier                                                                     |
+| `single_source_ingredients` | integer | internal       | required, minimum 0                                         | ingredients with exactly one approved supplier                                                            |
+| `risk_level`                | string  | internal       | required, pattern `^(blocked\|single_source\|diversified)$` | `blocked` if any ingredient is blocked, else `single_source` if any is single-sourced, else `diversified` |
+| `sales_count`               | integer | internal       | required, minimum 0                                         | published transactions of the cookie                                                                      |
+| `units_sold`                | integer | internal       | required, minimum 0                                         | sum of their `quantity`                                                                                   |
+| `revenue_cents`             | integer | internal       | required, minimum 0                                         | sum of their `total_price`, in cents                                                                      |
+| `revenue_at_risk_cents`     | integer | internal       | required, minimum 0                                         | `revenue_cents` if `risk_level` is not `diversified`, else 0                                              |
 
 ### `supply_risk.ingredient_exposure`
 
 One row per recipe line. Primary key (`product_id`, `ingredient_name`).
 
-| Column | Type | Classification | Constraints | Meaning |
-| --- | --- | --- | --- | --- |
-| `product_id` | string | public | required, primary key (position 1), pattern `^ck-[0-9]{3}$` | |
-| `ingredient_name` | string | public | required, primary key (position 2), pattern `^[a-z ]+$` | |
-| `approved_suppliers` | integer | internal | required, minimum 0 | suppliers of the ingredient with `is_approved` |
-| `unapproved_suppliers` | integer | internal | required, minimum 0 | suppliers that offer it but are not approved: the candidates for approval |
-| `approved_origin_continents` | integer | internal | required, minimum 0 | distinct origin continents among the approved suppliers |
-| `supply_status` | string | internal | required, pattern `^(blocked\|single_source\|diversified)$` | 0, 1, or 2 or more approved suppliers |
+| Column                       | Type    | Classification | Constraints                                                 | Meaning                                                                   |
+| ---------------------------- | ------- | -------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `product_id`                 | string  | public         | required, primary key (position 1), pattern `^ck-[0-9]{3}$` |                                                                           |
+| `ingredient_name`            | string  | public         | required, primary key (position 2), pattern `^[a-z ]+$`     |                                                                           |
+| `approved_suppliers`         | integer | internal       | required, minimum 0                                         | suppliers of the ingredient with `is_approved`                            |
+| `unapproved_suppliers`       | integer | internal       | required, minimum 0                                         | suppliers that offer it but are not approved: the candidates for approval |
+| `approved_origin_continents` | integer | internal       | required, minimum 0                                         | distinct origin continents among the approved suppliers                   |
+| `supply_status`              | string  | internal       | required, pattern `^(blocked\|single_source\|diversified)$` | 0, 1, or 2 or more approved suppliers                                     |
 
 ## What the transform does
 
@@ -91,9 +91,12 @@ One `SELECT` per object in [`transform/supply_risk.v1/`](transform/supply_risk.v
 - **Row rules and the circuit breaker.** The threshold is 0: a null in a required column, a negative
   count, a malformed id or an unknown status fails the run with `broke quarantine threshold`, and the
   previous snapshot stays published.
+
 - **Dataset rules.** A duplicate `product_id` fails with `broke unique`; a duplicate recipe line with
   `broke primary key`.
+
 - **Quality checks** (`datacontract test`, before publishing):
+
   - `product_risk`: `risk_level` follows from the ingredient counts; a cookie is `blocked` exactly
     when Catalog marks it unavailable; `revenue_at_risk_cents` is the whole revenue of an at-risk
     cookie and 0 otherwise.
@@ -103,16 +106,17 @@ One `SELECT` per object in [`transform/supply_risk.v1/`](transform/supply_risk.v
   availability rule, this run fails with
   `broke datacontract test: a cookie is blocked exactly when Catalog marks it unavailable` instead of
   publishing two disagreeing answers.
+
 - **Expected on the sample data:** 6 `product_risk` rows and 33 `ingredient_exposure` rows, 0
   quarantined (`ops.runs`: 6 / 6 / 0 and 33 / 33 / 0).
 
 What the sample says:
 
-| Status | Ingredients |
-| --- | --- |
-| `blocked` | matcha (its only supplier is not approved) |
+| Status          | Ingredients                                                              |
+| --------------- | ------------------------------------------------------------------------ |
+| `blocked`       | matcha (its only supplier is not approved)                               |
 | `single_source` | eggs, molasses, oats (each has one approved and one unapproved supplier) |
-| `diversified` | almonds, apples, butter, cinnamon, flour, ginger, pecans, raisins, sugar |
+| `diversified`   | almonds, apples, butter, cinnamon, flour, ginger, pecans, raisins, sugar |
 
 Tokyo Tidbits (`ck-004`) is `blocked`; every other cookie is `single_source`, through eggs (4 cookies),
 oats (2) or molasses (1). So the whole menu, all 2,997 published sales, is at risk: approving the

@@ -57,7 +57,7 @@ clone. So your domain lives in the clone too. The steps below add a new domain, 
 
    Each entry is a folder path relative to the mesh root. uv ignores a domain folder missing from
    `members`: its dependencies are not installed, and any `uv` command run inside it fails with
-   ``meshkit references a workspace in `tool.uv.sources` [...], but is not a workspace member``.
+   `` meshkit references a workspace in `tool.uv.sources` [...], but is not a workspace member ``.
 
 3. Create `delivery/pyproject.toml`:
 
@@ -200,14 +200,14 @@ For each schema object, write one `SELECT` in `transform/<contract file stem>/<o
 return exactly the object's properties, no more and no fewer, in any column order. Each column must be
 in the type family of its `logicalType`:
 
-| `logicalType` | DuckDB types accepted |
-| --- | --- |
-| `string` | `VARCHAR` |
-| `integer` | `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `HUGEINT`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `UBIGINT` |
-| `number` | the integer types, `FLOAT`, `DOUBLE`, `DECIMAL` |
-| `boolean` | `BOOLEAN` |
-| `date` | `DATE` |
-| `timestamp` | `TIMESTAMP`, `TIMESTAMP WITH TIME ZONE` |
+| `logicalType` | DuckDB types accepted                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `string`      | `VARCHAR`                                                                                             |
+| `integer`     | `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `HUGEINT`, `UTINYINT`, `USMALLINT`, `UINTEGER`, `UBIGINT` |
+| `number`      | the integer types, `FLOAT`, `DOUBLE`, `DECIMAL`                                                       |
+| `boolean`     | `BOOLEAN`                                                                                             |
+| `date`        | `DATE`                                                                                                |
+| `timestamp`   | `TIMESTAMP`, `TIMESTAMP WITH TIME ZONE`                                                               |
 
 The SQL runs in a [sandbox](#transform-isolation), so it can read only:
 
@@ -290,12 +290,12 @@ else fails the run before a row is published.
 A row that breaks a **row rule** is kept out of the published table and appended to a quarantine table
 with the rule it broke and why. The rest of the rows are published.
 
-| Contract field | A row is quarantined when the value is... |
-| --- | --- |
-| `required: true` | null |
-| `logicalTypeOptions.minimum` / `exclusiveMinimum` | below the bound (or equal, for exclusive), or null |
-| `logicalTypeOptions.maximum` / `exclusiveMaximum` | above the bound (or equal, for exclusive), or null |
-| `logicalTypeOptions.pattern` | not a full match of the regular expression, or null |
+| Contract field                                    | A row is quarantined when the value is...           |
+| ------------------------------------------------- | --------------------------------------------------- |
+| `required: true`                                  | null                                                |
+| `logicalTypeOptions.minimum` / `exclusiveMinimum` | below the bound (or equal, for exclusive), or null  |
+| `logicalTypeOptions.maximum` / `exclusiveMaximum` | above the bound (or equal, for exclusive), or null  |
+| `logicalTypeOptions.pattern`                      | not a full match of the regular expression, or null |
 
 When a row breaks several rules, it is reported under the first one, in property order.
 
@@ -518,11 +518,11 @@ FROM ops.transactions__transactions__quarantine
 WHERE run_id = (SELECT run_id FROM ops.runs ORDER BY finished_at DESC LIMIT 1);
 ```
 
-| Table | One row per | Columns |
-| --- | --- | --- |
-| `ops.runs` | output table per run | `run_id`, `product`, `port`, `contract_id`, `contract_version`, `started_at`, `finished_at`, `input_rows`, `published_rows`, `quarantined_rows`, `status` (`published` or `failed`), `error` |
-| `ops.<schema>__<object>__quarantine` | quarantined row of an output table | `run_id`, `audit_ts`, `rule` (e.g. `quantity >=`), `reason` (e.g. `quantity must be >= 1`), `payload` (the row as JSON) |
-| `ops.acl__<input>__quarantine` | quarantined row of an external CSV | same as above; `payload` holds the file's text values |
+| Table                                | One row per                        | Columns                                                                                                                                                                                      |
+| ------------------------------------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ops.runs`                           | output table per run               | `run_id`, `product`, `port`, `contract_id`, `contract_version`, `started_at`, `finished_at`, `input_rows`, `published_rows`, `quarantined_rows`, `status` (`published` or `failed`), `error` |
+| `ops.<schema>__<object>__quarantine` | quarantined row of an output table | `run_id`, `audit_ts`, `rule` (e.g. `quantity >=`), `reason` (e.g. `quantity must be >= 1`), `payload` (the row as JSON)                                                                      |
+| `ops.acl__<input>__quarantine`       | quarantined row of an external CSV | same as above; `payload` holds the file's text values                                                                                                                                        |
 
 Quarantine tables are append-only: each run adds rows under its own `run_id`. Nothing is deleted
 until the warehouse is (`task clean`).
@@ -551,25 +551,25 @@ This check is not part of a run; run it before merging a contract change.
 
 Find the `broke <guarantee>` name in the stderr line:
 
-| Guarantee | What went wrong | What to do |
-| --- | --- | --- |
-| `contract lint` | A contract is not valid ODCS, or the product has no `contracts/*.odcs.yaml` | Fix the fields named in the message; `task lint` runs the same check |
-| `governance policy` | A policy is broken: owner, domain, placement, classification, primary key, transform file, PII pairing, or a duplicate input name | The message lists every violation with its file and property |
-| `placement` | An upstream contract has zero or several servers (your own contracts report this as `governance policy`) | The upstream must keep exactly one |
-| `storage` | The domain database cannot be opened | Another product of the domain is running, or a client has the file open |
-| `input conformance` | An upstream contract file, table or column is missing, or a column is outside its type family | Run the upstream product first, or align your `inputs` entry with the upstream contract |
-| `input status` | An upstream contract is `retired` | Move to its successor |
-| `external feed` | The CSV is missing or its header lacks a contract property | Check the file; the message lists the expected and found columns |
-| `pii propagation` | You republish an upstream PII column without `pii: true` | Mark your column `pii: true` and `restricted` |
-| `transform` | The SQL failed, or read outside its [sandbox](#transform-isolation) | The message quotes DuckDB's error and the file |
-| `transform isolation` | A contract of a product in the domain cannot be read, so the domain's published schemas are unknown | Fix the contract named in the message |
-| `column set` | The SQL returned missing or extra columns | Match the contract's properties exactly |
-| `column type` | A column is outside its `logicalType` family | Cast it in the SQL, or fix the `logicalType` |
-| `quarantine threshold` | Too many rows were quarantined | Inspect the quarantine table; fix the source or the rules |
-| `completeness` | Published plus quarantined rows differ from the input rows | A meshkit bug; report it |
-| `unique`, `primary key` | A duplicate key in the clean rows | The message names one duplicated value |
-| `datacontract test` | A datacontract-cli check failed on the staged rows | The message names each failed check |
-| `publish` | The transaction replacing the tables failed | The published tables were rolled back; rerun |
+| Guarantee               | What went wrong                                                                                                                   | What to do                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `contract lint`         | A contract is not valid ODCS, or the product has no `contracts/*.odcs.yaml`                                                       | Fix the fields named in the message; `task lint` runs the same check                    |
+| `governance policy`     | A policy is broken: owner, domain, placement, classification, primary key, transform file, PII pairing, or a duplicate input name | The message lists every violation with its file and property                            |
+| `placement`             | An upstream contract has zero or several servers (your own contracts report this as `governance policy`)                          | The upstream must keep exactly one                                                      |
+| `storage`               | The domain database cannot be opened                                                                                              | Another product of the domain is running, or a client has the file open                 |
+| `input conformance`     | An upstream contract file, table or column is missing, or a column is outside its type family                                     | Run the upstream product first, or align your `inputs` entry with the upstream contract |
+| `input status`          | An upstream contract is `retired`                                                                                                 | Move to its successor                                                                   |
+| `external feed`         | The CSV is missing or its header lacks a contract property                                                                        | Check the file; the message lists the expected and found columns                        |
+| `pii propagation`       | You republish an upstream PII column without `pii: true`                                                                          | Mark your column `pii: true` and `restricted`                                           |
+| `transform`             | The SQL failed, or read outside its [sandbox](#transform-isolation)                                                               | The message quotes DuckDB's error and the file                                          |
+| `transform isolation`   | A contract of a product in the domain cannot be read, so the domain's published schemas are unknown                               | Fix the contract named in the message                                                   |
+| `column set`            | The SQL returned missing or extra columns                                                                                         | Match the contract's properties exactly                                                 |
+| `column type`           | A column is outside its `logicalType` family                                                                                      | Cast it in the SQL, or fix the `logicalType`                                            |
+| `quarantine threshold`  | Too many rows were quarantined                                                                                                    | Inspect the quarantine table; fix the source or the rules                               |
+| `completeness`          | Published plus quarantined rows differ from the input rows                                                                        | A meshkit bug; report it                                                                |
+| `unique`, `primary key` | A duplicate key in the clean rows                                                                                                 | The message names one duplicated value                                                  |
+| `datacontract test`     | A datacontract-cli check failed on the staged rows                                                                                | The message names each failed check                                                     |
+| `publish`               | The transaction replacing the tables failed                                                                                       | The published tables were rolled back; rerun                                            |
 
 ## Limitations
 

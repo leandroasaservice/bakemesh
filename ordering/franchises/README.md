@@ -8,9 +8,9 @@ Part of the [ordering domain](../README.md).
 
 ## Contract
 
-| File | Id | Version | Status | Role | Server |
-| --- | --- | --- | --- | --- | --- |
-| [`franchises.v1.odcs.yaml`](contracts/franchises.v1.odcs.yaml) | `ordering.franchises` | 1.0.0 | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `franchises` |
+| File                                                           | Id                    | Version | Status | Role               | Server                                                            |
+| -------------------------------------------------------------- | --------------------- | ------- | ------ | ------------------ | ----------------------------------------------------------------- |
+| [`franchises.v1.odcs.yaml`](contracts/franchises.v1.odcs.yaml) | `ordering.franchises` | 1.0.0   | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `franchises` |
 
 The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
 
@@ -28,16 +28,16 @@ other column keeps its name (`franchise_id`, `city`, `district`, `country`, `siz
 
 Table `franchises.franchises`. `quarantine_threshold_pct`: **10**. No column is PII, none is `restricted`.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `franchise_id` | integer | public | no | primary key, required, unique, minimum 1 |
-| `franchise_name` | string | public | no | required |
-| `city` | string | public | no | required |
-| `district` | string | public | no | optional |
-| `country` | string | public | no | required |
-| `size` | string | internal | no | required, pattern `^(S\|M\|L\|XL)$` |
-| `longitude` | number (`DOUBLE`) | public | no | required, minimum -180, maximum 180 |
-| `latitude` | number (`DOUBLE`) | public | no | required, minimum -90, maximum 90 |
+| Column           | Type              | Classification | PII | Constraints                              |
+| ---------------- | ----------------- | -------------- | --- | ---------------------------------------- |
+| `franchise_id`   | integer           | public         | no  | primary key, required, unique, minimum 1 |
+| `franchise_name` | string            | public         | no  | required                                 |
+| `city`           | string            | public         | no  | required                                 |
+| `district`       | string            | public         | no  | optional                                 |
+| `country`        | string            | public         | no  | required                                 |
+| `size`           | string            | internal       | no  | required, pattern `^(S\|M\|L\|XL)$`      |
+| `longitude`      | number (`DOUBLE`) | public         | no  | required, minimum -180, maximum 180      |
+| `latitude`       | number (`DOUBLE`) | public         | no  | required, minimum -90, maximum 90        |
 
 ## What the transform does
 
@@ -83,10 +83,10 @@ uv run pytest ordering/tests/test_franchises.py ordering/tests/test_franchises_s
 
 `run.py` prints one line per port: `franchises.franchises.franchises v1.0.0: published 48, quarantined 0`.
 
-| Test file | What it checks |
-| --- | --- |
-| [`test_franchises.py`](../tests/test_franchises.py) | Needs the built mesh. 48 rows published equal to `till.franchises` except the `name` rename; published columns are exactly the contract's and none is `pii` or `restricted`; sizes are in S/M/L/XL and coordinates on the globe; the contract's `size` pattern and coordinate ranges; primary key unique and the latest run logged as 48 in, 48 published, 0 quarantined |
-| [`test_franchises_sample.py`](../tests/test_franchises_sample.py) | Runs the generator against a temporary root. 48 distinct ids and names; all four sizes used; coordinates in range; a rerun gives identical rows; other `till` tables are left alone |
+| Test file                                                         | What it checks                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`test_franchises.py`](../tests/test_franchises.py)               | Needs the built mesh. 48 rows published equal to `till.franchises` except the `name` rename; published columns are exactly the contract's and none is `pii` or `restricted`; sizes are in S/M/L/XL and coordinates on the globe; the contract's `size` pattern and coordinate ranges; primary key unique and the latest run logged as 48 in, 48 published, 0 quarantined |
+| [`test_franchises_sample.py`](../tests/test_franchises_sample.py) | Runs the generator against a temporary root. 48 distinct ids and names; all four sizes used; coordinates in range; a rerun gives identical rows; other `till` tables are left alone                                                                                                                                                                                      |
 
 ## Failure demos
 

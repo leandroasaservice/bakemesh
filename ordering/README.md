@@ -7,11 +7,11 @@ The owner of all three contracts is the team `ordering-team` (`team: [{username:
 
 ## Products
 
-| Product | Contract (id, version) | Published table | Quarantine threshold | Sample data in / published / quarantined |
-| --- | --- | --- | --- | --- |
-| [franchises](franchises/README.md) | `ordering.franchises` 1.0.0 | `franchises.franchises` | 10 % | 48 / 48 / 0 |
-| [customers](customers/README.md) | `ordering.customers` 1.0.0 | `customers.customers` | 5 % | 300 / 298 / 2 |
-| [transactions](transactions/README.md) | `ordering.transactions` 1.0.0 | `transactions.transactions` | 5 % | 3,000 / 2,997 / 3 |
+| Product                                | Contract (id, version)        | Published table             | Quarantine threshold | Sample data in / published / quarantined |
+| -------------------------------------- | ----------------------------- | --------------------------- | -------------------- | ---------------------------------------- |
+| [franchises](franchises/README.md)     | `ordering.franchises` 1.0.0   | `franchises.franchises`     | 10 %                 | 48 / 48 / 0                              |
+| [customers](customers/README.md)       | `ordering.customers` 1.0.0    | `customers.customers`       | 5 %                  | 300 / 298 / 2                            |
+| [transactions](transactions/README.md) | `ordering.transactions` 1.0.0 | `transactions.transactions` | 5 %                  | 3,000 / 2,997 / 3                        |
 
 All three contracts have `status: active` and promise a daily refresh (`slaProperties`: `frequency` 1 `day`).
 Each product folder holds `contracts/`, `transform/<contract file stem>/<object>.sql`, `generate_sample.py`
@@ -22,12 +22,12 @@ and a `run.py` that only hands its folder to `meshkit.run_product`. The checks t
 
 Everything lives in one DuckDB file, `warehouse/ordering.duckdb` (generated and git-ignored).
 
-| Schema | Written by | Contents |
-| --- | --- | --- |
-| `till` | the three `generate_sample.py` scripts | `till.franchises`, `till.customers`, `till.transactions`: the operational source (system of record). Internal to Ordering and uncontracted; no `inputs` entry points at it |
-| `franchises`, `customers`, `transactions` | meshkit, on publish | The published tables. This is the only part of Ordering other domains read, and only through the contracts' `servers` entry |
-| `<schema>__staging` | meshkit | Clean rows awaiting the audit; dropped after the swap or on failure |
-| `ops` | meshkit | `ops.runs` (one row per port per run) and one append-only quarantine table per product: `ops.franchises__franchises__quarantine`, `ops.customers__customers__quarantine`, `ops.transactions__transactions__quarantine` |
+| Schema                                    | Written by                             | Contents                                                                                                                                                                                                               |
+| ----------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `till`                                    | the three `generate_sample.py` scripts | `till.franchises`, `till.customers`, `till.transactions`: the operational source (system of record). Internal to Ordering and uncontracted; no `inputs` entry points at it                                             |
+| `franchises`, `customers`, `transactions` | meshkit, on publish                    | The published tables. This is the only part of Ordering other domains read, and only through the contracts' `servers` entry                                                                                            |
+| `<schema>__staging`                       | meshkit                                | Clean rows awaiting the audit; dropped after the swap or on failure                                                                                                                                                    |
+| `ops`                                     | meshkit                                | `ops.runs` (one row per port per run) and one append-only quarantine table per product: `ops.franchises__franchises__quarantine`, `ops.customers__customers__quarantine`, `ops.transactions__transactions__quarantine` |
 
 See [architecture.md](../docs/architecture.md#where-data-lives) for the columns of `ops.runs` and of a
 quarantine table.
@@ -51,13 +51,13 @@ graph LR
     TX -- transactions.v1 --> SR[procurement/supply_risk]
 ```
 
-| Consumer | Reads (view name in its SQL) | Declared in |
-| --- | --- | --- |
-| `recommendations/product_affinity` | `transactions` | [`product_affinity.v1.odcs.yaml`](../recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml) |
-| `recommendations/next_cookie` | `transactions` | [`next_cookie.v1.odcs.yaml`](../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml) |
-| `marketing/campaign_audience` | `customers`, `franchises`, `transactions` | [`campaign_audience.v1.odcs.yaml`](../marketing/campaign_audience/contracts/campaign_audience.v1.odcs.yaml) |
-| `marketing/franchise_campaign_summary` | `franchises` | [`franchise_campaign_summary.v1.odcs.yaml`](../marketing/franchise_campaign_summary/contracts/franchise_campaign_summary.v1.odcs.yaml) |
-| `procurement/supply_risk` | `transactions` | [`supply_risk.v1.odcs.yaml`](../procurement/supply_risk/contracts/supply_risk.v1.odcs.yaml) |
+| Consumer                               | Reads (view name in its SQL)              | Declared in                                                                                                                            |
+| -------------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `recommendations/product_affinity`     | `transactions`                            | [`product_affinity.v1.odcs.yaml`](../recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml)                         |
+| `recommendations/next_cookie`          | `transactions`                            | [`next_cookie.v1.odcs.yaml`](../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml)                                        |
+| `marketing/campaign_audience`          | `customers`, `franchises`, `transactions` | [`campaign_audience.v1.odcs.yaml`](../marketing/campaign_audience/contracts/campaign_audience.v1.odcs.yaml)                            |
+| `marketing/franchise_campaign_summary` | `franchises`                              | [`franchise_campaign_summary.v1.odcs.yaml`](../marketing/franchise_campaign_summary/contracts/franchise_campaign_summary.v1.odcs.yaml) |
+| `procurement/supply_risk`              | `transactions`                            | [`supply_risk.v1.odcs.yaml`](../procurement/supply_risk/contracts/supply_risk.v1.odcs.yaml)                                            |
 
 For each of these, meshkit finds the table through the Ordering contract's `servers` entry, exposes only
 the columns the contract declares, and fails the consumer's run before its transform if the table does not

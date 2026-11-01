@@ -223,6 +223,19 @@ def test_taskfile_sample_runs_the_five_generators_in_the_bh01_order():
     ]
 
 
+def test_taskfile_formats_exactly_the_docs_it_lints():
+    tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+
+    def targets(task, after):
+        [command] = [c for c in tasks[task]["cmds"] if after in c]
+        return [t for t in command.split(after, 1)[1].split() if not t.startswith("-")]
+
+    linted = targets("lint:docs", " scan ")
+    assert linted
+    assert targets("lint:docs", " mdformat ") == linted
+    assert targets("lint:fix", " mdformat ") == linted
+
+
 def test_taskfile_lint_runs_the_python_sql_docs_and_contract_linters():
     tasks = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
     assert tasks["lint"]["cmds"] == [

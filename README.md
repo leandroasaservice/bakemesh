@@ -19,15 +19,15 @@ Run everything from the repository root.
 task up         # install the workspace, generate the sample data, publish all ten products
 task test       # build the mesh, then run every test suite
 task demos      # run the five failure demos in sequence; each one rebuilds the mesh when it ends
-task lint       # ruff (Python), sqlfluff (transform SQL), pymarkdown (docs), datacontract lint (contracts)
-task lint:fix   # apply what ruff and sqlfluff can fix on their own
+task lint       # ruff (Python), sqlfluff (transform SQL), mdformat and pymarkdown (docs), datacontract lint (contracts)
+task lint:fix   # apply what ruff, sqlfluff and mdformat can fix on their own (mdformat aligns the Markdown tables)
 task breaking   # fail on a breaking contract change that keeps its major version (REF=<git ref>, default main)
 task clean      # delete the generated warehouse/ and external/ directories
 ```
 
 `task --list` shows the rest, including one `task lint:<python|sql|docs|contracts>` per linter and one
-`task demo:<name>` per demo. The rules live in `pyproject.toml` (`[tool.ruff]`), `.sqlfluff` and
-`.pymarkdown.json`; `uv run pre-commit install` runs the same checks before every commit.
+`task demo:<name>` per demo. The rules live in `pyproject.toml` (`[tool.ruff]`), `.sqlfluff`,
+`.mdformat.toml` and `.pymarkdown.json`; `uv run pre-commit install` runs the same checks before every commit.
 
 ## Docs
 
@@ -38,13 +38,13 @@ task clean      # delete the generated warehouse/ and external/ directories
 
 ## Domains and data products
 
-| Domain | Data products |
-| --- | --- |
-| [catalog](catalog/README.md) | [ingredients](catalog/ingredients/README.md), [products](catalog/products/README.md) |
-| [ordering](ordering/README.md) | [franchises](ordering/franchises/README.md), [customers](ordering/customers/README.md), [transactions](ordering/transactions/README.md) |
-| [recommendations](recommendations/README.md) | [product_affinity](recommendations/product_affinity/README.md), [next_cookie](recommendations/next_cookie/README.md) |
-| [marketing](marketing/README.md) | [campaign_audience](marketing/campaign_audience/README.md), [franchise_campaign_summary](marketing/franchise_campaign_summary/README.md) |
-| [procurement](procurement/README.md) | [supply_risk](procurement/supply_risk/README.md) |
+| Domain                                       | Data products                                                                                                                            |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [catalog](catalog/README.md)                 | [ingredients](catalog/ingredients/README.md), [products](catalog/products/README.md)                                                     |
+| [ordering](ordering/README.md)               | [franchises](ordering/franchises/README.md), [customers](ordering/customers/README.md), [transactions](ordering/transactions/README.md)  |
+| [recommendations](recommendations/README.md) | [product_affinity](recommendations/product_affinity/README.md), [next_cookie](recommendations/next_cookie/README.md)                     |
+| [marketing](marketing/README.md)             | [campaign_audience](marketing/campaign_audience/README.md), [franchise_campaign_summary](marketing/franchise_campaign_summary/README.md) |
+| [procurement](procurement/README.md)         | [supply_risk](procurement/supply_risk/README.md)                                                                                         |
 
 ## License
 

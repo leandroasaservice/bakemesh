@@ -7,21 +7,21 @@ next cookie, with that cookie's name and price and their home franchise. Owning 
 
 ## Contract
 
-| File | Id | Version | Status | Server |
-| --- | --- | --- | --- | --- |
-| [`campaign_audience.v1.odcs.yaml`](contracts/campaign_audience.v1.odcs.yaml) | `marketing.campaign_audience` | 1.0.0 | active | DuckDB `warehouse/marketing.duckdb`, schema `campaign_audience` |
+| File                                                                         | Id                            | Version | Status | Server                                                          |
+| ---------------------------------------------------------------------------- | ----------------------------- | ------- | ------ | --------------------------------------------------------------- |
+| [`campaign_audience.v1.odcs.yaml`](contracts/campaign_audience.v1.odcs.yaml) | `marketing.campaign_audience` | 1.0.0   | active | DuckDB `warehouse/marketing.duckdb`, schema `campaign_audience` |
 
 The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
 
 ## Inputs
 
-| Input (view name in the SQL) | Upstream contract | Object | Scope |
-| --- | --- | --- | --- |
-| `customers` | [`customers.v1`](../../ordering/customers/contracts/customers.v1.odcs.yaml) | `customers` | cross-domain (Ordering) |
-| `franchises` | [`franchises.v1`](../../ordering/franchises/contracts/franchises.v1.odcs.yaml) | `franchises` | cross-domain (Ordering) |
-| `transactions` | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering) |
-| `next_cookie` | [`next_cookie.v1`](../../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml) | `next_cookie` | cross-domain (Recommendations) |
-| `products` | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml) | `products` | cross-domain (Catalog) |
+| Input (view name in the SQL) | Upstream contract                                                                        | Object         | Scope                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------- | -------------- | ------------------------------ |
+| `customers`                  | [`customers.v1`](../../ordering/customers/contracts/customers.v1.odcs.yaml)              | `customers`    | cross-domain (Ordering)        |
+| `franchises`                 | [`franchises.v1`](../../ordering/franchises/contracts/franchises.v1.odcs.yaml)           | `franchises`   | cross-domain (Ordering)        |
+| `transactions`               | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml)     | `transactions` | cross-domain (Ordering)        |
+| `next_cookie`                | [`next_cookie.v1`](../../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml) | `next_cookie`  | cross-domain (Recommendations) |
+| `products`                   | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)                  | `products`     | cross-domain (Catalog)         |
 
 How meshkit binds them: for each input it finds the table from the upstream contract's `servers` entry
 and creates a temporary view named after the input. The view holds exactly the columns the upstream
@@ -40,17 +40,17 @@ warning naming the successor. The `contract-v2` demo asserts this difference.
 Published table `campaign_audience.campaign_audience`, primary key `customer_id`.
 `quarantine_threshold_pct: 0`: a single quarantined row fails the run and nothing is published.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `customer_id` | integer | internal | no | primary key, required, unique |
-| `first_name` | string | restricted | **yes** | required |
-| `email` | string | restricted | **yes** | required |
-| `home_franchise_id` | integer | internal | no | required |
-| `home_franchise_name` | string | internal | no | required |
-| `offer_product_id` | string | internal | no | required |
-| `offer_product_name` | string | internal | no | required |
-| `offer_price_cents` | integer | internal | no | required, minimum 1 |
-| `score` | number (DOUBLE) | internal | no | required, between 0 and 1 |
+| Column                | Type            | Classification | PII     | Constraints                   |
+| --------------------- | --------------- | -------------- | ------- | ----------------------------- |
+| `customer_id`         | integer         | internal       | no      | primary key, required, unique |
+| `first_name`          | string          | restricted     | **yes** | required                      |
+| `email`               | string          | restricted     | **yes** | required                      |
+| `home_franchise_id`   | integer         | internal       | no      | required                      |
+| `home_franchise_name` | string          | internal       | no      | required                      |
+| `offer_product_id`    | string          | internal       | no      | required                      |
+| `offer_product_name`  | string          | internal       | no      | required                      |
+| `offer_price_cents`   | integer         | internal       | no      | required, minimum 1           |
+| `score`               | number (DOUBLE) | internal       | no      | required, between 0 and 1     |
 
 **PII propagation (MK-28).** `ordering.customers` declares `first_name` and `email` as `pii: true` with
 `classification: restricted`. This product republishes both, so it declares them `pii: true` and

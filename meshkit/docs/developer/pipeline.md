@@ -395,12 +395,12 @@ stateDiagram-v2
 
 ### A port
 
-| State | Where it lives | `PortResult` |
-| --- | --- | --- |
-| not built | | none, or `_empty_ports` zeros if the run fails |
-| staged | `<schema>__staging.<table>`; bad rows in `ops.<schema>__<object>__quarantine` | real counts in `_Run.staged` |
-| published | `<schema>.<table>` | the same object, moved to `_Run.published`; logged `published` |
-| failed after staging | staging dropped; quarantine rows kept | copy with `published_rows=0`; logged `failed` |
+| State                | Where it lives                                                                | `PortResult`                                                   |
+| -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| not built            |                                                                               | none, or `_empty_ports` zeros if the run fails                 |
+| staged               | `<schema>__staging.<table>`; bad rows in `ops.<schema>__<object>__quarantine` | real counts in `_Run.staged`                                   |
+| published            | `<schema>.<table>`                                                            | the same object, moved to `_Run.published`; logged `published` |
+| failed after staging | staging dropped; quarantine rows kept                                         | copy with `published_rows=0`; logged `failed`                  |
 
 ### The staging schema
 
@@ -438,12 +438,12 @@ as the exception left it. Only a killed process leaves it behind.
 
 What a failure leaves in the domain file:
 
-| Kept | Removed |
-| --- | --- |
-| published tables of contracts not yet published, unchanged | staging schemas of pending contracts |
-| published tables of contracts published earlier in this run, new | the run's temp views and tables (connection closed) |
-| quarantine rows appended before the failure | |
-| `ops.runs` rows: `published` for done ports, `failed` for the rest | |
+| Kept                                                               | Removed                                             |
+| ------------------------------------------------------------------ | --------------------------------------------------- |
+| published tables of contracts not yet published, unchanged         | staging schemas of pending contracts                |
+| published tables of contracts published earlier in this run, new   | the run's temp views and tables (connection closed) |
+| quarantine rows appended before the failure                        |                                                     |
+| `ops.runs` rows: `published` for done ports, `failed` for the rest |                                                     |
 
 `_output_contracts` skips contracts that cannot be loaded at all, so a product whose contracts do not
 parse has no ports to log: it gets no `ops.runs` row and no summary line, only the stderr message.
@@ -494,20 +494,20 @@ erDiagram
     OPS_RUNS }o--|| PUBLISHED_TABLE : "port"
 ```
 
-| Object | Kind | Created in | Lifetime |
-| --- | --- | --- | --- |
-| `<schema>.<table>` | table | `publish.swap` | until the next successful swap |
-| `<schema>__staging.<table>` | table | `gate._stage_object` | until `publish.swap` or `publish.discard` |
-| `ops.runs` | table, append-only | `runlog.record` | permanent |
-| `ops.<schema>__<object>__quarantine` | table, append-only | `quarantine.append` from `gate` | permanent |
-| `ops.acl__<n>__quarantine` | table, append-only | `quarantine.append` from `acl` | permanent |
-| `<input name>` | temp view | `inputs`, `acl` | the connection |
-| `up_<file stem>` | attached catalog, read-only | `inputs._catalog` | the connection; SQL cannot reach it (MK-34) |
-| `sandbox.duckdb` and its tables | file in a temp folder | `sandbox.prepared` | the `with` block in `execute` |
-| `_sandbox` | attached catalog | `sandbox.prepared`, `Sandbox.build` | detached after each copy |
-| `_built` | temp table | `Sandbox.build` | replaced per object; the connection |
-| `_flagged` | temp table | `gate` | replaced per object; the connection |
-| `_acl_raw__<n>`, `_acl__<n>`, `_acl_rejected__<n>` | temp tables | `acl` | the connection |
+| Object                                             | Kind                        | Created in                          | Lifetime                                    |
+| -------------------------------------------------- | --------------------------- | ----------------------------------- | ------------------------------------------- |
+| `<schema>.<table>`                                 | table                       | `publish.swap`                      | until the next successful swap              |
+| `<schema>__staging.<table>`                        | table                       | `gate._stage_object`                | until `publish.swap` or `publish.discard`   |
+| `ops.runs`                                         | table, append-only          | `runlog.record`                     | permanent                                   |
+| `ops.<schema>__<object>__quarantine`               | table, append-only          | `quarantine.append` from `gate`     | permanent                                   |
+| `ops.acl__<n>__quarantine`                         | table, append-only          | `quarantine.append` from `acl`      | permanent                                   |
+| `<input name>`                                     | temp view                   | `inputs`, `acl`                     | the connection                              |
+| `up_<file stem>`                                   | attached catalog, read-only | `inputs._catalog`                   | the connection; SQL cannot reach it (MK-34) |
+| `sandbox.duckdb` and its tables                    | file in a temp folder       | `sandbox.prepared`                  | the `with` block in `execute`               |
+| `_sandbox`                                         | attached catalog            | `sandbox.prepared`, `Sandbox.build` | detached after each copy                    |
+| `_built`                                           | temp table                  | `Sandbox.build`                     | replaced per object; the connection         |
+| `_flagged`                                         | temp table                  | `gate`                              | replaced per object; the connection         |
+| `_acl_raw__<n>`, `_acl__<n>`, `_acl_rejected__<n>` | temp tables                 | `acl`                               | the connection                              |
 
 There are no foreign keys: the relations above are by value (`run_id`, and the port name, which maps
 to the quarantine table's name).
@@ -519,22 +519,22 @@ and `products.v2.odcs.yaml` (schema `products_v2`), each with objects `products`
 `products.v2` declares one input, `ingredients`, the `ingredient_sources` object of
 `catalog/ingredients/contracts/ingredients.v1.odcs.yaml`, which lives in the same domain file.
 
-| # | Step | What happens |
-| --- | --- | --- |
-| 1 | `Product` | `dir=/repo/catalog/products`, `root=/repo`, `domain=catalog`, `contracts=[products.v1, products.v2]` |
-| 2 | lint | both files pass `datacontract lint` |
-| 3 | policies | both are output contracts: owner, domain `catalog`, server `warehouse/catalog.duckdb`, classifications, keys, four transform files |
-| 4 | connect | `warehouse/catalog.duckdb` opened read-write; its catalog name is `catalog` |
-| 5 | inputs | one decl, `ingredients` (declared in v2, shared by v1). Upstream status `active`. `_catalog` finds `/repo/warehouse/catalog.duckdb` already open as `catalog`, so no attach. Temp view `ingredients` over `"catalog"."ingredients"."ingredient_sources"` |
-| 6 | ACL | none |
-| 7 | PII propagation | no upstream PII names are republished without the flag |
-| 8 | sandbox | the domain's published schemas are `ingredients`, `products` and `products_v2`, so the sandbox gets `recipe_book.*` (operational) and the table `main.ingredients` (the input) |
-| 9 | build and stage | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms run in the sandbox and read the `ingredients` table and `recipe_book.*`. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
-| 10 | close | the sandbox folder is deleted; temp view `ingredients` disappears |
-| 11 | v1 | audit `products__staging`, connect, swap into `products`, close |
-| 12 | v2 | audit `products_v2__staging`, connect, swap into `products_v2`, close |
-| 13 | record | four `ops.runs` rows under one `run_id`, all `published` |
-| 14 | summary | `products.products.products v1.0.0: published 6, quarantined 0`, and three more |
+| #   | Step            | What happens                                                                                                                                                                                                                                                                                                             |
+| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `Product`       | `dir=/repo/catalog/products`, `root=/repo`, `domain=catalog`, `contracts=[products.v1, products.v2]`                                                                                                                                                                                                                     |
+| 2   | lint            | both files pass `datacontract lint`                                                                                                                                                                                                                                                                                      |
+| 3   | policies        | both are output contracts: owner, domain `catalog`, server `warehouse/catalog.duckdb`, classifications, keys, four transform files                                                                                                                                                                                       |
+| 4   | connect         | `warehouse/catalog.duckdb` opened read-write; its catalog name is `catalog`                                                                                                                                                                                                                                              |
+| 5   | inputs          | one decl, `ingredients` (declared in v2, shared by v1). Upstream status `active`. `_catalog` finds `/repo/warehouse/catalog.duckdb` already open as `catalog`, so no attach. Temp view `ingredients` over `"catalog"."ingredients"."ingredient_sources"`                                                                 |
+| 6   | ACL             | none                                                                                                                                                                                                                                                                                                                     |
+| 7   | PII propagation | no upstream PII names are republished without the flag                                                                                                                                                                                                                                                                   |
+| 8   | sandbox         | the domain's published schemas are `ingredients`, `products` and `products_v2`, so the sandbox gets `recipe_book.*` (operational) and the table `main.ingredients` (the input)                                                                                                                                           |
+| 9   | build and stage | four ports: `products.products`, `products.recipe_lines`, `products_v2.products`, `products_v2.recipe_lines`. The transforms run in the sandbox and read the `ingredients` table and `recipe_book.*`. Threshold 0, so one quarantined row would fail the run. Staged into `products__staging` and `products_v2__staging` |
+| 10  | close           | the sandbox folder is deleted; temp view `ingredients` disappears                                                                                                                                                                                                                                                        |
+| 11  | v1              | audit `products__staging`, connect, swap into `products`, close                                                                                                                                                                                                                                                          |
+| 12  | v2              | audit `products_v2__staging`, connect, swap into `products_v2`, close                                                                                                                                                                                                                                                    |
+| 13  | record          | four `ops.runs` rows under one `run_id`, all `published`                                                                                                                                                                                                                                                                 |
+| 14  | summary         | `products.products.products v1.0.0: published 6, quarantined 0`, and three more                                                                                                                                                                                                                                          |
 
 The deprecation of `products.v1` plays no part here: `status` is read only when another product reads
 the contract, as `recommendations/product_affinity` does, and gets a warning.

@@ -7,9 +7,9 @@ ledger of the mesh and the input of the recommendation and campaign products. Ow
 
 ## Contract
 
-| File | Id | Version | Status | Role | Server |
-| --- | --- | --- | --- | --- | --- |
-| [`transactions.v1.odcs.yaml`](contracts/transactions.v1.odcs.yaml) | `ordering.transactions` | 1.0.0 | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `transactions` |
+| File                                                               | Id                      | Version | Status | Role               | Server                                                              |
+| ------------------------------------------------------------------ | ----------------------- | ------- | ------ | ------------------ | ------------------------------------------------------------------- |
+| [`transactions.v1.odcs.yaml`](contracts/transactions.v1.odcs.yaml) | `ordering.transactions` | 1.0.0   | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `transactions` |
 
 The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
 
@@ -23,11 +23,11 @@ opens that file for writing and the transform refers to the table by its schema 
 
 The transform renames the till's vocabulary into the published one:
 
-| Till column (`till.transactions`) | Published column |
-| --- | --- |
-| `date_time` | `transacted_at` |
-| `product` | `product_name` |
-| `card_number` | `card_last4` (derived, see below) |
+| Till column (`till.transactions`) | Published column                  |
+| --------------------------------- | --------------------------------- |
+| `date_time`                       | `transacted_at`                   |
+| `product`                         | `product_name`                    |
+| `card_number`                     | `card_last4` (derived, see below) |
 
 `transaction_id`, `customer_id`, `franchise_id`, `quantity`, `unit_price`, `total_price` and `payment_method`
 keep their names. The till identifies a cookie by its name (for example `Tokyo Tidbits`), not by Catalog's
@@ -37,18 +37,18 @@ product id; the published column is therefore `product_name`.
 
 Table `transactions.transactions`. `quarantine_threshold_pct`: **5**.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `transaction_id` | integer | internal | no | primary key, required, unique |
-| `customer_id` | integer | internal | no | required |
-| `franchise_id` | integer | internal | no | required |
-| `transacted_at` | timestamp | internal | no | required |
-| `product_name` | string | internal | no | required |
-| `quantity` | integer | internal | no | required, minimum 1 |
-| `unit_price` | number (`DECIMAL(10,2)`) | internal | no | required, minimum 0 |
-| `total_price` | number (`DECIMAL(10,2)`) | internal | no | required, minimum 0 |
-| `payment_method` | string | internal | no | required, pattern `^(visa\|mastercard\|amex)$` |
-| `card_last4` | string | restricted | yes | required, pattern `^[0-9]{4}$` |
+| Column           | Type                     | Classification | PII | Constraints                                    |
+| ---------------- | ------------------------ | -------------- | --- | ---------------------------------------------- |
+| `transaction_id` | integer                  | internal       | no  | primary key, required, unique                  |
+| `customer_id`    | integer                  | internal       | no  | required                                       |
+| `franchise_id`   | integer                  | internal       | no  | required                                       |
+| `transacted_at`  | timestamp                | internal       | no  | required                                       |
+| `product_name`   | string                   | internal       | no  | required                                       |
+| `quantity`       | integer                  | internal       | no  | required, minimum 1                            |
+| `unit_price`     | number (`DECIMAL(10,2)`) | internal       | no  | required, minimum 0                            |
+| `total_price`    | number (`DECIMAL(10,2)`) | internal       | no  | required, minimum 0                            |
+| `payment_method` | string                   | internal       | no  | required, pattern `^(visa\|mastercard\|amex)$` |
+| `card_last4`     | string                   | restricted     | yes | required, pattern `^[0-9]{4}$`                 |
 
 The schema object also carries a `quality` check, run by `datacontract test` (see below):
 `total_price = quantity × unit_price`. The contract declares no foreign key: that `customer_id` and
@@ -124,17 +124,17 @@ uv run pytest ordering/tests/test_transactions.py ordering/tests/test_transactio
 
 `run.py` prints `transactions.transactions.transactions v1.0.0: published 2997, quarantined 3` on the sample data.
 
-| Test file | What it checks |
-| --- | --- |
-| [`test_transactions.py`](../tests/test_transactions.py) | Needs the built mesh. 2,997 of 3,000 published, without ids 100, 1500, 2900; quarantine holds those three under `quantity >=`; published columns are exactly the contract's, no `card_number`, `card_last4` equals the last four digits of the till card, no full card number in any published column; the quarantined payload holds the SHA-256 of `card_last4` and never the card number; `total_price = quantity * unit_price` on every published row; the contract declares only `card_last4` as PII/`restricted` and carries the quality check, the 5 % threshold, the minimums and the patterns; `datacontract test` passes with the quality check passed; the run log shows 3000 / 2997 / 3 |
-| [`test_transactions_sample.py`](../tests/test_transactions_sample.py) | Runs the generators against a temporary root. 3,000 ids from 1 to 3000; every sale references an existing customer and franchise; only the six cookie names; 16-digit cards and the three payment methods; the total rule on every row; exactly ids 100, 1500, 2900 have quantity 0; reruns are identical for every scenario; `duplicate-key` adds only a copy of 42; `over-threshold` gives 203 zero-quantity rows; a missing customers/franchises table gives a message, not a traceback |
+| Test file                                                             | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`test_transactions.py`](../tests/test_transactions.py)               | Needs the built mesh. 2,997 of 3,000 published, without ids 100, 1500, 2900; quarantine holds those three under `quantity >=`; published columns are exactly the contract's, no `card_number`, `card_last4` equals the last four digits of the till card, no full card number in any published column; the quarantined payload holds the SHA-256 of `card_last4` and never the card number; `total_price = quantity * unit_price` on every published row; the contract declares only `card_last4` as PII/`restricted` and carries the quality check, the 5 % threshold, the minimums and the patterns; `datacontract test` passes with the quality check passed; the run log shows 3000 / 2997 / 3 |
+| [`test_transactions_sample.py`](../tests/test_transactions_sample.py) | Runs the generators against a temporary root. 3,000 ids from 1 to 3000; every sale references an existing customer and franchise; only the six cookie names; 16-digit cards and the three payment methods; the total rule on every row; exactly ids 100, 1500, 2900 have quantity 0; reruns are identical for every scenario; `duplicate-key` adds only a copy of 42; `over-threshold` gives 203 zero-quantity rows; a missing customers/franchises table gives a message, not a traceback                                                                                                                                                                                                         |
 
 ## Failure demos
 
 Both demos act on this product; each restores the generated data and rebuilds the mesh when it ends (see
 [demos.md](../../docs/demos.md)).
 
-| Demo | Command | What happens here |
-| --- | --- | --- |
-| [`quarantine`](../../docs/demos.md#quarantine) (BH-19) | `task demo:quarantine` | `--scenario over-threshold`: 203 of 3,000 rows quarantined (6.8 % > 5 %), the run fails with `broke quarantine threshold`, the 2,997 published rows stay |
-| [`duplicate-key`](../../docs/demos.md#duplicate-key) (BH-20) | `task demo:duplicate-key` | `--scenario duplicate-key`: the run fails with `broke unique: (transaction_id) has duplicate value 42`, the 2,997 published rows stay |
+| Demo                                                         | Command                   | What happens here                                                                                                                                        |
+| ------------------------------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`quarantine`](../../docs/demos.md#quarantine) (BH-19)       | `task demo:quarantine`    | `--scenario over-threshold`: 203 of 3,000 rows quarantined (6.8 % > 5 %), the run fails with `broke quarantine threshold`, the 2,997 published rows stay |
+| [`duplicate-key`](../../docs/demos.md#duplicate-key) (BH-20) | `task demo:duplicate-key` | `--scenario duplicate-key`: the run fails with `broke unique: (transaction_id) has duplicate value 42`, the 2,997 published rows stay                    |

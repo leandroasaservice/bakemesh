@@ -59,8 +59,9 @@ tasks:
       - uv run sqlfluff lint */*/transform/*/*.sql
 
   lint:docs:
-    desc: Lint every README and the docs with pymarkdown (.pymarkdown.json), and check meshkit's class diagrams match the code.
+    desc: Check every README and the docs are formatted by mdformat (.mdformat.toml), lint them with pymarkdown (.pymarkdown.json), and check meshkit's class diagrams match the code.
     cmds:
+      - uv run mdformat --check README.md */README.md */*/README.md docs meshkit/docs
       - uv run pymarkdown --config .pymarkdown.json scan -r README.md */README.md */*/README.md docs meshkit/docs
       - uv run python meshkit/tools/object_model.py --check
 
@@ -70,11 +71,12 @@ tasks:
       - uv run python meshkit/tools/object_model.py
 
   lint:fix:
-    desc: Apply the fixes the Python and SQL linters can make on their own.
+    desc: Apply the fixes the Python, SQL and Markdown tools can make on their own.
     cmds:
       - uv run ruff format .
       - uv run ruff check --fix .
       - uv run sqlfluff fix */*/transform/*/*.sql
+      - uv run mdformat README.md */README.md */*/README.md docs meshkit/docs
 
   lint:contracts:
     desc: Lint every contract with datacontract-cli.

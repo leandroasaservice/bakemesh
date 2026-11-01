@@ -10,10 +10,10 @@ dollars, deprecated) and v2 (price in integer cents, active).
 
 ## Contracts
 
-| File | Id | Version | Status | Role | Server / location |
-| --- | --- | --- | --- | --- | --- |
-| [`products.v2.odcs.yaml`](contracts/products.v2.odcs.yaml) | `catalog.products` | 2.0.0 | active | output | DuckDB `warehouse/catalog.duckdb`, schema `products_v2` |
-| [`products.v1.odcs.yaml`](contracts/products.v1.odcs.yaml) | `catalog.products` | 1.0.0 | deprecated | output | DuckDB `warehouse/catalog.duckdb`, schema `products` |
+| File                                                       | Id                 | Version | Status     | Role   | Server / location                                       |
+| ---------------------------------------------------------- | ------------------ | ------- | ---------- | ------ | ------------------------------------------------------- |
+| [`products.v2.odcs.yaml`](contracts/products.v2.odcs.yaml) | `catalog.products` | 2.0.0   | active     | output | DuckDB `warehouse/catalog.duckdb`, schema `products_v2` |
+| [`products.v1.odcs.yaml`](contracts/products.v1.odcs.yaml) | `catalog.products` | 1.0.0   | deprecated | output | DuckDB `warehouse/catalog.duckdb`, schema `products`    |
 
 Both declare `slaProperties` `frequency` of 1 day and `quarantine_threshold_pct: 0`. v1 has
 `superseded_by: catalog/products/contracts/products.v2.odcs.yaml`, which is what a reader of v1 sees in
@@ -22,9 +22,9 @@ change is `unit_price` (decimal) replaced by `unit_price_cents` (integer), hence
 
 ## Inputs
 
-| Input name (view in the SQL) | Upstream contract | Object | Domain |
-| --- | --- | --- | --- |
-| `ingredients` | [`ingredients.v1.odcs.yaml`](../ingredients/contracts/ingredients.v1.odcs.yaml) | `ingredient_sources` | same domain |
+| Input name (view in the SQL) | Upstream contract                                                               | Object               | Domain      |
+| ---------------------------- | ------------------------------------------------------------------------------- | -------------------- | ----------- |
+| `ingredients`                | [`ingredients.v1.odcs.yaml`](../ingredients/contracts/ingredients.v1.odcs.yaml) | `ingredient_sources` | same domain |
 
 The input is declared once, in `products.v2.odcs.yaml`; v1 declares none, and meshkit unions the
 inputs of all of a product's contracts, so the same view feeds both versions. Because the upstream is
@@ -45,20 +45,20 @@ all are `public`. `quarantine_threshold_pct`: 0 (any quarantined row fails the r
 
 `products` (v2 / v1):
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `product_id` | string | public | no | required, unique, primary key, pattern `^ck-[0-9]{3}$` |
-| `product_name` | string | public | no | required |
-| `unit_price_cents` (v2) | integer | public | no | required, minimum 1 |
-| `unit_price` (v1) | number, `DECIMAL(10,2)` | public | no | required, minimum 0.01 |
-| `is_available` | boolean | public | no | required |
+| Column                  | Type                    | Classification | PII | Constraints                                            |
+| ----------------------- | ----------------------- | -------------- | --- | ------------------------------------------------------ |
+| `product_id`            | string                  | public         | no  | required, unique, primary key, pattern `^ck-[0-9]{3}$` |
+| `product_name`          | string                  | public         | no  | required                                               |
+| `unit_price_cents` (v2) | integer                 | public         | no  | required, minimum 1                                    |
+| `unit_price` (v1)       | number, `DECIMAL(10,2)` | public         | no  | required, minimum 0.01                                 |
+| `is_available`          | boolean                 | public         | no  | required                                               |
 
 `recipe_lines` (same in v1 and v2):
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `product_id` | string | public | no | required, primary key (position 1) |
-| `ingredient_name` | string | public | no | required, primary key (position 2) |
+| Column            | Type   | Classification | PII | Constraints                        |
+| ----------------- | ------ | -------------- | --- | ---------------------------------- |
+| `product_id`      | string | public         | no  | required, primary key (position 1) |
+| `ingredient_name` | string | public         | no  | required, primary key (position 2) |
 
 ## What the transform does
 
@@ -102,14 +102,14 @@ both `products` ports and 33 / 33 / 0 for both `recipe_lines` ports. Only Tokyo 
 `is_available` false: its recipe needs matcha, and matcha's only supplier is not approved. The other
 five are available.
 
-| product_id | product_name | v1 `unit_price` | v2 `unit_price_cents` | `is_available` |
-| --- | --- | --- | --- | --- |
-| `ck-001` | Golden Gate Ginger | 3.50 | 350 | true |
-| `ck-002` | Outback Oatmeal | 3.25 | 325 | true |
-| `ck-003` | Austin Almond Biscotti | 4.00 | 400 | true |
-| `ck-004` | Tokyo Tidbits | 4.50 | 450 | false |
-| `ck-005` | Pearly Pies | 3.75 | 375 | true |
-| `ck-006` | Orchard Oasis | 3.95 | 395 | true |
+| product_id | product_name           | v1 `unit_price` | v2 `unit_price_cents` | `is_available` |
+| ---------- | ---------------------- | --------------- | --------------------- | -------------- |
+| `ck-001`   | Golden Gate Ginger     | 3.50            | 350                   | true           |
+| `ck-002`   | Outback Oatmeal        | 3.25            | 325                   | true           |
+| `ck-003`   | Austin Almond Biscotti | 4.00            | 400                   | true           |
+| `ck-004`   | Tokyo Tidbits          | 4.50            | 450                   | false          |
+| `ck-005`   | Pearly Pies            | 3.75            | 375                   | true           |
+| `ck-006`   | Orchard Oasis          | 3.95            | 395                   | true           |
 
 ## Sample data
 
@@ -125,8 +125,8 @@ leaving other schemas of the file alone.
 uv run python catalog/products/generate_sample.py [--root PATH]
 ```
 
-| Flag | Effect |
-| --- | --- |
+| Flag          | Effect                                                                                |
+| ------------- | ------------------------------------------------------------------------------------- |
 | `--root PATH` | Mesh root to write under (default: the repository root, two folders above the script) |
 
 There is no `--scenario` flag.
@@ -140,10 +140,10 @@ uv run python catalog/products/run.py      # this product only
 uv run pytest catalog/tests/test_products.py catalog/tests/test_products_sample.py -q
 ```
 
-| Test file | What it checks |
-| --- | --- |
-| [`test_products_sample.py`](../tests/test_products_sample.py) | The generator, in a temporary root: the six cookies, positive two-decimal prices and a recipe each, Tokyo Tidbits includes matcha, every recipe ingredient exists in the supplier feed, reruns give identical rows, other schemas of the file are left alone |
-| [`test_products.py`](../tests/test_products.py) | The real mesh (run `task up` first): v2 holds the six cookies in integer cents, only Tokyo Tidbits is unavailable (recomputed in Python from the recipe book and the published ingredients), recipe lines match the recipe book, the run log shows both v2 ports published in full with nothing quarantined, v1 and v2 hold the same ids and v1 price times 100 equals v2 cents, v1 otherwise equals v2 (names, availability, recipe lines), one run published all four ports, the v2 contract declares the id pattern and the minimum, v1 is `deprecated` and `superseded_by` points to v2 |
+| Test file                                                     | What it checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`test_products_sample.py`](../tests/test_products_sample.py) | The generator, in a temporary root: the six cookies, positive two-decimal prices and a recipe each, Tokyo Tidbits includes matcha, every recipe ingredient exists in the supplier feed, reruns give identical rows, other schemas of the file are left alone                                                                                                                                                                                                                                                                                                                                |
+| [`test_products.py`](../tests/test_products.py)               | The real mesh (run `task up` first): v2 holds the six cookies in integer cents, only Tokyo Tidbits is unavailable (recomputed in Python from the recipe book and the published ingredients), recipe lines match the recipe book, the run log shows both v2 ports published in full with nothing quarantined, v1 and v2 hold the same ids and v1 price times 100 equals v2 cents, v1 otherwise equals v2 (names, availability, recipe lines), one run published all four ports, the v2 contract declares the id pattern and the minimum, v1 is `deprecated` and `superseded_by` points to v2 |
 
 `test_products.py` reads the shared `warehouse/catalog.duckdb`, so do not run it in parallel with a
 run.

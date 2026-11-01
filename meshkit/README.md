@@ -51,13 +51,13 @@ guarantee, and leaves the published tables as they were.
 
 **Changing meshkit**, if you maintain it:
 
-| Page | What it covers |
-| --- | --- |
-| [Overview](docs/developer/README.md) | Design approach, module map, layering, and the order to read the code in |
-| [Objects](docs/developer/objects.md) | Every class and record, its fields, the ODCS and datacontract-cli types it wraps, who creates and reads it |
-| [Protocols](docs/developer/protocols.md) | The implicit agreements between modules: connection, relations passed by name, rules to SQL, errors, naming, paths, results |
-| [Pipeline](docs/developer/pipeline.md) | A run, function by function: the call graph, each step's internals, lifecycles, the failure path, the database objects |
-| [Maintaining](docs/developer/maintaining.md) | Invariants, the datacontract-cli behaviours the code relies on, how to make common changes, the test suites |
+| Page                                         | What it covers                                                                                                              |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [Overview](docs/developer/README.md)         | Design approach, module map, layering, and the order to read the code in                                                    |
+| [Objects](docs/developer/objects.md)         | Every class and record, its fields, the ODCS and datacontract-cli types it wraps, who creates and reads it                  |
+| [Protocols](docs/developer/protocols.md)     | The implicit agreements between modules: connection, relations passed by name, rules to SQL, errors, naming, paths, results |
+| [Pipeline](docs/developer/pipeline.md)       | A run, function by function: the call graph, each step's internals, lifecycles, the failure path, the database objects      |
+| [Maintaining](docs/developer/maintaining.md) | Invariants, the datacontract-cli behaviours the code relies on, how to make common changes, the test suites                 |
 
 The requirements behind the code (the `MK-xx` ids cited in docstrings) are in
 [.specs/features/meshkit/spec.md](../.specs/features/meshkit/spec.md). How the Bakehouse mesh uses

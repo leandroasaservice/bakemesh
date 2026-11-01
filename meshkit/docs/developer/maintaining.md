@@ -16,21 +16,21 @@ changes, and how the tests are organised. Part of the [maintainer docs](README.m
 
 A change must keep all of these. The last column names where a test would catch a regression.
 
-| # | Invariant | Kept by | Tested in |
-| --- | --- | --- | --- |
-| 1 | Published tables change only inside `publish.swap`'s transaction; a failed run leaves them unchanged | `publish.swap`; no other code writes `<schema>` | `integration/test_publish.py`, `e2e/test_run_product.py` |
-| 2 | No data is read before lint and policies pass | `_Run.execute` order: `lint_all`, `enforce`, then `connect` | `e2e/test_run_product.py` (`test_a_lint_failure_stops_before_any_data_is_read` and its siblings) |
-| 3 | No meshkit connection is open while `audit.staged` runs | `_Run.execute` closes before the audit loop | `integration/test_audit.py`, e2e |
-| 4 | Contracts are published in file-name order | `Product.contracts` is sorted | `unit/test_layout.py`, e2e |
-| 5 | Every input row is published or quarantined: `clean + quarantined == input` | `gate` completeness check | `integration/test_gate.py` |
-| 6 | Dataset rules see only clean, non-null rows | `gate` step 5 filters `_rule IS NULL` and `IS NOT NULL` | `integration/test_gate.py` |
-| 7 | Quarantined rows are kept even when the run fails | `quarantine.append` commits before the breaker is checked | `integration/test_gate.py`, `integration/test_acl.py` |
-| 8 | PII never reaches a quarantine table in clear | `quarantine._payload_sql` | `integration/test_quarantine.py`, `integration/test_acl.py` |
-| 9 | Every expected failure is a `GuaranteeBroken`; every run with an openable database writes `ops.runs` | raise conventions, `_Run.fail` | e2e (each failure kind) |
-| 10 | Loaded `Contract`s are never mutated | `audit.staged` deep-copies | `integration/test_audit.py` |
-| 11 | An input view exposes only the upstream contract's declared columns | `inputs._bind_one` selects declared properties | `integration/test_inputs.py` |
-| 12 | A row is labelled with its first violated rule, in contract order | `rules.row_rules` order, single `CASE` | `unit/test_rules.py`, `integration/test_rules.py` |
-| 13 | A transform reads only its declared inputs and its domain's operational schemas, and no file | `sandbox` (the temporary file and its connection with external access off) and `gate` step 1, which runs every transform through `Sandbox.build` | `integration/test_sandbox.py`, `e2e/test_run_product.py` (`test_a_transform_that_bypasses_its_input_ports_fails_and_publishes_nothing`) |
+| #   | Invariant                                                                                            | Kept by                                                                                                                                          | Tested in                                                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Published tables change only inside `publish.swap`'s transaction; a failed run leaves them unchanged | `publish.swap`; no other code writes `<schema>`                                                                                                  | `integration/test_publish.py`, `e2e/test_run_product.py`                                                                                |
+| 2   | No data is read before lint and policies pass                                                        | `_Run.execute` order: `lint_all`, `enforce`, then `connect`                                                                                      | `e2e/test_run_product.py` (`test_a_lint_failure_stops_before_any_data_is_read` and its siblings)                                        |
+| 3   | No meshkit connection is open while `audit.staged` runs                                              | `_Run.execute` closes before the audit loop                                                                                                      | `integration/test_audit.py`, e2e                                                                                                        |
+| 4   | Contracts are published in file-name order                                                           | `Product.contracts` is sorted                                                                                                                    | `unit/test_layout.py`, e2e                                                                                                              |
+| 5   | Every input row is published or quarantined: `clean + quarantined == input`                          | `gate` completeness check                                                                                                                        | `integration/test_gate.py`                                                                                                              |
+| 6   | Dataset rules see only clean, non-null rows                                                          | `gate` step 5 filters `_rule IS NULL` and `IS NOT NULL`                                                                                          | `integration/test_gate.py`                                                                                                              |
+| 7   | Quarantined rows are kept even when the run fails                                                    | `quarantine.append` commits before the breaker is checked                                                                                        | `integration/test_gate.py`, `integration/test_acl.py`                                                                                   |
+| 8   | PII never reaches a quarantine table in clear                                                        | `quarantine._payload_sql`                                                                                                                        | `integration/test_quarantine.py`, `integration/test_acl.py`                                                                             |
+| 9   | Every expected failure is a `GuaranteeBroken`; every run with an openable database writes `ops.runs` | raise conventions, `_Run.fail`                                                                                                                   | e2e (each failure kind)                                                                                                                 |
+| 10  | Loaded `Contract`s are never mutated                                                                 | `audit.staged` deep-copies                                                                                                                       | `integration/test_audit.py`                                                                                                             |
+| 11  | An input view exposes only the upstream contract's declared columns                                  | `inputs._bind_one` selects declared properties                                                                                                   | `integration/test_inputs.py`                                                                                                            |
+| 12  | A row is labelled with its first violated rule, in contract order                                    | `rules.row_rules` order, single `CASE`                                                                                                           | `unit/test_rules.py`, `integration/test_rules.py`                                                                                       |
+| 13  | A transform reads only its declared inputs and its domain's operational schemas, and no file         | `sandbox` (the temporary file and its connection with external access off) and `gate` step 1, which runs every transform through `Sandbox.build` | `integration/test_sandbox.py`, `e2e/test_run_product.py` (`test_a_transform_that_bypasses_its_input_ports_fails_and_publishes_nothing`) |
 
 ## What meshkit relies on in datacontract-cli and DuckDB
 
@@ -38,36 +38,36 @@ A change must keep all of these. The last column names where a test would catch 
 These behaviours were checked against those versions, and the code depends on them. Check each one
 again before raising a pin.
 
-| Behaviour | Where meshkit depends on it | Check by |
-| --- | --- | --- |
-| `test` on a `type: duckdb` server opens the database file itself, read-only | `_Run.execute` closes its connection before `audit.staged` | `integration/test_audit.py` |
-| DuckDB refuses a second same-process open of a file with a different configuration | same | same |
-| DuckDB refuses to `ATTACH` a file already open in the process | `inputs._catalog` reuses an existing catalog | `integration/test_inputs.py` (`test_a_same_domain_input_reads_without_attaching`) |
-| `test` resolves a relative `database` against the current directory | `audit.staged` writes an absolute path into the copy | run the audit from another directory |
-| `test` and `lint` report engine problems as `error`, not `failed` | `_FAILED` includes both | `integration/test_audit.py` (no database file) |
-| `test` names a SQL quality check by its `description` | failure messages; demos | `integration/test_audit.py` |
-| `lint` accepts any `classification` string | `policies.classification` exists | `unit/test_policies.py` |
-| `breaking` summary entries carry `rule_id` prefixed `summary:`, `path`, `level` | `versioning.check` | `integration/test_versioning.py` |
-| The ODCS model's field names (`schema_`, `customProperties`, `logicalTypeOptions`, ...) | `contract.py` and every reader in [objects.md](objects.md#third-party-types-meshkit-depends-on) | the whole suite |
-| A connection opened with `enable_external_access` off cannot `ATTACH`, read a file (`read_csv`, a quoted path), `COPY`, `glob` or install or load an extension, and SQL cannot turn the setting back on | `Sandbox.build` is the whole of MK-34's file and attach isolation | `integration/test_sandbox.py` (`test_files_and_other_databases_are_out_of_reach`) |
-| `DESCRIBE` returns `column_name`, `column_type`; `duckdb_databases()` has `path`; `duckdb_tables()` has `database_name`, `schema_name`, `table_name` | `gate`, `inputs`, `acl` | integration suite |
-| `regexp_full_match`, `try_cast`, `read_csv(all_varchar=true)`, `json_object`, `sha256` | `rules`, `acl`, `quarantine` | integration suite |
+| Behaviour                                                                                                                                                                                               | Where meshkit depends on it                                                                     | Check by                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `test` on a `type: duckdb` server opens the database file itself, read-only                                                                                                                             | `_Run.execute` closes its connection before `audit.staged`                                      | `integration/test_audit.py`                                                       |
+| DuckDB refuses a second same-process open of a file with a different configuration                                                                                                                      | same                                                                                            | same                                                                              |
+| DuckDB refuses to `ATTACH` a file already open in the process                                                                                                                                           | `inputs._catalog` reuses an existing catalog                                                    | `integration/test_inputs.py` (`test_a_same_domain_input_reads_without_attaching`) |
+| `test` resolves a relative `database` against the current directory                                                                                                                                     | `audit.staged` writes an absolute path into the copy                                            | run the audit from another directory                                              |
+| `test` and `lint` report engine problems as `error`, not `failed`                                                                                                                                       | `_FAILED` includes both                                                                         | `integration/test_audit.py` (no database file)                                    |
+| `test` names a SQL quality check by its `description`                                                                                                                                                   | failure messages; demos                                                                         | `integration/test_audit.py`                                                       |
+| `lint` accepts any `classification` string                                                                                                                                                              | `policies.classification` exists                                                                | `unit/test_policies.py`                                                           |
+| `breaking` summary entries carry `rule_id` prefixed `summary:`, `path`, `level`                                                                                                                         | `versioning.check`                                                                              | `integration/test_versioning.py`                                                  |
+| The ODCS model's field names (`schema_`, `customProperties`, `logicalTypeOptions`, ...)                                                                                                                 | `contract.py` and every reader in [objects.md](objects.md#third-party-types-meshkit-depends-on) | the whole suite                                                                   |
+| A connection opened with `enable_external_access` off cannot `ATTACH`, read a file (`read_csv`, a quoted path), `COPY`, `glob` or install or load an extension, and SQL cannot turn the setting back on | `Sandbox.build` is the whole of MK-34's file and attach isolation                               | `integration/test_sandbox.py` (`test_files_and_other_databases_are_out_of_reach`) |
+| `DESCRIBE` returns `column_name`, `column_type`; `duckdb_databases()` has `path`; `duckdb_tables()` has `database_name`, `schema_name`, `table_name`                                                    | `gate`, `inputs`, `acl`                                                                         | integration suite                                                                 |
+| `regexp_full_match`, `try_cast`, `read_csv(all_varchar=true)`, `json_object`, `sha256`                                                                                                                  | `rules`, `acl`, `quarantine`                                                                    | integration suite                                                                 |
 
 ## Public surface
 
 Changing any of these affects users or other products, so treat the change as breaking and update the
 docs listed:
 
-| Surface | Documented in |
-| --- | --- |
-| `meshkit.run_product(product_dir) -> int` and its exit codes | [user guide](../user/README.md) |
-| `python -m meshkit.versioning` options, output and exit codes | user guide, [docs/contracts.md](../../../docs/contracts.md) |
-| The folder layout and file naming (`contracts/`, `transform/<stem>/<object>.sql`, `warehouse/<domain>.duckdb`) | user guide, docs/contracts.md |
-| `customProperties` names: `inputs`, `quarantine_threshold_pct`, `superseded_by`, `pii` | docs/contracts.md |
-| Guarantee names and the message format `<product>.<port> [<contract>] broke <guarantee>: <detail>` | docs/contracts.md, user guide, [protocols.md](protocols.md#errors) |
-| Quarantine `rule` labels and `reason` sentences | docs/contracts.md |
-| Database names: published schemas, `ops.runs` and its columns, quarantine table names and columns | user guide, docs/architecture.md, [pipeline.md](pipeline.md#database-objects) |
-| Summary and warning line formats | user guide |
+| Surface                                                                                                        | Documented in                                                                 |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `meshkit.run_product(product_dir) -> int` and its exit codes                                                   | [user guide](../user/README.md)                                               |
+| `python -m meshkit.versioning` options, output and exit codes                                                  | user guide, [docs/contracts.md](../../../docs/contracts.md)                   |
+| The folder layout and file naming (`contracts/`, `transform/<stem>/<object>.sql`, `warehouse/<domain>.duckdb`) | user guide, docs/contracts.md                                                 |
+| `customProperties` names: `inputs`, `quarantine_threshold_pct`, `superseded_by`, `pii`                         | docs/contracts.md                                                             |
+| Guarantee names and the message format `<product>.<port> [<contract>] broke <guarantee>: <detail>`             | docs/contracts.md, user guide, [protocols.md](protocols.md#errors)            |
+| Quarantine `rule` labels and `reason` sentences                                                                | docs/contracts.md                                                             |
+| Database names: published schemas, `ops.runs` and its columns, quarantine table names and columns              | user guide, docs/architecture.md, [pipeline.md](pipeline.md#database-objects) |
+| Summary and warning line formats                                                                               | user guide                                                                    |
 
 `ops.runs` is also read by other products (`inputs._warn_if_stale` reads the upstream's log), so its
 columns are an interface between products, not just a log.
@@ -165,27 +165,27 @@ graph TB
     UNIT["unit/<br/>pure logic, contract files in tmp_path,<br/>no database"]
 ```
 
-| File | Module under test | Requirements |
-| --- | --- | --- |
-| `unit/test_contract.py` | `contract` | threshold (MK-11), `is_acl` (MK-15), inputs, pii, placement |
-| `unit/test_errors.py` | `errors` | MK-14 message rendering |
-| `unit/test_object_model.py` | `tools/object_model.py` | the class diagrams in objects.md match the code; the tool's own checks |
-| `unit/test_layout.py` | `layout` | root, domain, contract order, transform paths |
-| `unit/test_policies.py` | `policies` | MK-02, MK-05, MK-21–23, MK-28, duplicate input names |
-| `unit/test_rules.py` | `rules` (extraction, labels) | MK-07, MK-08, MK-10 |
-| `unit/test_types.py` | `types` | MK-04, MK-15, MK-20 |
-| `integration/test_acl.py` | `acl` | MK-15–18, MK-24 |
-| `integration/test_audit.py` | `audit` | MK-13, including the `error` result |
-| `integration/test_gate.py` | `gate` | MK-03, MK-04, MK-07, MK-09–12, empty input, SQL errors |
-| `integration/test_inputs.py` | `inputs` | MK-19, MK-20, MK-25–27, MK-33 |
-| `integration/test_lint.py` | `lint` | MK-01 |
-| `integration/test_publish.py` | `publish` | MK-06, MK-14 |
-| `integration/test_sandbox.py` | `sandbox` | MK-34: the allowed reads, every kind of out-of-reach read, files, another domain's attached database, an input shadowing an operational table, types surviving the copy, the folder deleted on exit and on failure, an unreadable sibling contract failing closed |
-| `integration/test_quarantine.py` | `quarantine` | MK-08, MK-24 |
-| `integration/test_rules.py` | `rules` (compiled SQL) | MK-07–09 |
-| `integration/test_runlog.py` | `runlog` | MK-29, MK-30 |
-| `integration/test_versioning.py` | `versioning` | MK-31, MK-32 |
-| `e2e/test_run_product.py` | `product` and everything below | MK-01..30 and MK-34 through the entry point; MK-14 per failure kind |
+| File                             | Module under test              | Requirements                                                                                                                                                                                                                                                      |
+| -------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unit/test_contract.py`          | `contract`                     | threshold (MK-11), `is_acl` (MK-15), inputs, pii, placement                                                                                                                                                                                                       |
+| `unit/test_errors.py`            | `errors`                       | MK-14 message rendering                                                                                                                                                                                                                                           |
+| `unit/test_object_model.py`      | `tools/object_model.py`        | the class diagrams in objects.md match the code; the tool's own checks                                                                                                                                                                                            |
+| `unit/test_layout.py`            | `layout`                       | root, domain, contract order, transform paths                                                                                                                                                                                                                     |
+| `unit/test_policies.py`          | `policies`                     | MK-02, MK-05, MK-21–23, MK-28, duplicate input names                                                                                                                                                                                                              |
+| `unit/test_rules.py`             | `rules` (extraction, labels)   | MK-07, MK-08, MK-10                                                                                                                                                                                                                                               |
+| `unit/test_types.py`             | `types`                        | MK-04, MK-15, MK-20                                                                                                                                                                                                                                               |
+| `integration/test_acl.py`        | `acl`                          | MK-15–18, MK-24                                                                                                                                                                                                                                                   |
+| `integration/test_audit.py`      | `audit`                        | MK-13, including the `error` result                                                                                                                                                                                                                               |
+| `integration/test_gate.py`       | `gate`                         | MK-03, MK-04, MK-07, MK-09–12, empty input, SQL errors                                                                                                                                                                                                            |
+| `integration/test_inputs.py`     | `inputs`                       | MK-19, MK-20, MK-25–27, MK-33                                                                                                                                                                                                                                     |
+| `integration/test_lint.py`       | `lint`                         | MK-01                                                                                                                                                                                                                                                             |
+| `integration/test_publish.py`    | `publish`                      | MK-06, MK-14                                                                                                                                                                                                                                                      |
+| `integration/test_sandbox.py`    | `sandbox`                      | MK-34: the allowed reads, every kind of out-of-reach read, files, another domain's attached database, an input shadowing an operational table, types surviving the copy, the folder deleted on exit and on failure, an unreadable sibling contract failing closed |
+| `integration/test_quarantine.py` | `quarantine`                   | MK-08, MK-24                                                                                                                                                                                                                                                      |
+| `integration/test_rules.py`      | `rules` (compiled SQL)         | MK-07–09                                                                                                                                                                                                                                                          |
+| `integration/test_runlog.py`     | `runlog`                       | MK-29, MK-30                                                                                                                                                                                                                                                      |
+| `integration/test_versioning.py` | `versioning`                   | MK-31, MK-32                                                                                                                                                                                                                                                      |
+| `e2e/test_run_product.py`        | `product` and everything below | MK-01..30 and MK-34 through the entry point; MK-14 per failure kind                                                                                                                                                                                               |
 
 How the fixtures are built:
 
@@ -215,13 +215,13 @@ Things to know:
 
 These are deliberate scope limits, not bugs. Change them only together with the spec.
 
-| Limitation | Why it is so |
-| --- | --- |
-| DuckDB only, one file per domain, one writer at a time | the mesh runs on a laptop; portability was rejected in the design |
-| No run ordering between products | the Taskfile lists products in dependency order; meshkit runs one product |
-| PII propagation matches by column name | meshkit checks declarations, not lineage |
-| Upstream rows are not quarantined, only checked for shape | the upstream's own run already enforced its contract |
-| ACL quarantine is not in the summary or `ops.runs` counts | an ACL contract has no port; its rows sit in `ops.acl__<n>__quarantine` |
-| `Contract.major` is unused outside tests | `versioning` parses the major from raw YAML itself (`versioning._major`) |
+| Limitation                                                                                                                                          | Why it is so                                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DuckDB only, one file per domain, one writer at a time                                                                                              | the mesh runs on a laptop; portability was rejected in the design                                                                                    |
+| No run ordering between products                                                                                                                    | the Taskfile lists products in dependency order; meshkit runs one product                                                                            |
+| PII propagation matches by column name                                                                                                              | meshkit checks declarations, not lineage                                                                                                             |
+| Upstream rows are not quarantined, only checked for shape                                                                                           | the upstream's own run already enforced its contract                                                                                                 |
+| ACL quarantine is not in the summary or `ops.runs` counts                                                                                           | an ACL contract has no port; its rows sit in `ops.acl__<n>__quarantine`                                                                              |
+| `Contract.major` is unused outside tests                                                                                                            | `versioning` parses the major from raw YAML itself (`versioning._major`)                                                                             |
 | The sandbox copies the inputs and the domain's operational schemas on every run, and leaves them, PII unhashed, in a temp folder until the run ends | transforms must read only what they declare; the copy is cheap at laptop scale, and the folder is deleted on exit but not when the process is killed |
-| `BoundInput` and `AclResult` are not read by `product` | kept for tests and future reporting |
+| `BoundInput` and `AclResult` are not read by `product`                                                                                              | kept for tests and future reporting                                                                                                                  |

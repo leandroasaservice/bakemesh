@@ -10,11 +10,11 @@ data-quality behaviour and tests.
 
 ## Products
 
-| Product | Contract id and version | Status | Published tables | Reads |
-| --- | --- | --- | --- | --- |
-| [`ingredients`](ingredients/README.md) | `catalog.ingredients` 1.0.0 | active | `ingredients.ingredient_sources` | the supplier's CSV, through ACL contract `catalog.supplier-feed` 1.0.0 |
-| [`products`](products/README.md) | `catalog.products` 2.0.0 | active | `products_v2.products`, `products_v2.recipe_lines` | `ingredients`, plus `recipe_book.*` |
-| [`products`](products/README.md) | `catalog.products` 1.0.0 | deprecated | `products.products`, `products.recipe_lines` | the same input as v2 |
+| Product                                | Contract id and version     | Status     | Published tables                                   | Reads                                                                  |
+| -------------------------------------- | --------------------------- | ---------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`ingredients`](ingredients/README.md) | `catalog.ingredients` 1.0.0 | active     | `ingredients.ingredient_sources`                   | the supplier's CSV, through ACL contract `catalog.supplier-feed` 1.0.0 |
+| [`products`](products/README.md)       | `catalog.products` 2.0.0    | active     | `products_v2.products`, `products_v2.recipe_lines` | `ingredients`, plus `recipe_book.*`                                    |
+| [`products`](products/README.md)       | `catalog.products` 1.0.0    | deprecated | `products.products`, `products.recipe_lines`       | the same input as v2                                                   |
 
 `products` publishes two contracts from one run: v1 (decimal dollars) is kept beside v2 (integer
 cents) until every consumer has migrated.
@@ -38,16 +38,16 @@ catalog/ingredients  --- ingredients.v1 --->  procurement/supply_risk
 
 The edges are the `inputs` entries declared in the contracts:
 
-| Edge | Declared in | Notes |
-| --- | --- | --- |
-| supplier CSV to `ingredients` | `ingredients.v1.odcs.yaml` (input `supplier_feed`) | read through [`supplier_feed.acl.odcs.yaml`](ingredients/contracts/supplier_feed.acl.odcs.yaml) |
-| `ingredients` to `products` | `products.v2.odcs.yaml` (input `ingredients`) | same domain; v1 uses it too because meshkit unions the inputs of a product's contracts |
-| `recipe_book` to `products` | none | Catalog's own operational schema, internal and uncontracted |
-| `products` v1 to `recommendations/product_affinity` | `product_affinity.v1.odcs.yaml` | deprecated upstream: meshkit prints a warning and continues |
-| `products` v1 to `recommendations/next_cookie` | `next_cookie.v1.odcs.yaml` | deprecated upstream: warning |
-| `products` v2 to `marketing/campaign_audience` | `campaign_audience.v1.odcs.yaml` | no warning |
-| `products` v2 to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (inputs `products`, `recipe_lines`) | no warning |
-| `ingredients` to `procurement/supply_risk` | `supply_risk.v1.odcs.yaml` (input `ingredients`) | the only reader of `ingredients` outside Catalog |
+| Edge                                                | Declared in                                                    | Notes                                                                                           |
+| --------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| supplier CSV to `ingredients`                       | `ingredients.v1.odcs.yaml` (input `supplier_feed`)             | read through [`supplier_feed.acl.odcs.yaml`](ingredients/contracts/supplier_feed.acl.odcs.yaml) |
+| `ingredients` to `products`                         | `products.v2.odcs.yaml` (input `ingredients`)                  | same domain; v1 uses it too because meshkit unions the inputs of a product's contracts          |
+| `recipe_book` to `products`                         | none                                                           | Catalog's own operational schema, internal and uncontracted                                     |
+| `products` v1 to `recommendations/product_affinity` | `product_affinity.v1.odcs.yaml`                                | deprecated upstream: meshkit prints a warning and continues                                     |
+| `products` v1 to `recommendations/next_cookie`      | `next_cookie.v1.odcs.yaml`                                     | deprecated upstream: warning                                                                    |
+| `products` v2 to `marketing/campaign_audience`      | `campaign_audience.v1.odcs.yaml`                               | no warning                                                                                      |
+| `products` v2 to `procurement/supply_risk`          | `supply_risk.v1.odcs.yaml` (inputs `products`, `recipe_lines`) | no warning                                                                                      |
+| `ingredients` to `procurement/supply_risk`          | `supply_risk.v1.odcs.yaml` (input `ingredients`)               | the only reader of `ingredients` outside Catalog                                                |
 
 Catalog reads no other domain. No other domain reads `recipe_book` or the ACL view, and the transform
 sandbox makes that a rule (MK-34); other domains see only the published tables, and only through the
@@ -56,15 +56,15 @@ contracts: `products` (Recommendations at v1, Marketing and Procurement at v2) a
 
 ## Data location
 
-| What | Where | Written by |
-| --- | --- | --- |
-| Supplier feed (external CSV, outside every domain) | `external/supplier/ingredients_feed.csv` | `ingredients/generate_sample.py` |
-| Domain database | `warehouse/catalog.duckdb` | meshkit (published schemas, `ops`) and `products/generate_sample.py` (`recipe_book`) |
-| `ingredients` schema | published `ingredient_sources` | `ingredients/run.py` |
-| `products` schema | published v1 `products`, `recipe_lines` (deprecated) | `products/run.py` |
-| `products_v2` schema | published v2 `products`, `recipe_lines` | `products/run.py` |
-| `recipe_book` schema | `cookies`, `recipe_lines`: the source data of `products` | `products/generate_sample.py` |
-| `ops` schema | `runs`, `acl__supplier_feed__quarantine` and one quarantine table per published object | meshkit |
+| What                                               | Where                                                                                  | Written by                                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Supplier feed (external CSV, outside every domain) | `external/supplier/ingredients_feed.csv`                                               | `ingredients/generate_sample.py`                                                     |
+| Domain database                                    | `warehouse/catalog.duckdb`                                                             | meshkit (published schemas, `ops`) and `products/generate_sample.py` (`recipe_book`) |
+| `ingredients` schema                               | published `ingredient_sources`                                                         | `ingredients/run.py`                                                                 |
+| `products` schema                                  | published v1 `products`, `recipe_lines` (deprecated)                                   | `products/run.py`                                                                    |
+| `products_v2` schema                               | published v2 `products`, `recipe_lines`                                                | `products/run.py`                                                                    |
+| `recipe_book` schema                               | `cookies`, `recipe_lines`: the source data of `products`                               | `products/generate_sample.py`                                                        |
+| `ops` schema                                       | `runs`, `acl__supplier_feed__quarantine` and one quarantine table per published object | meshkit                                                                              |
 
 `warehouse/` and `external/` are generated and git-ignored; `task clean` deletes them.
 

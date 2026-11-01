@@ -1,0 +1,4 @@
+# mdformat config for every README, docs/ and meshkit/docs/ (task lint:docs, task lint:fix). Tables are
+# aligned by mdformat-gfm; prose stays hand-wrapped.
+wrap = "keep"  # never rewrap paragraphs
+number = true  # keep 1. 2. 3. in ordered lists (a list of 10+ items is zero-padded: 01. ... 10.)

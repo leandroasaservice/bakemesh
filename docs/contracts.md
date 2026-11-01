@@ -15,12 +15,12 @@ other terms are mapped in [architecture.md](architecture.md#data-mesh-vocabulary
 
 ## File naming and layout
 
-| What | Convention | Example |
-| --- | --- | --- |
-| Output contract | `<product folder>/contracts/<name>.v<major>.odcs.yaml` | `catalog/products/contracts/products.v2.odcs.yaml` |
-| ACL contract (external feed) | `<name>.acl.odcs.yaml` | `catalog/ingredients/contracts/supplier_feed.acl.odcs.yaml` |
-| Contract `id` | `<domain>.<name>`; v1 and v2 of a product share it and differ in `version` | `catalog.products` |
-| Transform of one object | `<product folder>/transform/<file name without .odcs.yaml>/<object>.sql` | `catalog/products/transform/products.v2/products.sql` |
+| What                         | Convention                                                                 | Example                                                     |
+| ---------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Output contract              | `<product folder>/contracts/<name>.v<major>.odcs.yaml`                     | `catalog/products/contracts/products.v2.odcs.yaml`          |
+| ACL contract (external feed) | `<name>.acl.odcs.yaml`                                                     | `catalog/ingredients/contracts/supplier_feed.acl.odcs.yaml` |
+| Contract `id`                | `<domain>.<name>`; v1 and v2 of a product share it and differ in `version` | `catalog.products`                                          |
+| Transform of one object      | `<product folder>/transform/<file name without .odcs.yaml>/<object>.sql`   | `catalog/products/transform/products.v2/products.sql`       |
 
 - The major version is part of the file name, so a consumer's `inputs` entry pins a major.
 - Every path written inside a contract (`inputs`, `superseded_by`) is relative to the mesh root, the
@@ -37,17 +37,17 @@ other terms are mapped in [architecture.md](architecture.md#data-mesh-vocabulary
 
 Top level of a contract:
 
-| Property | Value | Default | Meaning |
-| --- | --- | --- | --- |
-| `inputs` | list of `{name, contract, object}` | none | The product's input ports: the upstream tables it reads. `name` is the view the SQL reads, `contract` the upstream contract file, `object` the schema object. Declared once per product: meshkit unions the lists of all the product's contracts, and an input name declared twice is refused |
-| `quarantine_threshold_pct` | number | `100` | The circuit breaker: see [below](#quarantine-and-the-circuit-breaker) |
-| `superseded_by` | path of the successor contract | none | Shown in the deprecation warning of a `deprecated` contract |
+| Property                   | Value                              | Default | Meaning                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`                   | list of `{name, contract, object}` | none    | The product's input ports: the upstream tables it reads. `name` is the view the SQL reads, `contract` the upstream contract file, `object` the schema object. Declared once per product: meshkit unions the lists of all the product's contracts, and an input name declared twice is refused |
+| `quarantine_threshold_pct` | number                             | `100`   | The circuit breaker: see [below](#quarantine-and-the-circuit-breaker)                                                                                                                                                                                                                         |
+| `superseded_by`            | path of the successor contract     | none    | Shown in the deprecation warning of a `deprecated` contract                                                                                                                                                                                                                                   |
 
 Per property:
 
-| Property | Value | Meaning |
-| --- | --- | --- |
-| `pii` | `true` | The column identifies a person or a card; see [PII](#classification-and-pii) |
+| Property | Value  | Meaning                                                                      |
+| -------- | ------ | ---------------------------------------------------------------------------- |
+| `pii`    | `true` | The column identifies a person or a card; see [PII](#classification-and-pii) |
 
 ```yaml
 customProperties:
@@ -96,17 +96,17 @@ A schema object's constraints become row rules or dataset rules. A row rule judg
 **quarantined** and the rest are published. A dataset rule is a fact about the whole table: the run
 **fails** and nothing of that contract is published.
 
-| Contract field | Quarantine `rule` label | Quarantine `reason` | Action |
-| --- | --- | --- | --- |
-| `required: true` | `<col> not_null` | `<col> must not be null` | quarantine the row |
-| `logicalTypeOptions.minimum` | `<col> >=` | `<col> must be >= <value>` | quarantine the row |
-| `logicalTypeOptions.exclusiveMinimum` | `<col> >` | `<col> must be > <value>` | quarantine the row |
-| `logicalTypeOptions.maximum` | `<col> <=` | `<col> must be <= <value>` | quarantine the row |
-| `logicalTypeOptions.exclusiveMaximum` | `<col> <` | `<col> must be < <value>` | quarantine the row |
-| `logicalTypeOptions.pattern` | `<col> pattern` | `<col> must match pattern '<regex>'` | quarantine the row |
-| ACL only: a CSV value cannot be cast to the property's type | `<col> type` | `<col> must be a <logicalType>` | quarantine the row |
-| `unique: true` | none | none | fail the run, `broke unique` |
-| `primaryKey: true` (all key properties together) | none | none | fail the run, `broke primary key` |
+| Contract field                                              | Quarantine `rule` label | Quarantine `reason`                  | Action                            |
+| ----------------------------------------------------------- | ----------------------- | ------------------------------------ | --------------------------------- |
+| `required: true`                                            | `<col> not_null`        | `<col> must not be null`             | quarantine the row                |
+| `logicalTypeOptions.minimum`                                | `<col> >=`              | `<col> must be >= <value>`           | quarantine the row                |
+| `logicalTypeOptions.exclusiveMinimum`                       | `<col> >`               | `<col> must be > <value>`            | quarantine the row                |
+| `logicalTypeOptions.maximum`                                | `<col> <=`              | `<col> must be <= <value>`           | quarantine the row                |
+| `logicalTypeOptions.exclusiveMaximum`                       | `<col> <`               | `<col> must be < <value>`            | quarantine the row                |
+| `logicalTypeOptions.pattern`                                | `<col> pattern`         | `<col> must match pattern '<regex>'` | quarantine the row                |
+| ACL only: a CSV value cannot be cast to the property's type | `<col> type`            | `<col> must be a <logicalType>`      | quarantine the row                |
+| `unique: true`                                              | none                    | none                                 | fail the run, `broke unique`      |
+| `primaryKey: true` (all key properties together)            | none                    | none                                 | fail the run, `broke primary key` |
 
 Details that are easy to get wrong:
 
@@ -176,36 +176,36 @@ Each row is a guarantee meshkit enforces on every run, the contract field that t
 `broke <guarantee>` name in the failure message
 (`meshkit: <product>.<port> [<contract file>] broke <guarantee>: <detail>`). Quarantine is not a failure unless the breaker trips.
 
-| MK | What happens | Triggered by | Guarantee name |
-| --- | --- | --- | --- |
-| MK-01 | The run stops before reading data if a contract does not lint | any field that is invalid ODCS | `contract lint` |
-| MK-02 | The run stops if a port has no transform file | each `schema` object needs `transform/<stem>/<object>.sql` | `governance policy` |
-| MK-03 | The run fails if the transform's columns are not exactly the declared properties | `schema[].properties[].name` | `column set` |
-| MK-04 | The run fails if a column is outside its type family | `logicalType` (string is VARCHAR; integer the integer types; number integer, decimal or floating; boolean; date; timestamp is TIMESTAMP or TIMESTAMPTZ) | `column type` |
-| MK-05 | The run is refused if a port has no primary key | `primaryKey: true` | `governance policy` |
-| MK-06 | All tables of a contract are replaced in one transaction, or none | the contract's `schema` objects | `publish` |
-| MK-07, MK-09 | A violating row, or a null in a compared column, is quarantined | `required`, `minimum`, `exclusiveMinimum`, `maximum`, `exclusiveMaximum`, `pattern` | none (quarantine) |
-| MK-08 | The quarantine row carries `run_id`, `audit_ts`, `rule`, `reason`, `payload` | the rule that failed | none |
-| MK-10 | The run fails on a duplicate non-null key | `unique: true`, `primaryKey: true` | `unique`, `primary key` |
-| MK-11 | The run fails when the quarantined share is strictly above the threshold | `customProperties` `quarantine_threshold_pct` | `quarantine threshold` |
-| MK-13 | Before publishing, `datacontract test` runs the contract's own checks on the staged rows; each failed check is named | `quality` checks on an object, e.g. the SQL check in `ordering.transactions` | `datacontract test` |
-| MK-15 | An external CSV is read through the contract, values cast to the declared types | server `type: local`, `format: csv`, `path`; an `inputs` entry pointing at the ACL contract | none |
-| MK-16 | The run fails if the CSV header lacks a property; extra columns are ignored with a warning | the ACL object's `properties[].name` | `external feed` |
-| MK-17 | A row that cannot be cast, or breaks a row rule, goes to `ops.acl__<input>__quarantine` | `logicalType`, plus the row rules above | none (quarantine) |
-| MK-18 | The run fails before any transform if the ACL quarantine share is above the threshold, or the CSV is missing | `quarantine_threshold_pct` on the ACL contract; server `path` | `quarantine threshold`, `external feed` |
-| MK-19 | The product's SQL sees a view named after the input, with exactly the upstream contract's columns | `inputs` `name`, `contract`, `object` | none |
-| MK-20 | The run fails before any transform if the upstream table, a property, or a type family is wrong | the upstream contract's `properties` and `logicalType` | `input conformance` |
-| MK-21 | The run is refused without an owner or with a foreign domain | `team[].role: owner`, `domain` | `governance policy` |
-| MK-22 | The run is refused if an output property lacks a valid classification | `classification` | `governance policy` |
-| MK-23 | The run is refused if `pii` is not paired with `restricted` | `customProperties` `pii: true`, `classification: restricted` | `governance policy` |
-| MK-24 | A quarantined PII value appears as its SHA-256 digest | `pii: true` | none |
-| MK-25 | A reader gets a warning naming the contract and its successor | `status: deprecated`, `customProperties` `superseded_by` | none (warning) |
-| MK-26 | A reader fails before any transform | `status: retired` | `input status` |
-| MK-27 | An input from the same domain is read in place | an `inputs` entry whose contract has the product's own `database` | none |
-| MK-28 | The run is refused if an upstream PII property is republished without `pii: true` | `pii: true` on the property of the same name; name-based | `pii propagation` |
-| MK-31, MK-32 | `task breaking` fails on a breaking change that keeps its major version | `version` (its major part) | `task breaking` output, not a run |
-| MK-33 | A reader gets a warning when the upstream's last published run is older than its promise | `slaProperties` `frequency` (`value` and `unit`: `min`, `h`, `d`, `w` or their long forms) | none (warning) |
-| MK-34 | The run fails if a transform reads anything but its declared inputs and its domain's operational schemas. It also fails if a contract of the domain cannot be read, so the published schemas are unknown | `inputs` `name`; the server `schema` of every output contract in the domain, which a transform cannot read | `transform`, `transform isolation` |
+| MK           | What happens                                                                                                                                                                                             | Triggered by                                                                                                                                            | Guarantee name                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| MK-01        | The run stops before reading data if a contract does not lint                                                                                                                                            | any field that is invalid ODCS                                                                                                                          | `contract lint`                         |
+| MK-02        | The run stops if a port has no transform file                                                                                                                                                            | each `schema` object needs `transform/<stem>/<object>.sql`                                                                                              | `governance policy`                     |
+| MK-03        | The run fails if the transform's columns are not exactly the declared properties                                                                                                                         | `schema[].properties[].name`                                                                                                                            | `column set`                            |
+| MK-04        | The run fails if a column is outside its type family                                                                                                                                                     | `logicalType` (string is VARCHAR; integer the integer types; number integer, decimal or floating; boolean; date; timestamp is TIMESTAMP or TIMESTAMPTZ) | `column type`                           |
+| MK-05        | The run is refused if a port has no primary key                                                                                                                                                          | `primaryKey: true`                                                                                                                                      | `governance policy`                     |
+| MK-06        | All tables of a contract are replaced in one transaction, or none                                                                                                                                        | the contract's `schema` objects                                                                                                                         | `publish`                               |
+| MK-07, MK-09 | A violating row, or a null in a compared column, is quarantined                                                                                                                                          | `required`, `minimum`, `exclusiveMinimum`, `maximum`, `exclusiveMaximum`, `pattern`                                                                     | none (quarantine)                       |
+| MK-08        | The quarantine row carries `run_id`, `audit_ts`, `rule`, `reason`, `payload`                                                                                                                             | the rule that failed                                                                                                                                    | none                                    |
+| MK-10        | The run fails on a duplicate non-null key                                                                                                                                                                | `unique: true`, `primaryKey: true`                                                                                                                      | `unique`, `primary key`                 |
+| MK-11        | The run fails when the quarantined share is strictly above the threshold                                                                                                                                 | `customProperties` `quarantine_threshold_pct`                                                                                                           | `quarantine threshold`                  |
+| MK-13        | Before publishing, `datacontract test` runs the contract's own checks on the staged rows; each failed check is named                                                                                     | `quality` checks on an object, e.g. the SQL check in `ordering.transactions`                                                                            | `datacontract test`                     |
+| MK-15        | An external CSV is read through the contract, values cast to the declared types                                                                                                                          | server `type: local`, `format: csv`, `path`; an `inputs` entry pointing at the ACL contract                                                             | none                                    |
+| MK-16        | The run fails if the CSV header lacks a property; extra columns are ignored with a warning                                                                                                               | the ACL object's `properties[].name`                                                                                                                    | `external feed`                         |
+| MK-17        | A row that cannot be cast, or breaks a row rule, goes to `ops.acl__<input>__quarantine`                                                                                                                  | `logicalType`, plus the row rules above                                                                                                                 | none (quarantine)                       |
+| MK-18        | The run fails before any transform if the ACL quarantine share is above the threshold, or the CSV is missing                                                                                             | `quarantine_threshold_pct` on the ACL contract; server `path`                                                                                           | `quarantine threshold`, `external feed` |
+| MK-19        | The product's SQL sees a view named after the input, with exactly the upstream contract's columns                                                                                                        | `inputs` `name`, `contract`, `object`                                                                                                                   | none                                    |
+| MK-20        | The run fails before any transform if the upstream table, a property, or a type family is wrong                                                                                                          | the upstream contract's `properties` and `logicalType`                                                                                                  | `input conformance`                     |
+| MK-21        | The run is refused without an owner or with a foreign domain                                                                                                                                             | `team[].role: owner`, `domain`                                                                                                                          | `governance policy`                     |
+| MK-22        | The run is refused if an output property lacks a valid classification                                                                                                                                    | `classification`                                                                                                                                        | `governance policy`                     |
+| MK-23        | The run is refused if `pii` is not paired with `restricted`                                                                                                                                              | `customProperties` `pii: true`, `classification: restricted`                                                                                            | `governance policy`                     |
+| MK-24        | A quarantined PII value appears as its SHA-256 digest                                                                                                                                                    | `pii: true`                                                                                                                                             | none                                    |
+| MK-25        | A reader gets a warning naming the contract and its successor                                                                                                                                            | `status: deprecated`, `customProperties` `superseded_by`                                                                                                | none (warning)                          |
+| MK-26        | A reader fails before any transform                                                                                                                                                                      | `status: retired`                                                                                                                                       | `input status`                          |
+| MK-27        | An input from the same domain is read in place                                                                                                                                                           | an `inputs` entry whose contract has the product's own `database`                                                                                       | none                                    |
+| MK-28        | The run is refused if an upstream PII property is republished without `pii: true`                                                                                                                        | `pii: true` on the property of the same name; name-based                                                                                                | `pii propagation`                       |
+| MK-31, MK-32 | `task breaking` fails on a breaking change that keeps its major version                                                                                                                                  | `version` (its major part)                                                                                                                              | `task breaking` output, not a run       |
+| MK-33        | A reader gets a warning when the upstream's last published run is older than its promise                                                                                                                 | `slaProperties` `frequency` (`value` and `unit`: `min`, `h`, `d`, `w` or their long forms)                                                              | none (warning)                          |
+| MK-34        | The run fails if a transform reads anything but its declared inputs and its domain's operational schemas. It also fails if a contract of the domain cannot be read, so the published schemas are unknown | `inputs` `name`; the server `schema` of every output contract in the domain, which a transform cannot read                                              | `transform`, `transform isolation`      |
 
 Not triggered from a contract: MK-12 (published plus quarantined must equal the input rows; an
 internal invariant), MK-14 (every failure ends the run with one stderr line, exit 1, and leaves the

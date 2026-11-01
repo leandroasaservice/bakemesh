@@ -7,10 +7,10 @@ team: `catalog-team` (owner, both contracts). Part of the [catalog domain](../RE
 
 ## Contracts
 
-| File | Id | Version | Status | Role | Server / location |
-| --- | --- | --- | --- | --- | --- |
-| [`ingredients.v1.odcs.yaml`](contracts/ingredients.v1.odcs.yaml) | `catalog.ingredients` | 1.0.0 | active | output | DuckDB `warehouse/catalog.duckdb`, schema `ingredients` |
-| [`supplier_feed.acl.odcs.yaml`](contracts/supplier_feed.acl.odcs.yaml) | `catalog.supplier-feed` | 1.0.0 | active | ACL (input) | CSV `external/supplier/ingredients_feed.csv` |
+| File                                                                   | Id                      | Version | Status | Role        | Server / location                                       |
+| ---------------------------------------------------------------------- | ----------------------- | ------- | ------ | ----------- | ------------------------------------------------------- |
+| [`ingredients.v1.odcs.yaml`](contracts/ingredients.v1.odcs.yaml)       | `catalog.ingredients`   | 1.0.0   | active | output      | DuckDB `warehouse/catalog.duckdb`, schema `ingredients` |
+| [`supplier_feed.acl.odcs.yaml`](contracts/supplier_feed.acl.odcs.yaml) | `catalog.supplier-feed` | 1.0.0   | active | ACL (input) | CSV `external/supplier/ingredients_feed.csv`            |
 
 The output contract declares `slaProperties` `frequency` of 1 day. Readers of the table (here:
 [`products`](../products/README.md) in the same domain and
@@ -19,9 +19,9 @@ last published run is older.
 
 ## Inputs
 
-| Input name (view in the SQL) | Upstream contract | Object | Domain |
-| --- | --- | --- | --- |
-| `supplier_feed` | [`supplier_feed.acl.odcs.yaml`](contracts/supplier_feed.acl.odcs.yaml) | `ingredients_feed` | same domain, but an external CSV, not a table |
+| Input name (view in the SQL) | Upstream contract                                                      | Object             | Domain                                        |
+| ---------------------------- | ---------------------------------------------------------------------- | ------------------ | --------------------------------------------- |
+| `supplier_feed`              | [`supplier_feed.acl.odcs.yaml`](contracts/supplier_feed.acl.odcs.yaml) | `ingredients_feed` | same domain, but an external CSV, not a table |
 
 The feed is not read directly. meshkit binds the input `supplier_feed` through the ACL contract, which
 Catalog owns alone and which describes the supplier's vocabulary as it arrives:
@@ -48,14 +48,14 @@ used by the transform, so they are not published.
 
 Primary key (`supplier_id`, `ingredient_name`). No column is PII. `quarantine_threshold_pct`: 10.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `supplier_id` | integer | internal | no | required, primary key (position 1) |
-| `ingredient_name` | string | public | no | required, primary key (position 2), pattern `^[a-z ]+$` |
-| `supplier_name` | string | internal | no | required |
-| `origin_continent` | string | internal | no | required |
-| `origin_city` | string | internal | no | nullable |
-| `is_approved` | boolean | internal | no | required |
+| Column             | Type    | Classification | PII | Constraints                                             |
+| ------------------ | ------- | -------------- | --- | ------------------------------------------------------- |
+| `supplier_id`      | integer | internal       | no  | required, primary key (position 1)                      |
+| `ingredient_name`  | string  | public         | no  | required, primary key (position 2), pattern `^[a-z ]+$` |
+| `supplier_name`    | string  | internal       | no  | required                                                |
+| `origin_continent` | string  | internal       | no  | required                                                |
+| `origin_city`      | string  | internal       | no  | nullable                                                |
+| `is_approved`      | boolean | internal       | no  | required                                                |
 
 ## What the transform does
 
@@ -78,11 +78,11 @@ No supplier column name survives into the published table (checked by the test
 Rows quarantined at the ACL, with the rule label as it appears in `ops.acl__supplier_feed__quarantine`
 (the same labels the tests and the `quarantine` demo assert):
 
-| Rule label | Planted row |
-| --- | --- |
-| `INGREDIENT not_null` | supplier 103, empty `INGREDIENT` |
-| `LATITUDE <=` | supplier 107, sugar, `LATITUDE` 123.4 |
-| `CONTINENT pattern` | supplier 112 (`CONTINENT` Atlantis), cinnamon |
+| Rule label            | Planted row                                   |
+| --------------------- | --------------------------------------------- |
+| `INGREDIENT not_null` | supplier 103, empty `INGREDIENT`              |
+| `LATITUDE <=`         | supplier 107, sugar, `LATITUDE` 123.4         |
+| `CONTINENT pattern`   | supplier 112 (`CONTINENT` Atlantis), cinnamon |
 
 Guarantees that stop the run (exit 1, nothing new published, one stderr line
 `meshkit: ingredients.<port> [<contract file>] broke <guarantee>: <detail>`):
@@ -113,9 +113,9 @@ is not approved, which later makes the Tokyo Tidbits cookie unavailable.
 uv run python catalog/ingredients/generate_sample.py [--root PATH] [--scenario rename-column]
 ```
 
-| Flag | Effect |
-| --- | --- |
-| `--root PATH` | Mesh root to write under (default: the repository root, two folders above the script) |
+| Flag                       | Effect                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `--root PATH`              | Mesh root to write under (default: the repository root, two folders above the script)    |
 | `--scenario rename-column` | Writes the header with `INGREDIENT_NAME` instead of `INGREDIENT`; the rows are unchanged |
 
 ## Run and test
@@ -126,10 +126,10 @@ uv run python catalog/ingredients/run.py      # this product only; needs the CSV
 uv run pytest catalog/tests/test_ingredients.py catalog/tests/test_ingredients_sample.py -q
 ```
 
-| Test file | What it checks |
-| --- | --- |
-| [`test_ingredients_sample.py`](../tests/test_ingredients_sample.py) | The generator, in a temporary root: supplier header, 30 rows, exactly 3 planted bad rows (one of each kind), the other 27 pass the ACL rules and have unique keys, 13 ingredients over 12 suppliers, matcha has no approved supplier and every other ingredient has one, reruns are byte-identical, `rename-column` changes only the header |
-| [`test_ingredients.py`](../tests/test_ingredients.py) | The real mesh (run `task up` first): 27 of 30 rows published, the ACL quarantine holds the 3 rows with their rule labels and the supplier's raw values, the published columns and `BOOLEAN` type, `is_approved` and name normalisation, the `ops.runs` row (27 / 27 / 0), and a missing CSV fails naming `ingredients_feed.csv` without a traceback |
+| Test file                                                           | What it checks                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`test_ingredients_sample.py`](../tests/test_ingredients_sample.py) | The generator, in a temporary root: supplier header, 30 rows, exactly 3 planted bad rows (one of each kind), the other 27 pass the ACL rules and have unique keys, 13 ingredients over 12 suppliers, matcha has no approved supplier and every other ingredient has one, reruns are byte-identical, `rename-column` changes only the header         |
+| [`test_ingredients.py`](../tests/test_ingredients.py)               | The real mesh (run `task up` first): 27 of 30 rows published, the ACL quarantine holds the 3 rows with their rule labels and the supplier's raw values, the published columns and `BOOLEAN` type, `is_approved` and name normalisation, the `ops.runs` row (27 / 27 / 0), and a missing CSV fails naming `ingredients_feed.csv` without a traceback |
 
 `test_ingredients.py` reads the shared `warehouse/catalog.duckdb`, so do not run it in parallel with a
 run.

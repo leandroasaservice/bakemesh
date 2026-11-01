@@ -7,9 +7,9 @@ Part of the [ordering domain](../README.md).
 
 ## Contract
 
-| File | Id | Version | Status | Role | Server |
-| --- | --- | --- | --- | --- | --- |
-| [`customers.v1.odcs.yaml`](contracts/customers.v1.odcs.yaml) | `ordering.customers` | 1.0.0 | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `customers` |
+| File                                                         | Id                   | Version | Status | Role               | Server                                                           |
+| ------------------------------------------------------------ | -------------------- | ------- | ------ | ------------------ | ---------------------------------------------------------------- |
+| [`customers.v1.odcs.yaml`](contracts/customers.v1.odcs.yaml) | `ordering.customers` | 1.0.0   | active | output (published) | `local`, duckdb, `warehouse/ordering.duckdb`, schema `customers` |
 
 The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
 
@@ -23,10 +23,10 @@ schema is internal to Ordering and uncontracted.
 The till keeps its own column names; the transform renames three of them into the published vocabulary:
 
 | Till column (`till.customers`) | Published column |
-| --- | --- |
-| `email_address` | `email` |
-| `phone_number` | `phone` |
-| `postal_zip_code` | `postal_code` |
+| ------------------------------ | ---------------- |
+| `email_address`                | `email`          |
+| `phone_number`                 | `phone`          |
+| `postal_zip_code`              | `postal_code`    |
 
 The other columns (`customer_id`, `first_name`, `last_name`, `city`, `country`, `marketing_opt_in`) keep their names.
 
@@ -34,17 +34,17 @@ The other columns (`customer_id`, `first_name`, `last_name`, `city`, `country`, 
 
 Table `customers.customers`. `quarantine_threshold_pct`: **5**.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `customer_id` | integer | internal | no | primary key, required, unique |
-| `first_name` | string | restricted | yes | required |
-| `last_name` | string | restricted | yes | required |
-| `email` | string | restricted | yes | required, pattern `^[^@\s]+@[^@\s]+\.[a-z]{2,}$` |
-| `phone` | string | restricted | yes | optional |
-| `postal_code` | string | restricted | yes | optional |
-| `city` | string | internal | no | required |
-| `country` | string | internal | no | required |
-| `marketing_opt_in` | boolean | internal | no | required |
+| Column             | Type    | Classification | PII | Constraints                                      |
+| ------------------ | ------- | -------------- | --- | ------------------------------------------------ |
+| `customer_id`      | integer | internal       | no  | primary key, required, unique                    |
+| `first_name`       | string  | restricted     | yes | required                                         |
+| `last_name`        | string  | restricted     | yes | required                                         |
+| `email`            | string  | restricted     | yes | required, pattern `^[^@\s]+@[^@\s]+\.[a-z]{2,}$` |
+| `phone`            | string  | restricted     | yes | optional                                         |
+| `postal_code`      | string  | restricted     | yes | optional                                         |
+| `city`             | string  | internal       | no  | required                                         |
+| `country`          | string  | internal       | no  | required                                         |
+| `marketing_opt_in` | boolean | internal       | no  | required                                         |
 
 **PII.** Five columns carry `customProperties` `pii: true` and `classification: restricted`: `first_name`,
 `last_name`, `email`, `phone`, `postal_code`. meshkit refuses a contract where `pii` is not paired with
@@ -106,10 +106,10 @@ uv run pytest ordering/tests/test_customers.py ordering/tests/test_customers_sam
 
 `run.py` prints `customers.customers.customers v1.0.0: published 298, quarantined 2` on the sample data.
 
-| Test file | What it checks |
-| --- | --- |
-| [`test_customers.py`](../tests/test_customers.py) | Needs the built mesh. 298 of the 300 customers published, all with a well-formed email; quarantine holds ids 17 and 211 under `email pattern`; the quarantined payload holds the SHA-256 of every PII column and not the email; the contract declares exactly the five PII columns as `restricted`; published rows equal the till rows with the renames; the run log shows 300 / 298 / 2 |
-| [`test_customers_sample.py`](../tests/test_customers_sample.py) | Runs the generator against a temporary root. 300 ids from 1 to 300; exactly customers 17 and 211 have a malformed email; both opt-in values present and never null (roughly 40 to 80 % opted in); names, city and country never null, while phone and postal code are each present for some customers and missing for others; a rerun gives identical rows |
+| Test file                                                       | What it checks                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`test_customers.py`](../tests/test_customers.py)               | Needs the built mesh. 298 of the 300 customers published, all with a well-formed email; quarantine holds ids 17 and 211 under `email pattern`; the quarantined payload holds the SHA-256 of every PII column and not the email; the contract declares exactly the five PII columns as `restricted`; published rows equal the till rows with the renames; the run log shows 300 / 298 / 2 |
+| [`test_customers_sample.py`](../tests/test_customers_sample.py) | Runs the generator against a temporary root. 300 ids from 1 to 300; exactly customers 17 and 211 have a malformed email; both opt-in values present and never null (roughly 40 to 80 % opted in); names, city and country never null, while phone and postal code are each present for some customers and missing for others; a rerun gives identical rows                               |
 
 ## Failure demos
 

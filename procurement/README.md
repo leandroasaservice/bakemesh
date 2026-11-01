@@ -9,9 +9,9 @@ Owner: `procurement-team` (`role: owner` in the contract `team`).
 
 ## Products
 
-| Product | Contract id | Version | Published tables | Reads |
-| --- | --- | --- | --- | --- |
-| [`supply_risk`](supply_risk/README.md) | `procurement.supply_risk` | 1.0.0 | `supply_risk.product_risk`, `supply_risk.ingredient_exposure` | `ingredients`, `products` v2 (`products`, `recipe_lines`), `transactions` |
+| Product                                | Contract id               | Version | Published tables                                              | Reads                                                                     |
+| -------------------------------------- | ------------------------- | ------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`supply_risk`](supply_risk/README.md) | `procurement.supply_risk` | 1.0.0   | `supply_risk.product_risk`, `supply_risk.ingredient_exposure` | `ingredients`, `products` v2 (`products`, `recipe_lines`), `transactions` |
 
 The contract is `status: active`, declares `quarantine_threshold_pct: 0` and promises a daily refresh
 (`slaProperties` frequency 1 day). The product folder holds `contracts/`,
@@ -28,11 +28,11 @@ graph LR
     TX[ordering/transactions v1] --> SR
 ```
 
-| Upstream contract | Version read | Domain | Objects |
-| --- | --- | --- | --- |
-| `catalog/ingredients/contracts/ingredients.v1.odcs.yaml` | v1 | Catalog | `ingredient_sources` |
-| `catalog/products/contracts/products.v2.odcs.yaml` | v2 (active) | Catalog | `products`, `recipe_lines` |
-| `ordering/transactions/contracts/transactions.v1.odcs.yaml` | v1 | Ordering | `transactions` |
+| Upstream contract                                           | Version read | Domain   | Objects                    |
+| ----------------------------------------------------------- | ------------ | -------- | -------------------------- |
+| `catalog/ingredients/contracts/ingredients.v1.odcs.yaml`    | v1           | Catalog  | `ingredient_sources`       |
+| `catalog/products/contracts/products.v2.odcs.yaml`          | v2 (active)  | Catalog  | `products`, `recipe_lines` |
+| `ordering/transactions/contracts/transactions.v1.odcs.yaml` | v1           | Ordering | `transactions`             |
 
 Procurement is the first domain outside Catalog to read `catalog.ingredients`.
 
@@ -40,10 +40,10 @@ Procurement is the first domain outside Catalog to read `catalog.ingredients`.
 
 All Procurement data is in one DuckDB file, `warehouse/procurement.duckdb` (generated and git-ignored).
 
-| Schema | Contents |
-| --- | --- |
-| `supply_risk` | the published tables `product_risk` and `ingredient_exposure` |
-| `ops` | `runs` (one row per output port per run) and the quarantine tables `supply_risk__product_risk__quarantine`, `supply_risk__ingredient_exposure__quarantine` |
+| Schema        | Contents                                                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supply_risk` | the published tables `product_risk` and `ingredient_exposure`                                                                                              |
+| `ops`         | `runs` (one row per output port per run) and the quarantine tables `supply_risk__product_risk__quarantine`, `supply_risk__ingredient_exposure__quarantine` |
 
 During a run meshkit also writes a `supply_risk__staging` schema, dropped after the swap or on failure.
 The domain has no operational schema and no generator.

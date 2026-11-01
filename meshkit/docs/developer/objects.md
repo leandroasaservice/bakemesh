@@ -327,40 +327,40 @@ classDiagram
 Only the fields in this table are read. A field missing here is ignored by meshkit (datacontract-cli
 may still use it during `lint` or `test`).
 
-| Type | Field | Read by | For |
-| --- | --- | --- | --- |
-| `OpenDataContractStandard` | `id`, `version`, `status`, `domain` | `Contract` accessors | identity, status checks, ownership |
-| | `team` (a `Team` with `members`, or a bare `list[TeamMember]`) | `policies.ownership` directly | a member with `role == "owner"` |
-| | `servers` | `Contract.server` | location of the data |
-| | `schema_` | `Contract.objects` | the ports |
-| | `customProperties` | `Contract.custom` | meshkit's extensions |
-| | `slaProperties` (`property`, `value`, `unit`) | `inputs._warn_if_stale` directly | the `frequency` promise |
-| `Server` | `type`, `format` | `Contract.is_acl`, `policies.placement` | output (`duckdb`) vs ACL (`local` + `csv`) |
-| | `database`, `schema_` | `inputs`, `gate`, `publish`, `audit`, `policies` | domain file and published schema |
-| | `path` | `acl.bind` | the CSV |
-| `SchemaObject` | `name`, `physicalName` | `gate.table_name`, ports | table name, port name |
-| | `properties` | everywhere | columns |
-| | `quality` | not read by meshkit; run by `datacontract test` | |
-| `SchemaProperty` | `name`, `logicalType` | `gate`, `inputs`, `types` | conformance |
-| | `physicalType` | `types.cast_type` | ACL cast target |
-| | `required`, `logicalTypeOptions` | `rules.row_rules` | row rules |
-| | `unique`, `primaryKey`, `primaryKeyPosition` | `rules.dataset_rules`, `policies.primary_key` | dataset rules |
-| | `classification` | `policies` | governance |
-| | `customProperties` | `contract.prop_custom` | `pii` |
-| `CustomProperty` | `property`, `value` | `contract._custom` | key-value lookup |
+| Type                       | Field                                                          | Read by                                          | For                                        |
+| -------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------ |
+| `OpenDataContractStandard` | `id`, `version`, `status`, `domain`                            | `Contract` accessors                             | identity, status checks, ownership         |
+|                            | `team` (a `Team` with `members`, or a bare `list[TeamMember]`) | `policies.ownership` directly                    | a member with `role == "owner"`            |
+|                            | `servers`                                                      | `Contract.server`                                | location of the data                       |
+|                            | `schema_`                                                      | `Contract.objects`                               | the ports                                  |
+|                            | `customProperties`                                             | `Contract.custom`                                | meshkit's extensions                       |
+|                            | `slaProperties` (`property`, `value`, `unit`)                  | `inputs._warn_if_stale` directly                 | the `frequency` promise                    |
+| `Server`                   | `type`, `format`                                               | `Contract.is_acl`, `policies.placement`          | output (`duckdb`) vs ACL (`local` + `csv`) |
+|                            | `database`, `schema_`                                          | `inputs`, `gate`, `publish`, `audit`, `policies` | domain file and published schema           |
+|                            | `path`                                                         | `acl.bind`                                       | the CSV                                    |
+| `SchemaObject`             | `name`, `physicalName`                                         | `gate.table_name`, ports                         | table name, port name                      |
+|                            | `properties`                                                   | everywhere                                       | columns                                    |
+|                            | `quality`                                                      | not read by meshkit; run by `datacontract test`  |                                            |
+| `SchemaProperty`           | `name`, `logicalType`                                          | `gate`, `inputs`, `types`                        | conformance                                |
+|                            | `physicalType`                                                 | `types.cast_type`                                | ACL cast target                            |
+|                            | `required`, `logicalTypeOptions`                               | `rules.row_rules`                                | row rules                                  |
+|                            | `unique`, `primaryKey`, `primaryKeyPosition`                   | `rules.dataset_rules`, `policies.primary_key`    | dataset rules                              |
+|                            | `classification`                                               | `policies`                                       | governance                                 |
+|                            | `customProperties`                                             | `contract.prop_custom`                           | `pii`                                      |
+| `CustomProperty`           | `property`, `value`                                            | `contract._custom`                               | key-value lookup                           |
 
 ### datacontract-cli
 
-| Type | Used by | What meshkit reads |
-| --- | --- | --- |
-| `DataContract(data_contract_file=str)` | `lint.lint_all`, `versioning.check` | constructed from a file path |
-| `DataContract(data_contract=OpenDataContractStandard)` | `audit.staged` | constructed from an in-memory, patched copy |
-| `Run` (from `.lint()` and `.test()`) | `lint`, `audit` | `result`, `checks` |
-| `Check` | `lint`, `audit` | `name`, `reason`, `result`, `model` (audit only, to name the port) |
-| `ResultEnum` | `lint`, `audit` | `failed` and `error` both count as failure (`_FAILED`) |
-| `BreakingChangeResult` (from `.breaking(other)`) | `versioning.check` | `summary` |
-| `BreakingChangeEntry` | `versioning.check` | `rule_id` (prefix `summary:` stripped), `path`, `level` |
-| `BreakingChangeLevel` | `versioning.check` | only `ERROR` entries count as breaking |
+| Type                                                   | Used by                             | What meshkit reads                                                 |
+| ------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------ |
+| `DataContract(data_contract_file=str)`                 | `lint.lint_all`, `versioning.check` | constructed from a file path                                       |
+| `DataContract(data_contract=OpenDataContractStandard)` | `audit.staged`                      | constructed from an in-memory, patched copy                        |
+| `Run` (from `.lint()` and `.test()`)                   | `lint`, `audit`                     | `result`, `checks`                                                 |
+| `Check`                                                | `lint`, `audit`                     | `name`, `reason`, `result`, `model` (audit only, to name the port) |
+| `ResultEnum`                                           | `lint`, `audit`                     | `failed` and `error` both count as failure (`_FAILED`)             |
+| `BreakingChangeResult` (from `.breaking(other)`)       | `versioning.check`                  | `summary`                                                          |
+| `BreakingChangeEntry`                                  | `versioning.check`                  | `rule_id` (prefix `summary:` stripped), `path`, `level`            |
+| `BreakingChangeLevel`                                  | `versioning.check`                  | only `ERROR` entries count as breaking                             |
 
 ## `Product` (`layout.py`)
 
@@ -381,15 +381,15 @@ resolve("warehouse/ordering.duckdb")
         = /repo/warehouse/ordering.duckdb      root / rel
 ```
 
-| Member | Kind | Used by | Notes |
-| --- | --- | --- | --- |
-| `dir` | field | all | Absolute; `run_product` resolves it |
-| `root` | property | `resolve`, `policies.transforms_exist` (relative path in messages) | No marker file: the layout is the contract |
-| `domain` | property | `policies.ownership`, `policies.placement`, `_Run.connect` | Picks the database file |
-| `name` | property | every `GuaranteeBroken`, `runlog` | The `<product>` in messages and `ops.runs.product` |
-| `contracts` | property | `_Run.execute`, `product._output_contracts` | **Sorted by file name, which fixes the publish order.** Recomputed on each access (a glob) |
-| `transform_path` | method | `gate`, `policies.transforms_exist` | The only place the transform layout is encoded |
-| `resolve` | method | `inputs`, `acl`, `audit`, `_Run` | Turns every mesh-root-relative path written in a contract into an absolute one |
+| Member           | Kind     | Used by                                                            | Notes                                                                                      |
+| ---------------- | -------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `dir`            | field    | all                                                                | Absolute; `run_product` resolves it                                                        |
+| `root`           | property | `resolve`, `policies.transforms_exist` (relative path in messages) | No marker file: the layout is the contract                                                 |
+| `domain`         | property | `policies.ownership`, `policies.placement`, `_Run.connect`         | Picks the database file                                                                    |
+| `name`           | property | every `GuaranteeBroken`, `runlog`                                  | The `<product>` in messages and `ops.runs.product`                                         |
+| `contracts`      | property | `_Run.execute`, `product._output_contracts`                        | **Sorted by file name, which fixes the publish order.** Recomputed on each access (a glob) |
+| `transform_path` | method   | `gate`, `policies.transforms_exist`                                | The only place the transform layout is encoded                                             |
+| `resolve`        | method   | `inputs`, `acl`, `audit`, `_Run`                                   | Turns every mesh-root-relative path written in a contract into an absolute one             |
 
 Being frozen makes `Product` hashable and safe to share; nothing mutates it.
 
@@ -406,30 +406,30 @@ def load(path: Path) -> Contract:
 
 Accessor to source:
 
-| Accessor | Computed from | Returns | Raises | Used by |
-| --- | --- | --- | --- | --- |
-| `path` | constructor | `Path` as given to `load` | | messages (`[<contract>]`), `_Run.staged` keys, `policies` messages |
-| `odcs` | constructor | the model | | `policies.ownership` (`team`), `inputs._warn_if_stale` (`slaProperties`), `audit.staged` (deep copy) |
-| `id` | `odcs.id` | `str \| None` | | `runlog.record`, `inputs` messages and the staleness query |
-| `version` | `odcs.version` | `str \| None` | | `runlog`, `inputs` messages |
-| `major` | first dot-part of `odcs.version` | `int` | `ValueError` on a non-numeric major | tests only; `versioning` parses the major from raw YAML instead |
-| `status` | `odcs.status` | `str \| None` | | `inputs` (`deprecated`, `retired`) |
-| `domain` | `odcs.domain` | `str \| None` | | `policies.ownership` |
-| `server` | `odcs.servers`, must have length 1 | `Server` | `GuaranteeBroken("placement")` | every step |
-| `is_acl` | `server.type == "local" and server.format == "csv"` | `bool` | as `server` | `_Run.execute`, `policies.enforce`, `_output_contracts` |
-| `objects()` | `odcs.schema_ or []` | `list[SchemaObject]` | | `gate`, `publish`, `policies`, `_empty_ports` |
-| `object(name)` | first object with that `name` | `SchemaObject` | `KeyError` | `inputs`, `acl`, `policies.pii_propagation` |
-| `custom(name, default)` | top-level `customProperties` | the value | | the three below |
-| `superseded_by` | `custom("superseded_by")` | `str \| None` | | `inputs` deprecation warning |
-| `inputs()` | `custom("inputs", [])`, each a dict | `list[InputDecl]` | `KeyError` on a malformed entry | `_Run.execute`, `policies.unique_input_names` |
-| `threshold_pct` | `float(custom("quarantine_threshold_pct", 100))` | `float` | | `gate`, `acl` |
+| Accessor                | Computed from                                       | Returns                   | Raises                              | Used by                                                                                              |
+| ----------------------- | --------------------------------------------------- | ------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `path`                  | constructor                                         | `Path` as given to `load` |                                     | messages (`[<contract>]`), `_Run.staged` keys, `policies` messages                                   |
+| `odcs`                  | constructor                                         | the model                 |                                     | `policies.ownership` (`team`), `inputs._warn_if_stale` (`slaProperties`), `audit.staged` (deep copy) |
+| `id`                    | `odcs.id`                                           | `str \| None`             |                                     | `runlog.record`, `inputs` messages and the staleness query                                           |
+| `version`               | `odcs.version`                                      | `str \| None`             |                                     | `runlog`, `inputs` messages                                                                          |
+| `major`                 | first dot-part of `odcs.version`                    | `int`                     | `ValueError` on a non-numeric major | tests only; `versioning` parses the major from raw YAML instead                                      |
+| `status`                | `odcs.status`                                       | `str \| None`             |                                     | `inputs` (`deprecated`, `retired`)                                                                   |
+| `domain`                | `odcs.domain`                                       | `str \| None`             |                                     | `policies.ownership`                                                                                 |
+| `server`                | `odcs.servers`, must have length 1                  | `Server`                  | `GuaranteeBroken("placement")`      | every step                                                                                           |
+| `is_acl`                | `server.type == "local" and server.format == "csv"` | `bool`                    | as `server`                         | `_Run.execute`, `policies.enforce`, `_output_contracts`                                              |
+| `objects()`             | `odcs.schema_ or []`                                | `list[SchemaObject]`      |                                     | `gate`, `publish`, `policies`, `_empty_ports`                                                        |
+| `object(name)`          | first object with that `name`                       | `SchemaObject`            | `KeyError`                          | `inputs`, `acl`, `policies.pii_propagation`                                                          |
+| `custom(name, default)` | top-level `customProperties`                        | the value                 |                                     | the three below                                                                                      |
+| `superseded_by`         | `custom("superseded_by")`                           | `str \| None`             |                                     | `inputs` deprecation warning                                                                         |
+| `inputs()`              | `custom("inputs", [])`, each a dict                 | `list[InputDecl]`         | `KeyError` on a malformed entry     | `_Run.execute`, `policies.unique_input_names`                                                        |
+| `threshold_pct`         | `float(custom("quarantine_threshold_pct", 100))`    | `float`                   |                                     | `gate`, `acl`                                                                                        |
 
 Per-property helpers in the same module:
 
-| Function | Returns |
-| --- | --- |
-| `prop_custom(prop, name, default)` | the value of a property's `customProperties` entry |
-| `is_pii(prop)` | `prop_custom(prop, "pii", False) is True`: only a real boolean `true` counts |
+| Function                           | Returns                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `prop_custom(prop, name, default)` | the value of a property's `customProperties` entry                           |
+| `is_pii(prop)`                     | `prop_custom(prop, "pii", False) is True`: only a real boolean `true` counts |
 
 **`load` is cached per path for the life of the process.** Every step that loads the same file gets
 the same `Contract` instance, and the same `odcs` object. Consequences:
@@ -468,11 +468,11 @@ a property of the contract it points to.
 
 ## `RunContext` (`records.py`)
 
-| Field | Value | Read by |
-| --- | --- | --- |
-| `run_id` | `uuid.uuid4().hex`, one per `run_product` call | `quarantine.append`, `runlog.record`: links `ops.runs` rows to quarantine rows |
-| `audit_ts` | `datetime.now()` at run start | `quarantine.append`: one value on every quarantine row of the run (MK-08) |
-| `started_at` | the same `datetime.now()` value | `runlog.record` |
+| Field        | Value                                          | Read by                                                                        |
+| ------------ | ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| `run_id`     | `uuid.uuid4().hex`, one per `run_product` call | `quarantine.append`, `runlog.record`: links `ops.runs` rows to quarantine rows |
+| `audit_ts`   | `datetime.now()` at run start                  | `quarantine.append`: one value on every quarantine row of the run (MK-08)      |
+| `started_at` | the same `datetime.now()` value                | `runlog.record`                                                                |
 
 Created once in `_Run.__init__`, passed down read-only. `audit_ts` and `started_at` are equal today;
 they are separate fields because they mean different things.
@@ -481,21 +481,21 @@ they are separate fields because they mean different things.
 
 The outcome of one **port**: one schema object of one output contract, named `"<schema>.<object>"`.
 
-| Field | Meaning |
-| --- | --- |
-| `port` | `f"{c.server.schema_}.{obj.name}"` (uses the object's `name`, not its `physicalName`) |
-| `contract` | the output `Contract`, for `id` and `version` in the log and summary |
-| `input_rows` | rows the transform returned |
-| `published_rows` | clean rows staged (and published if the run succeeds) |
-| `quarantined_rows` | rows appended to the port's quarantine table in this run |
+| Field              | Meaning                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `port`             | `f"{c.server.schema_}.{obj.name}"` (uses the object's `name`, not its `physicalName`) |
+| `contract`         | the output `Contract`, for `id` and `version` in the log and summary                  |
+| `input_rows`       | rows the transform returned                                                           |
+| `published_rows`   | clean rows staged (and published if the run succeeds)                                 |
+| `quarantined_rows` | rows appended to the port's quarantine table in this run                              |
 
 Three producers:
 
-| Producer | When | Counts |
-| --- | --- | --- |
-| `gate._stage_object` | a port was staged | real counts; `input_rows == published_rows + quarantined_rows` |
-| `_Run.fail` via `dataclasses.replace(r, published_rows=0)` | a staged port whose contract was not published | `input_rows` and `quarantined_rows` kept, `published_rows` 0 |
-| `product._empty_ports(c)` | a contract that failed before staging | all 0 |
+| Producer                                                   | When                                           | Counts                                                         |
+| ---------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
+| `gate._stage_object`                                       | a port was staged                              | real counts; `input_rows == published_rows + quarantined_rows` |
+| `_Run.fail` via `dataclasses.replace(r, published_rows=0)` | a staged port whose contract was not published | `input_rows` and `quarantined_rows` kept, `published_rows` 0   |
+| `product._empty_ports(c)`                                  | a contract that failed before staging          | all 0                                                          |
 
 Consumers: `_Run.staged` (`dict[Path, list[PortResult]]`, keyed by contract path), `_Run.published`
 (`list[PortResult]`), `runlog.record` (one `ops.runs` row each), `runlog.summary` (one line each).
@@ -506,16 +506,16 @@ The dataclass is mutable, but the code treats it as a value and uses `replace` t
 A constraint of a schema object, in meshkit's own form. `row_rules(obj)` and `dataset_rules(obj)` are
 the only producers.
 
-| `op` | Kind | Produced from | `column` | `value` | `predicate_sql` | `label` / `reason` |
-| --- | --- | --- | --- | --- | --- | --- |
-| `not_null` | row | `required: true` | the property | `None` | `"c" IS NOT NULL` | `c not_null` / `c must not be null` |
-| `>=` | row | `logicalTypeOptions.minimum` | the property | the bound | `"c" >= v` | `c >=` / `c must be >= v` |
-| `>` | row | `exclusiveMinimum` | | | `"c" > v` | `c >` / `c must be > v` |
-| `<=` | row | `maximum` | | | `"c" <= v` | `c <=` / `c must be <= v` |
-| `<` | row | `exclusiveMaximum` | | | `"c" < v` | `c <` / `c must be < v` |
-| `pattern` | row | `pattern` | | the regex | `regexp_full_match("c", 'v')` | `c pattern` / `c must match pattern 'v'` |
-| `unique` | dataset | `unique: true` | the property | `None` | `ValueError` | not used |
-| `primary_key` | dataset | every `primaryKey: true` property | the key columns joined by `", "` | the key columns, ordered by `primaryKeyPosition` then property order | `ValueError` | not used |
+| `op`          | Kind    | Produced from                     | `column`                         | `value`                                                              | `predicate_sql`               | `label` / `reason`                       |
+| ------------- | ------- | --------------------------------- | -------------------------------- | -------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| `not_null`    | row     | `required: true`                  | the property                     | `None`                                                               | `"c" IS NOT NULL`             | `c not_null` / `c must not be null`      |
+| `>=`          | row     | `logicalTypeOptions.minimum`      | the property                     | the bound                                                            | `"c" >= v`                    | `c >=` / `c must be >= v`                |
+| `>`           | row     | `exclusiveMinimum`                |                                  |                                                                      | `"c" > v`                     | `c >` / `c must be > v`                  |
+| `<=`          | row     | `maximum`                         |                                  |                                                                      | `"c" <= v`                    | `c <=` / `c must be <= v`                |
+| `<`           | row     | `exclusiveMaximum`                |                                  |                                                                      | `"c" < v`                     | `c <` / `c must be < v`                  |
+| `pattern`     | row     | `pattern`                         |                                  | the regex                                                            | `regexp_full_match("c", 'v')` | `c pattern` / `c must match pattern 'v'` |
+| `unique`      | dataset | `unique: true`                    | the property                     | `None`                                                               | `ValueError`                  | not used                                 |
+| `primary_key` | dataset | every `primaryKey: true` property | the key columns joined by `", "` | the key columns, ordered by `primaryKeyPosition` then property order | `ValueError`                  | not used                                 |
 
 `Rule.columns` gives a uniform view for dataset rules: `value` for `primary_key`, `[column]` otherwise.
 Row rules are compiled to SQL (`flag_sql`, `reason_sql`); dataset rules are evaluated by `gate` with a
@@ -529,13 +529,13 @@ and 2 dataset rules: `Rule('transaction_id', 'unique')` and
 
 The only exception meshkit raises on purpose.
 
-| Field | Meaning | Who sets it |
-| --- | --- | --- |
-| `guarantee` | the name of the broken guarantee, e.g. `column set`; public API | every raise site |
-| `detail` | free text; whitespace from third-party errors collapsed to one line | every raise site |
-| `product` | `Product.name` | the raise site's `broken` closure, or `run_product` if missing |
-| `port` | `<schema>.<object>` for gate failures, the input name for input/ACL failures | raise sites that know it |
-| `contract` | the contract `Path` the failure is about | raise sites that know it |
+| Field       | Meaning                                                                      | Who sets it                                                    |
+| ----------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `guarantee` | the name of the broken guarantee, e.g. `column set`; public API              | every raise site                                               |
+| `detail`    | free text; whitespace from third-party errors collapsed to one line          | every raise site                                               |
+| `product`   | `Product.name`                                                               | the raise site's `broken` closure, or `run_product` if missing |
+| `port`      | `<schema>.<object>` for gate failures, the input name for input/ACL failures | raise sites that know it                                       |
+| `contract`  | the contract `Path` the failure is about                                     | raise sites that know it                                       |
 
 `str(e)` renders `<product>.<port> [<contract>] broke <guarantee>: <detail>`, dropping each absent part:
 
@@ -553,18 +553,18 @@ guarantee name and its raising module.
 The private object holding one run's mutable state. `run_product` creates it, calls `execute()`, and on
 failure calls `fail(error)`.
 
-| Member | Type | Role |
-| --- | --- | --- |
-| `product` | `Product` | the product being run |
-| `ctx` | `RunContext` | the run's id and timestamps |
-| `con` | `DuckDBPyConnection \| None` | the open read-write connection to `warehouse/<domain>.duckdb`, or `None` |
-| `staged` | `dict[Path, list[PortResult]]` | contract path to its staged ports, filled by the build loop |
-| `published` | `list[PortResult]` | ports of contracts already swapped, in publish order |
-| `connect()` | | opens the domain file (creating `warehouse/`), wraps a DuckDB error as `GuaranteeBroken("storage")` |
-| `close()` | | closes and sets `con = None`; safe to call twice |
-| `execute()` | | the pipeline ([pipeline.md](pipeline.md#the-call-graph)) |
-| `_upstream(decl)` | | resolves and loads an input's contract, `input conformance` if the file is missing |
-| `fail(error)` | | discards staging, logs, returns `(published, failed)` ([pipeline.md](pipeline.md#the-failure-path)) |
+| Member            | Type                           | Role                                                                                                |
+| ----------------- | ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `product`         | `Product`                      | the product being run                                                                               |
+| `ctx`             | `RunContext`                   | the run's id and timestamps                                                                         |
+| `con`             | `DuckDBPyConnection \| None`   | the open read-write connection to `warehouse/<domain>.duckdb`, or `None`                            |
+| `staged`          | `dict[Path, list[PortResult]]` | contract path to its staged ports, filled by the build loop                                         |
+| `published`       | `list[PortResult]`             | ports of contracts already swapped, in publish order                                                |
+| `connect()`       |                                | opens the domain file (creating `warehouse/`), wraps a DuckDB error as `GuaranteeBroken("storage")` |
+| `close()`         |                                | closes and sets `con = None`; safe to call twice                                                    |
+| `execute()`       |                                | the pipeline ([pipeline.md](pipeline.md#the-call-graph))                                            |
+| `_upstream(decl)` |                                | resolves and loads an input's contract, `input conformance` if the file is missing                  |
+| `fail(error)`     |                                | discards staging, logs, returns `(published, failed)` ([pipeline.md](pipeline.md#the-failure-path)) |
 
 How `con`, `staged` and `published` change during a successful run of a product with two output
 contracts, A and B:
@@ -587,10 +587,10 @@ The temporary DuckDB file a product's transforms run in (MK-34). `sandbox.prepar
 is the only producer: a context manager that fills the file and yields a `Sandbox`, and deletes the
 folder on exit.
 
-| Member | Type | Role |
-| --- | --- | --- |
-| `path` | `Path` | `sandbox.duckdb` in a private `meshkit-sandbox-*` temp folder |
-| `build(con, sql)` | | runs the transform `sql` on a separate connection to `path` with external access off, then copies the result into `con` as the temp table `_built` |
+| Member            | Type   | Role                                                                                                                                               |
+| ----------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`            | `Path` | `sandbox.duckdb` in a private `meshkit-sandbox-*` temp folder                                                                                      |
+| `build(con, sql)` |        | runs the transform `sql` on a separate connection to `path` with external access off, then copies the result into `con` as the temp table `_built` |
 
 `build` raises `duckdb.Error` when the SQL fails, and `gate` turns it into the `transform` guarantee. The
 object holds no connection: each `build` opens the file, closes it, and has `con` attach it read-only
@@ -604,22 +604,22 @@ only while copying. What the file contains and why is in
 
 Return values of the two binders, one per input:
 
-| Type | Fields | Notes |
-| --- | --- | --- |
+| Type         | Fields                                                                                  | Notes                        |
+| ------------ | --------------------------------------------------------------------------------------- | ---------------------------- |
 | `BoundInput` | `name`, `contract` (the upstream `Contract`), `object`, `rows` (count through the view) | `inputs.bind` returns a list |
-| `AclResult` | `name`, `accepted` (rows in the view), `quarantined` | `acl.bind` returns one |
+| `AclResult`  | `name`, `accepted` (rows in the view), `quarantined`                                    | `acl.bind` returns one       |
 
 `product` ignores both; the side effect (the temp view) is what the pipeline needs. They exist for tests
 and as a seam for future reporting, such as counting ACL rows in the summary.
 
 ## `Report` (`versioning.py`)
 
-| Member | Meaning |
-| --- | --- |
-| `breaking` | one `"<rule_id> at <path>"` per `ERROR`-level breaking change |
-| `major_bumped` | the major part of `version` is greater after than before |
-| `before_major`, `after_major` | parsed from raw YAML by `_major`, not through `Contract` |
-| `ok` | `not breaking or major_bumped` |
+| Member                        | Meaning                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
+| `breaking`                    | one `"<rule_id> at <path>"` per `ERROR`-level breaking change |
+| `major_bumped`                | the major part of `version` is greater after than before      |
+| `before_major`, `after_major` | parsed from raw YAML by `_major`, not through `Contract`      |
+| `ok`                          | `not breaking or major_bumped`                                |
 
 `check(before, after)` builds one. `check_mesh(root, ref)` builds a `dict[Path, Report]`, one per
 `**/contracts/*.odcs.yaml` (skipping dot-folders), with an empty `Report` for files absent at the ref.
@@ -629,29 +629,29 @@ and as a seam for future reporting, such as counting ACL rows in the summary.
 
 Data that drives behaviour, so a change to one of these is a behaviour change:
 
-| Name | Module | Content | Drives |
-| --- | --- | --- | --- |
-| `FAMILIES` | `types` | `logicalType` to the set of normalised DuckDB type names | conformance in `gate` and `inputs`, error messages |
-| `_DEFAULT_CAST` | `types` | `logicalType` to the cast target when there is no `physicalType` | `acl` casts |
-| `_VALUE_FACETS` | `rules` | ordered `(facet, op)` pairs | which `logicalTypeOptions` become rules, and their order |
-| `_REASONS` | `rules` | `op` to the reason sentence template | quarantine `reason` |
-| `CLASSIFICATIONS` | `policies` | `public`, `internal`, `restricted` | MK-22 |
-| `_UNITS` | `inputs` | SLA unit spellings to `timedelta` keywords | MK-33; an unknown unit disables the check |
-| `_FAILED` | `lint`, `audit` | `(ResultEnum.failed, ResultEnum.error)` | what counts as a failed datacontract-cli run |
-| `_CONTRACT_SUFFIX` | `layout` | `.odcs.yaml` | contract discovery and transform folder names |
+| Name               | Module          | Content                                                          | Drives                                                   |
+| ------------------ | --------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| `FAMILIES`         | `types`         | `logicalType` to the set of normalised DuckDB type names         | conformance in `gate` and `inputs`, error messages       |
+| `_DEFAULT_CAST`    | `types`         | `logicalType` to the cast target when there is no `physicalType` | `acl` casts                                              |
+| `_VALUE_FACETS`    | `rules`         | ordered `(facet, op)` pairs                                      | which `logicalTypeOptions` become rules, and their order |
+| `_REASONS`         | `rules`         | `op` to the reason sentence template                             | quarantine `reason`                                      |
+| `CLASSIFICATIONS`  | `policies`      | `public`, `internal`, `restricted`                               | MK-22                                                    |
+| `_UNITS`           | `inputs`        | SLA unit spellings to `timedelta` keywords                       | MK-33; an unknown unit disables the check                |
+| `_FAILED`          | `lint`, `audit` | `(ResultEnum.failed, ResultEnum.error)`                          | what counts as a failed datacontract-cli run             |
+| `_CONTRACT_SUFFIX` | `layout`        | `.odcs.yaml`                                                     | contract discovery and transform folder names            |
 
 ## Who creates, reads and mutates what
 
-| Object | Created in | Read in | Mutated | Lifetime |
-| --- | --- | --- | --- | --- |
-| `Product` | `run_product` | every step | never (frozen) | the run |
-| `Contract` | `load` | every step | never (shared through the cache) | the process |
-| `InputDecl` | `Contract.inputs()` | `_Run.execute`, `inputs`, `acl`, `policies` | never | the run |
-| `RunContext` | `_Run.__init__` | `gate`, `acl`, `quarantine`, `runlog` | never | the run |
-| `Rule` | `rules.row_rules`, `rules.dataset_rules` | `rules`, `gate`, `acl` | never | one call |
-| `PortResult` | `gate`, `_empty_ports`, `replace` in `fail` | `_Run`, `runlog` | never (copied with `replace`) | the run |
-| `Sandbox` | `sandbox.prepared`, called by `_Run.execute` | `gate._stage_object` (calls `build`) | never | the `with` block around the build loop |
-| `GuaranteeBroken` | any step | `run_product`, `_Run.fail`, `policies.placement` (reads `detail`) | never (rebuilt to add `product`) | until reported |
-| `_Run` | `run_product` | | `con`, `staged`, `published` | one `run_product` call |
-| `BoundInput`, `AclResult` | binders | tests | never | one call |
-| `Report` | `versioning.check` | `versioning.main` | never | one CLI call |
+| Object                    | Created in                                   | Read in                                                           | Mutated                          | Lifetime                               |
+| ------------------------- | -------------------------------------------- | ----------------------------------------------------------------- | -------------------------------- | -------------------------------------- |
+| `Product`                 | `run_product`                                | every step                                                        | never (frozen)                   | the run                                |
+| `Contract`                | `load`                                       | every step                                                        | never (shared through the cache) | the process                            |
+| `InputDecl`               | `Contract.inputs()`                          | `_Run.execute`, `inputs`, `acl`, `policies`                       | never                            | the run                                |
+| `RunContext`              | `_Run.__init__`                              | `gate`, `acl`, `quarantine`, `runlog`                             | never                            | the run                                |
+| `Rule`                    | `rules.row_rules`, `rules.dataset_rules`     | `rules`, `gate`, `acl`                                            | never                            | one call                               |
+| `PortResult`              | `gate`, `_empty_ports`, `replace` in `fail`  | `_Run`, `runlog`                                                  | never (copied with `replace`)    | the run                                |
+| `Sandbox`                 | `sandbox.prepared`, called by `_Run.execute` | `gate._stage_object` (calls `build`)                              | never                            | the `with` block around the build loop |
+| `GuaranteeBroken`         | any step                                     | `run_product`, `_Run.fail`, `policies.placement` (reads `detail`) | never (rebuilt to add `product`) | until reported                         |
+| `_Run`                    | `run_product`                                |                                                                   | `con`, `staged`, `published`     | one `run_product` call                 |
+| `BoundInput`, `AclResult` | binders                                      | tests                                                             | never                            | one call                               |
+| `Report`                  | `versioning.check`                           | `versioning.main`                                                 | never                            | one CLI call                           |

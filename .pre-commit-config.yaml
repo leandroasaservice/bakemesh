@@ -28,6 +28,12 @@ repos:
         language: system
         files: ^[^/]+/[^/]+/transform/.+\.sql$
 
+      - id: mdformat
+        name: mdformat (README and docs formatting, tables aligned)
+        entry: uv run mdformat --check
+        language: system
+        files: (^|/)README\.md$|^(docs|meshkit/docs)/.+\.md$
+
       - id: pymarkdown
         name: pymarkdown (READMEs and docs)
         entry: uv run pymarkdown --config .pymarkdown.json scan

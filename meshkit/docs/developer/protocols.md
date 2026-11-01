@@ -34,18 +34,18 @@ never open, close, commit or roll back it, except `publish.swap`, which owns one
 on entry. A step may create temp objects, attach databases and write tables; everything it leaves in
 the connection is visible to the steps after it.
 
-| Function | Needs on entry | Leaves |
-| --- | --- | --- |
-| `inputs.bind(con, product, decls)` | read-write connection on the product's domain file | attached upstream catalogs, one temp view per decl |
-| `acl.bind(con, product, decl, run_ctx)` | same | temp tables, one temp view, committed quarantine rows |
-| `sandbox.prepared(con, product, inputs)` | the input views bound; `_sandbox` not attached | a temp folder with `sandbox.duckdb`; `_sandbox` detached; nothing else on `con` |
-| `gate.build_and_stage(con, product, c, run_ctx, sandbox)` | the sandbox prepared | `_built`, `_flagged`, committed quarantine rows, `<schema>__staging` tables |
-| `Sandbox.build(con, sql)` | `_sandbox` not attached | temp table `_built`; `_sandbox` detached again, even when the SQL fails |
-| `quarantine.append(con, table, rel, columns, run_ctx)` | `rel` exists in `con` | committed rows in `ops.<table>` |
-| `publish.swap(con, c)` | no open transaction; `<schema>__staging` exists | published tables replaced and staging dropped, or nothing changed |
-| `publish.discard(con, c)` | | no `<schema>__staging` |
-| `runlog.record(con, ...)` | | committed rows in `ops.runs` |
-| `audit.staged(product, c)` | **no connection to the domain file open in this process** | nothing |
+| Function                                                  | Needs on entry                                            | Leaves                                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `inputs.bind(con, product, decls)`                        | read-write connection on the product's domain file        | attached upstream catalogs, one temp view per decl                              |
+| `acl.bind(con, product, decl, run_ctx)`                   | same                                                      | temp tables, one temp view, committed quarantine rows                           |
+| `sandbox.prepared(con, product, inputs)`                  | the input views bound; `_sandbox` not attached            | a temp folder with `sandbox.duckdb`; `_sandbox` detached; nothing else on `con` |
+| `gate.build_and_stage(con, product, c, run_ctx, sandbox)` | the sandbox prepared                                      | `_built`, `_flagged`, committed quarantine rows, `<schema>__staging` tables     |
+| `Sandbox.build(con, sql)`                                 | `_sandbox` not attached                                   | temp table `_built`; `_sandbox` detached again, even when the SQL fails         |
+| `quarantine.append(con, table, rel, columns, run_ctx)`    | `rel` exists in `con`                                     | committed rows in `ops.<table>`                                                 |
+| `publish.swap(con, c)`                                    | no open transaction; `<schema>__staging` exists           | published tables replaced and staging dropped, or nothing changed               |
+| `publish.discard(con, c)`                                 |                                                           | no `<schema>__staging`                                                          |
+| `runlog.record(con, ...)`                                 |                                                           | committed rows in `ops.runs`                                                    |
+| `audit.staged(product, c)`                                | **no connection to the domain file open in this process** | nothing                                                                         |
 
 `Sandbox.build` is the one place a second connection exists besides datacontract-cli's. It opens the
 sandbox file with `enable_external_access` off, which DuckDB enforces and SQL cannot re-enable, runs the
@@ -123,15 +123,15 @@ graph LR
 
 ### The input view
 
-| | |
-| --- | --- |
-| Producers | `inputs._bind_one` (upstream product), `acl.bind` (external CSV) |
+|           |                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Producers | `inputs._bind_one` (upstream product), `acl.bind` (external CSV)                                                                         |
 | Consumers | `sandbox.prepared`, which copies it into the sandbox table of the same name; the product's transform SQL reads that copy, never the view |
-| Name | `InputDecl.name`, quoted with `ident` |
-| Columns | exactly the properties of the input's schema object, in contract order |
-| Types | upstream: as stored, guaranteed to be in each property's family. ACL: `cast_type(prop)` |
-| Rows | upstream: all rows, never filtered. ACL: only rows with no failed cast and no broken row rule |
-| Lifetime | the connection (`TEMP VIEW`); gone after the first close |
+| Name      | `InputDecl.name`, quoted with `ident`                                                                                                    |
+| Columns   | exactly the properties of the input's schema object, in contract order                                                                   |
+| Types     | upstream: as stored, guaranteed to be in each property's family. ACL: `cast_type(prop)`                                                  |
+| Rows      | upstream: all rows, never filtered. ACL: only rows with no failed cast and no broken row rule                                            |
+| Lifetime  | the connection (`TEMP VIEW`); gone after the first close                                                                                 |
 
 Because the view exposes only declared columns, and the sandbox copy is made from the view, a transform
 cannot read an upstream column that is not in the upstream contract. Because all views are created
@@ -140,25 +140,25 @@ contract declared it.
 
 ### The sandbox tables
 
-| | |
-| --- | --- |
-| Producer | `sandbox.prepared`, into `<temp folder>/sandbox.duckdb`, through the `_sandbox` attach |
-| Consumer | the product's transform SQL (user code), through `Sandbox.build` |
-| Operational tables | `<schema>.<table>` for every table and view of the domain database whose schema is not `ops`, not `<schema>__staging` and not published by a product of the domain; views become tables |
-| Input tables | `main.<input name>`: the temp view's columns and rows, for every declared input; created after the operational tables, so one shadows an operational table of the same name |
-| Published schemas | read from the `server.schema_` of every non-ACL contract of every product folder in the domain folder, not from the database; a contract that cannot be loaded raises `transform isolation` |
-| Lifetime | the `with` block in `_Run.execute`; the folder is deleted on success and on failure |
+|                    |                                                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer           | `sandbox.prepared`, into `<temp folder>/sandbox.duckdb`, through the `_sandbox` attach                                                                                                      |
+| Consumer           | the product's transform SQL (user code), through `Sandbox.build`                                                                                                                            |
+| Operational tables | `<schema>.<table>` for every table and view of the domain database whose schema is not `ops`, not `<schema>__staging` and not published by a product of the domain; views become tables     |
+| Input tables       | `main.<input name>`: the temp view's columns and rows, for every declared input; created after the operational tables, so one shadows an operational table of the same name                 |
+| Published schemas  | read from the `server.schema_` of every non-ACL contract of every product folder in the domain folder, not from the database; a contract that cannot be loaded raises `transform isolation` |
+| Lifetime           | the `with` block in `_Run.execute`; the folder is deleted on success and on failure                                                                                                         |
 
 A transform can name only these tables. A name outside them raises `duckdb.Error`, which `gate` turns
 into `transform`; `Sandbox.build` adds no check of its own.
 
 ### The built relation
 
-| | |
-| --- | --- |
-| Producer | `Sandbox.build`, called by `gate._stage_object`: `CREATE OR REPLACE TABLE _built AS <transform SQL>` in the sandbox, then `CREATE OR REPLACE TEMP TABLE _built AS SELECT * FROM _sandbox.main._built` on `con` |
-| Consumer | `gate` (conformance checks, flagging, counts) |
-| Agreement with the transform | a single `SELECT` (a trailing `;` is stripped) returning exactly the object's properties, any order, each in its type family |
+|                              |                                                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer                     | `Sandbox.build`, called by `gate._stage_object`: `CREATE OR REPLACE TABLE _built AS <transform SQL>` in the sandbox, then `CREATE OR REPLACE TEMP TABLE _built AS SELECT * FROM _sandbox.main._built` on `con` |
+| Consumer                     | `gate` (conformance checks, flagging, counts)                                                                                                                                                                  |
+| Agreement with the transform | a single `SELECT` (a trailing `;` is stripped) returning exactly the object's properties, any order, each in its type family                                                                                   |
 
 `_built` is replaced for each object; nothing outside `gate` reads it.
 
@@ -195,10 +195,10 @@ erDiagram
 
 The two producers:
 
-| Producer | Relation | Contract columns hold | `_rule` set by |
-| --- | --- | --- | --- |
-| `gate._stage_object` | `_flagged`: every row of `_built` | the transform's typed values | `rules.flag_sql(row_rules(obj))` |
-| `acl.bind` | `_acl_rejected__<n>`: only rejected rows | the CSV's **raw text**, copied back from the `_raw_<col>` columns of `_acl__<n>` | cast failures first, then `rules.flag_sql(row_rules(obj))` |
+| Producer             | Relation                                 | Contract columns hold                                                            | `_rule` set by                                             |
+| -------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `gate._stage_object` | `_flagged`: every row of `_built`        | the transform's typed values                                                     | `rules.flag_sql(row_rules(obj))`                           |
+| `acl.bind`           | `_acl_rejected__<n>`: only rejected rows | the CSV's **raw text**, copied back from the `_raw_<col>` columns of `_acl__<n>` | cast failures first, then `rules.flag_sql(row_rules(obj))` |
 
 The payload SQL for two columns of `ordering.transactions`, one of them PII:
 
@@ -225,12 +225,12 @@ ops.acl__supplier_feed__quarantine (acl: raw text values, so numbers are strings
 
 ### The staging table
 
-| | |
-| --- | --- |
-| Producer | `gate._stage_object`: `CREATE OR REPLACE TABLE "<schema>__staging"."<table>" AS SELECT <declared columns in contract order> FROM _flagged WHERE _rule IS NULL` |
+|           |                                                                                                                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Producer  | `gate._stage_object`: `CREATE OR REPLACE TABLE "<schema>__staging"."<table>" AS SELECT <declared columns in contract order> FROM _flagged WHERE _rule IS NULL`                                 |
 | Consumers | `audit.staged` (through datacontract-cli, by pointing a contract copy's `server.schema_` at staging); `publish.swap` (`CREATE OR REPLACE TABLE "<schema>"."<table>" AS SELECT * FROM staging`) |
-| Agreement | staging holds only clean rows, with exactly the published shape, so `swap` can copy with `SELECT *` and the audit sees what consumers will see |
-| Cleanup | `publish.swap` drops the schema inside its transaction; `publish.discard` drops it on failure |
+| Agreement | staging holds only clean rows, with exactly the published shape, so `swap` can copy with `SELECT *` and the audit sees what consumers will see                                                 |
+| Cleanup   | `publish.swap` drops the schema inside its transaction; `publish.discard` drops it on failure                                                                                                  |
 
 ## Rules to SQL
 
@@ -312,12 +312,12 @@ so messages from `gate` and from `inputs` read alike.
 
 Every statement is an f-string. The safety agreement is:
 
-| Goes into SQL | Through |
-| --- | --- |
-| an identifier (schema, table, column, view, catalog alias) | `rules.ident(name)`: double-quoted, `"` doubled |
-| a value from a contract (bound, regex, file path, label text) | `rules.literal(value)`: `TRUE`/`FALSE`, `repr` for numbers, single-quoted text with `'` doubled |
-| a runtime value (run id, timestamps, counts, contract id) | `?` parameters |
-| the product's transform SQL | inserted as is, into `Sandbox.build`: it is the product's own code, and runs where it can read only the sandbox |
+| Goes into SQL                                                 | Through                                                                                                         |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| an identifier (schema, table, column, view, catalog alias)    | `rules.ident(name)`: double-quoted, `"` doubled                                                                 |
+| a value from a contract (bound, regex, file path, label text) | `rules.literal(value)`: `TRUE`/`FALSE`, `repr` for numbers, single-quoted text with `'` doubled                 |
+| a runtime value (run id, timestamps, counts, contract id)     | `?` parameters                                                                                                  |
+| the product's transform SQL                                   | inserted as is, into `Sandbox.build`: it is the product's own code, and runs where it can read only the sandbox |
 
 Contract content is semi-trusted: a contract is reviewed code, but quoting keeps an odd column name
 from breaking a statement.
@@ -341,11 +341,11 @@ Third-party error text is flattened with `" ".join(str(e).split())`, and the ori
 
 **Aggregation.** Three places collect every problem before raising once:
 
-| Where | Collects | Raises |
-| --- | --- | --- |
-| `policies.enforce` | each policy function returns `list[str]` of violation sentences | one `governance policy`, sentences joined by `"; "` |
-| `lint.lint_all` | every failed check of every file | one `contract lint`; `contract` set only if exactly one file failed |
-| `audit.staged` | every failed check | one `datacontract test`; `port` set only if all failures are on one model |
+| Where              | Collects                                                        | Raises                                                                    |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `policies.enforce` | each policy function returns `list[str]` of violation sentences | one `governance policy`, sentences joined by `"; "`                       |
+| `lint.lint_all`    | every failed check of every file                                | one `contract lint`; `contract` set only if exactly one file failed       |
+| `audit.staged`     | every failed check                                              | one `datacontract test`; `port` set only if all failures are on one model |
 
 **Enrichment.** `run_product` rebuilds an error that has no `product` with the product's name, so the
 stderr line always names the product. `publish.swap`, `lint_all` and `Contract.server` raise without
@@ -353,22 +353,22 @@ a product.
 
 **Every guarantee name**, where it is raised, and what is filled in:
 
-| `guarantee` | Raised in | `port` | `contract` | Before data is read? |
-| --- | --- | --- | --- | --- |
-| `contract lint` | `lint.lint_all`; `_Run.execute` (no contract files) | | one failing file | yes |
-| `governance policy` | `policies.enforce` | | | yes |
-| `placement` | `Contract.server` | | the contract | yes (reported to users only for upstream contracts; for own contracts `policies.placement` turns it into a `governance policy` sentence) |
-| `storage` | `_Run.connect` | | | yes |
-| `input conformance` | `_Run._upstream`, `inputs._bind_one` | input name | upstream contract | yes |
-| `input status` | `inputs._bind_one` | input name | upstream contract | yes |
-| `external feed` | `acl.bind` | input name | ACL contract | reads the CSV header |
-| `quarantine threshold` | `acl.bind`; `gate._stage_object` | input name; `<schema>.<object>` | ACL contract; output contract | no |
-| `pii propagation` | `_Run.execute` | | | after binding, before transforms |
-| `transform isolation` | `sandbox._published_schemas` | | the sibling contract that cannot be loaded | after binding, before transforms |
-| `transform`, `column set`, `column type`, `completeness`, `unique`, `primary key` | `gate._stage_object` | `<schema>.<object>` | output contract | no |
-| `datacontract test` | `audit.staged` | `<schema>.<object>` if one model | output contract | no |
-| `publish` | `publish.swap` | | output contract | no |
-| `breaking change check` | `versioning.check_mesh` (CLI only) | | | |
+| `guarantee`                                                                       | Raised in                                           | `port`                           | `contract`                                 | Before data is read?                                                                                                                     |
+| --------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `contract lint`                                                                   | `lint.lint_all`; `_Run.execute` (no contract files) |                                  | one failing file                           | yes                                                                                                                                      |
+| `governance policy`                                                               | `policies.enforce`                                  |                                  |                                            | yes                                                                                                                                      |
+| `placement`                                                                       | `Contract.server`                                   |                                  | the contract                               | yes (reported to users only for upstream contracts; for own contracts `policies.placement` turns it into a `governance policy` sentence) |
+| `storage`                                                                         | `_Run.connect`                                      |                                  |                                            | yes                                                                                                                                      |
+| `input conformance`                                                               | `_Run._upstream`, `inputs._bind_one`                | input name                       | upstream contract                          | yes                                                                                                                                      |
+| `input status`                                                                    | `inputs._bind_one`                                  | input name                       | upstream contract                          | yes                                                                                                                                      |
+| `external feed`                                                                   | `acl.bind`                                          | input name                       | ACL contract                               | reads the CSV header                                                                                                                     |
+| `quarantine threshold`                                                            | `acl.bind`; `gate._stage_object`                    | input name; `<schema>.<object>`  | ACL contract; output contract              | no                                                                                                                                       |
+| `pii propagation`                                                                 | `_Run.execute`                                      |                                  |                                            | after binding, before transforms                                                                                                         |
+| `transform isolation`                                                             | `sandbox._published_schemas`                        |                                  | the sibling contract that cannot be loaded | after binding, before transforms                                                                                                         |
+| `transform`, `column set`, `column type`, `completeness`, `unique`, `primary key` | `gate._stage_object`                                | `<schema>.<object>`              | output contract                            | no                                                                                                                                       |
+| `datacontract test`                                                               | `audit.staged`                                      | `<schema>.<object>` if one model | output contract                            | no                                                                                                                                       |
+| `publish`                                                                         | `publish.swap`                                      |                                  | output contract                            | no                                                                                                                                       |
+| `breaking change check`                                                           | `versioning.check_mesh` (CLI only)                  |                                  |                                            |                                                                                                                                          |
 
 Guarantee names are public API: they are documented in [docs/contracts.md](../../../docs/contracts.md)
 and the [user guide](../user/README.md), and tests and demos assert on them.
@@ -382,39 +382,39 @@ Any other exception is logged by `_Run.fail` and re-raised.
 Every database object name is computed by one function. Change the function and every producer and
 consumer follows.
 
-| Object | Computed by | Pattern | Example |
-| --- | --- | --- | --- |
-| domain database | `_Run.connect`, `policies.placement` (expected value) | `warehouse/<domain>.duckdb` | `warehouse/ordering.duckdb` |
-| published schema | `c.server.schema_` | as declared | `products_v2` |
-| published or staged table | `gate.table_name(obj)` | `obj.physicalName or obj.name` | `products` |
-| staging schema | `gate.staging_schema(c)` | `<schema>__staging` | `products_v2__staging` |
-| port | `gate._stage_object`, `product._empty_ports` | `<schema>.<object name>` | `products_v2.products` |
-| output quarantine | `gate._stage_object` | `ops.<schema>__<object name>__quarantine` | `ops.products_v2__products__quarantine` |
-| ACL quarantine | `acl.bind` | `ops.acl__<input name>__quarantine` | `ops.acl__supplier_feed__quarantine` |
-| input view | `inputs`, `acl` | `<input name>` | `supplier_feed` |
-| upstream catalog | `inputs._catalog` | `up_<file stem>`, or the existing catalog holding the file | `up_ordering` |
-| sandbox file | `sandbox.prepared` | `<temp folder>/sandbox.duckdb`, the folder named `meshkit-sandbox-*` | |
-| sandbox catalog | `sandbox` | `_sandbox`, attached to `con` only while copying | |
-| sandbox tables | `sandbox.prepared` | `<schema>.<table>` as in the domain file; `main.<input name>` | `recipe_book.cookies`, `main.ingredients` |
-| ACL temp tables | `acl.bind` | `_acl_raw__<n>`, `_acl__<n>`, `_acl_rejected__<n>` | `_acl__supplier_feed` |
-| ACL raw column | `acl.bind` | `_raw_<property>` | `_raw_LATITUDE` |
-| build temp tables | `Sandbox.build` (`_built`), `gate._stage_object` (`_flagged`) | `_built`, `_flagged` | |
-| transform file | `Product.transform_path` | `<dir>/transform/<contract file minus .odcs.yaml>/<object name>.sql` | `transform/products.v2/products.sql` |
+| Object                    | Computed by                                                   | Pattern                                                              | Example                                   |
+| ------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| domain database           | `_Run.connect`, `policies.placement` (expected value)         | `warehouse/<domain>.duckdb`                                          | `warehouse/ordering.duckdb`               |
+| published schema          | `c.server.schema_`                                            | as declared                                                          | `products_v2`                             |
+| published or staged table | `gate.table_name(obj)`                                        | `obj.physicalName or obj.name`                                       | `products`                                |
+| staging schema            | `gate.staging_schema(c)`                                      | `<schema>__staging`                                                  | `products_v2__staging`                    |
+| port                      | `gate._stage_object`, `product._empty_ports`                  | `<schema>.<object name>`                                             | `products_v2.products`                    |
+| output quarantine         | `gate._stage_object`                                          | `ops.<schema>__<object name>__quarantine`                            | `ops.products_v2__products__quarantine`   |
+| ACL quarantine            | `acl.bind`                                                    | `ops.acl__<input name>__quarantine`                                  | `ops.acl__supplier_feed__quarantine`      |
+| input view                | `inputs`, `acl`                                               | `<input name>`                                                       | `supplier_feed`                           |
+| upstream catalog          | `inputs._catalog`                                             | `up_<file stem>`, or the existing catalog holding the file           | `up_ordering`                             |
+| sandbox file              | `sandbox.prepared`                                            | `<temp folder>/sandbox.duckdb`, the folder named `meshkit-sandbox-*` |                                           |
+| sandbox catalog           | `sandbox`                                                     | `_sandbox`, attached to `con` only while copying                     |                                           |
+| sandbox tables            | `sandbox.prepared`                                            | `<schema>.<table>` as in the domain file; `main.<input name>`        | `recipe_book.cookies`, `main.ingredients` |
+| ACL temp tables           | `acl.bind`                                                    | `_acl_raw__<n>`, `_acl__<n>`, `_acl_rejected__<n>`                   | `_acl__supplier_feed`                     |
+| ACL raw column            | `acl.bind`                                                    | `_raw_<property>`                                                    | `_raw_LATITUDE`                           |
+| build temp tables         | `Sandbox.build` (`_built`), `gate._stage_object` (`_flagged`) | `_built`, `_flagged`                                                 |                                           |
+| transform file            | `Product.transform_path`                                      | `<dir>/transform/<contract file minus .odcs.yaml>/<object name>.sql` | `transform/products.v2/products.sql`      |
 
 Note that ports and quarantine tables use the object's `name`; tables use `physicalName` when set.
 
 ## Paths
 
-| Path | Form | Resolved by |
-| --- | --- | --- |
-| `product_dir` passed to `run_product` | any | `Path(...).resolve()` once, so everything below is absolute |
-| `Contract.path` of own contracts | absolute (from `Product.contracts`) | |
-| paths written in contracts: `servers[].database`, ACL `servers[].path`, `inputs[].contract`, `superseded_by` | mesh-root-relative strings | `Product.resolve(rel)` = `root / rel` |
-| `Contract.path` of upstream contracts | `product.resolve(decl.contract)` | the `load` cache key |
-| database path handed to datacontract-cli | absolute | `audit.staged` sets it on the contract copy, because datacontract-cli resolves relative paths against the current directory |
-| sandbox file | `tempfile.TemporaryDirectory(prefix="meshkit-sandbox-")` | `sandbox.prepared`; absolute, in the system temp directory, and a different one per run |
-| sibling contracts, for the published schemas | every `*.odcs.yaml` of every folder in `product.dir.parent` | `Product(folder).contracts`; named in an error relative to the mesh root |
-| attached database comparison | `Path(path).resolve() == db_file` | `inputs._catalog`, to detect the connection's own file |
+| Path                                                                                                         | Form                                                        | Resolved by                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `product_dir` passed to `run_product`                                                                        | any                                                         | `Path(...).resolve()` once, so everything below is absolute                                                                 |
+| `Contract.path` of own contracts                                                                             | absolute (from `Product.contracts`)                         |                                                                                                                             |
+| paths written in contracts: `servers[].database`, ACL `servers[].path`, `inputs[].contract`, `superseded_by` | mesh-root-relative strings                                  | `Product.resolve(rel)` = `root / rel`                                                                                       |
+| `Contract.path` of upstream contracts                                                                        | `product.resolve(decl.contract)`                            | the `load` cache key                                                                                                        |
+| database path handed to datacontract-cli                                                                     | absolute                                                    | `audit.staged` sets it on the contract copy, because datacontract-cli resolves relative paths against the current directory |
+| sandbox file                                                                                                 | `tempfile.TemporaryDirectory(prefix="meshkit-sandbox-")`    | `sandbox.prepared`; absolute, in the system temp directory, and a different one per run                                     |
+| sibling contracts, for the published schemas                                                                 | every `*.odcs.yaml` of every folder in `product.dir.parent` | `Product(folder).contracts`; named in an error relative to the mesh root                                                    |
+| attached database comparison                                                                                 | `Path(path).resolve() == db_file`                           | `inputs._catalog`, to detect the connection's own file                                                                      |
 
 `superseded_by` is only displayed, never resolved.
 
@@ -446,23 +446,23 @@ keep their meaning.
 
 `runlog.warn(msg)` prints `meshkit: warning: <msg>` to stderr and never affects the exit code.
 
-| Caller | When |
-| --- | --- |
-| `inputs._bind_one` | the upstream contract is `deprecated` (with `superseded_by` if set) |
-| `inputs._warn_if_stale` | the upstream's last published run is older than its `frequency` |
-| `acl.bind` | the CSV has columns the contract does not declare |
-| `_Run.fail` | the failed run could not be logged (for example, a locked database) |
+| Caller                  | When                                                                |
+| ----------------------- | ------------------------------------------------------------------- |
+| `inputs._bind_one`      | the upstream contract is `deprecated` (with `superseded_by` if set) |
+| `inputs._warn_if_stale` | the upstream's last published run is older than its `frequency`     |
+| `acl.bind`              | the CSV has columns the contract does not declare                   |
+| `_Run.fail`             | the failed run could not be logged (for example, a locked database) |
 
 ## The datacontract-cli adapters
 
 Three modules wrap datacontract-cli. Each converts its result into meshkit's terms and keeps the
 library's types from leaking out.
 
-| Adapter | Calls | Input | Success | Failure |
-| --- | --- | --- | --- | --- |
-| `lint.lint_all(paths)` | `DataContract(data_contract_file=str(path)).lint()` per file | contract files | returns `None` | `Run.result` in `_FAILED` for any file: one `contract lint` with `<file>: <check>: <reason>` per failed check |
-| `audit.staged(product, c)` | `DataContract(data_contract=copy).test()` | a deep copy of `c.odcs` with `servers[0].database` absolute and `servers[0].schema_` = staging | returns `None` | `Run.result` in `_FAILED`: one `datacontract test` with `<check>: <reason>` per failed check |
-| `versioning.check(before, after)` | `DataContract(file).breaking(DataContract(file))` | two contract files | `Report` | `Report` (the caller decides) |
+| Adapter                           | Calls                                                        | Input                                                                                          | Success        | Failure                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| `lint.lint_all(paths)`            | `DataContract(data_contract_file=str(path)).lint()` per file | contract files                                                                                 | returns `None` | `Run.result` in `_FAILED` for any file: one `contract lint` with `<file>: <check>: <reason>` per failed check |
+| `audit.staged(product, c)`        | `DataContract(data_contract=copy).test()`                    | a deep copy of `c.odcs` with `servers[0].database` absolute and `servers[0].schema_` = staging | returns `None` | `Run.result` in `_FAILED`: one `datacontract test` with `<check>: <reason>` per failed check                  |
+| `versioning.check(before, after)` | `DataContract(file).breaking(DataContract(file))`            | two contract files                                                                             | `Report`       | `Report` (the caller decides)                                                                                 |
 
 `failed` and `error` are treated alike, so an engine error (for example, a missing database) fails
 closed instead of passing.

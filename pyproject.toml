@@ -12,6 +12,8 @@ members = ["meshkit", "catalog", "ordering", "recommendations", "marketing", "pr
 
 [dependency-groups]
 dev = [
+    "mdformat>=1.0",
+    "mdformat-gfm>=1.0",
     "pre-commit>=4",
     "pymarkdownlnt>=0.9.30",
     "pytest>=8",

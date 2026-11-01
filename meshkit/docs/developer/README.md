@@ -3,12 +3,12 @@
 This is the entry point of meshkit's maintainer documentation. It explains how the package is cut into
 modules and how those modules depend on each other. The other pages go deeper:
 
-| Page | Read it to understand |
-| --- | --- |
-| [objects.md](objects.md) | Every class and record: fields, derived properties, the ODCS and datacontract-cli types underneath, who creates, reads and mutates each one |
-| [protocols.md](protocols.md) | The agreements modules rely on without a type to enforce them: the connection, relations passed by name, rules compiled to SQL, the error format, naming, paths, results, warnings, the cache |
-| [pipeline.md](pipeline.md) | A run function by function: call graph, each step's internal relation chain, lifecycles of a contract and a port, the failure path, the database objects |
-| [maintaining.md](maintaining.md) | Invariants, the datacontract-cli behaviours the code relies on, recipes for common changes, the test suites |
+| Page                             | Read it to understand                                                                                                                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [objects.md](objects.md)         | Every class and record: fields, derived properties, the ODCS and datacontract-cli types underneath, who creates, reads and mutates each one                                                   |
+| [protocols.md](protocols.md)     | The agreements modules rely on without a type to enforce them: the connection, relations passed by name, rules compiled to SQL, the error format, naming, paths, results, warnings, the cache |
+| [pipeline.md](pipeline.md)       | A run function by function: call graph, each step's internal relation chain, lifecycles of a contract and a port, the failure path, the database objects                                      |
+| [maintaining.md](maintaining.md) | Invariants, the datacontract-cli behaviours the code relies on, recipes for common changes, the test suites                                                                                   |
 
 For how meshkit is used, see the [user guide](../user/README.md). The requirements (`MK-xx` in
 docstrings and comments) are in [spec.md](../../../.specs/features/meshkit/spec.md), and the design
@@ -43,27 +43,27 @@ alternatives considered were an ibis-based gate, rejected because portability wa
 
 Bottom to top: each layer imports only from the layers below it (and from `errors`).
 
-| Layer | Module | Owns | Public names | MK |
-| --- | --- | --- | --- | --- |
-| Foundation | `errors.py` | The single failure type and its message format | `GuaranteeBroken` | 14 |
-| | `layout.py` | Where a product's files are, derived from its folder | `Product` | |
-| | `types.py` | `logicalType` to DuckDB type families; ACL cast types | `FAMILIES`, `family_of`, `family_names`, `conforms`, `cast_type` | 04 |
-| | `rules.py` | ODCS constraints to `Rule`s, `Rule`s to SQL, SQL quoting | `Rule`, `row_rules`, `dataset_rules`, `label`, `reason`, `predicate_sql`, `flag_sql`, `reason_sql`, `ident`, `literal` | 07, 09, 10 |
-| | `contract.py` | Loading an ODCS file and answering meshkit's questions of it | `Contract`, `load`, `InputDecl`, `is_pii`, `prop_custom` | |
-| | `records.py` | Records shared by pipeline steps | `RunContext`, `PortResult` | |
-| Services | `lint.py` | `datacontract lint` over a set of contract files | `lint_all` | 01 |
-| | `policies.py` | Governance checks that need no data | `ownership`, `placement`, `classification`, `pii_restricted`, `primary_key`, `transforms_exist`, `unique_input_names`, `pii_propagation`, `enforce` | 02, 05, 21–23, 28 |
-| | `quarantine.py` | The quarantine envelope, PII hashed | `append` | 08, 24 |
-| | `runlog.py` | `ops.runs`, summary lines, warnings | `record`, `summary`, `warn` | 29, 30 |
-| | `sandbox.py` | The temporary DuckDB file a transform runs in: declared inputs and operational schemas only | `Sandbox`, `prepared` | 34 |
-| Steps | `inputs.py` | Temp views over upstream products, through their contracts | `bind`, `BoundInput` | 19, 20, 25–27, 33 |
-| | `acl.py` | A temp view over an external CSV, through a consumer-owned contract | `bind`, `AclResult` | 15–18 |
-| | `gate.py` | Build, conform, quarantine, breaker, dataset rules, stage | `build_and_stage`, `staging_schema`, `table_name` | 03, 04, 07–12 |
-| | `audit.py` | `datacontract test` against the staging schema | `staged` | 13 |
-| | `publish.py` | Transactional swap from staging; discarding staging | `swap`, `discard` | 06 |
-| Orchestration | `product.py` | Pipeline order, connection lifecycle, failure handling | `run_product` (plus private `_Run`) | all |
-| API | `__init__.py` | Re-exports `run_product` | `run_product` | |
-| Standalone | `versioning.py` | Breaking-change check, not called by a run | `Report`, `check`, `check_mesh`, `main` | 31, 32 |
+| Layer         | Module          | Owns                                                                                        | Public names                                                                                                                                        | MK                |
+| ------------- | --------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Foundation    | `errors.py`     | The single failure type and its message format                                              | `GuaranteeBroken`                                                                                                                                   | 14                |
+|               | `layout.py`     | Where a product's files are, derived from its folder                                        | `Product`                                                                                                                                           |                   |
+|               | `types.py`      | `logicalType` to DuckDB type families; ACL cast types                                       | `FAMILIES`, `family_of`, `family_names`, `conforms`, `cast_type`                                                                                    | 04                |
+|               | `rules.py`      | ODCS constraints to `Rule`s, `Rule`s to SQL, SQL quoting                                    | `Rule`, `row_rules`, `dataset_rules`, `label`, `reason`, `predicate_sql`, `flag_sql`, `reason_sql`, `ident`, `literal`                              | 07, 09, 10        |
+|               | `contract.py`   | Loading an ODCS file and answering meshkit's questions of it                                | `Contract`, `load`, `InputDecl`, `is_pii`, `prop_custom`                                                                                            |                   |
+|               | `records.py`    | Records shared by pipeline steps                                                            | `RunContext`, `PortResult`                                                                                                                          |                   |
+| Services      | `lint.py`       | `datacontract lint` over a set of contract files                                            | `lint_all`                                                                                                                                          | 01                |
+|               | `policies.py`   | Governance checks that need no data                                                         | `ownership`, `placement`, `classification`, `pii_restricted`, `primary_key`, `transforms_exist`, `unique_input_names`, `pii_propagation`, `enforce` | 02, 05, 21–23, 28 |
+|               | `quarantine.py` | The quarantine envelope, PII hashed                                                         | `append`                                                                                                                                            | 08, 24            |
+|               | `runlog.py`     | `ops.runs`, summary lines, warnings                                                         | `record`, `summary`, `warn`                                                                                                                         | 29, 30            |
+|               | `sandbox.py`    | The temporary DuckDB file a transform runs in: declared inputs and operational schemas only | `Sandbox`, `prepared`                                                                                                                               | 34                |
+| Steps         | `inputs.py`     | Temp views over upstream products, through their contracts                                  | `bind`, `BoundInput`                                                                                                                                | 19, 20, 25–27, 33 |
+|               | `acl.py`        | A temp view over an external CSV, through a consumer-owned contract                         | `bind`, `AclResult`                                                                                                                                 | 15–18             |
+|               | `gate.py`       | Build, conform, quarantine, breaker, dataset rules, stage                                   | `build_and_stage`, `staging_schema`, `table_name`                                                                                                   | 03, 04, 07–12     |
+|               | `audit.py`      | `datacontract test` against the staging schema                                              | `staged`                                                                                                                                            | 13                |
+|               | `publish.py`    | Transactional swap from staging; discarding staging                                         | `swap`, `discard`                                                                                                                                   | 06                |
+| Orchestration | `product.py`    | Pipeline order, connection lifecycle, failure handling                                      | `run_product` (plus private `_Run`)                                                                                                                 | all               |
+| API           | `__init__.py`   | Re-exports `run_product`                                                                    | `run_product`                                                                                                                                       |                   |
+| Standalone    | `versioning.py` | Breaking-change check, not called by a run                                                  | `Report`, `check`, `check_mesh`, `main`                                                                                                             | 31, 32            |
 
 ## Module dependencies
 
@@ -181,19 +181,19 @@ What the graph shows:
 
 ## External dependencies by module
 
-| Module | DuckDB | ODCS model | datacontract-cli | Filesystem | Other |
-| --- | --- | --- | --- | --- | --- |
-| `contract` | | parses (`OpenDataContractStandard.model_validate`) | | reads YAML | `pyyaml`, `functools.cache` |
-| `types`, `rules`, `gate` | `gate` executes | `SchemaProperty`, `SchemaObject` | | `gate` reads transform SQL | `re` (`types`) |
-| `lint` | | | `DataContract(...).lint()` | | |
-| `policies` | | via `Contract` | | checks transform files exist | |
-| `inputs` | `ATTACH`, `DESCRIBE`, views | via `Contract` | | resolves database paths | |
-| `acl` | `read_csv`, temp tables, view | via `Contract` | | checks the CSV exists | |
-| `quarantine`, `runlog`, `publish` | executes | `SchemaProperty` (`quarantine`) | | | `sys.stderr` (`runlog.warn`) |
-| `sandbox` | second connection with `enable_external_access` off; `ATTACH`, `DETACH` | via `Contract` | | temp folder and file; reads sibling contracts | `tempfile` |
-| `audit` | (datacontract-cli opens the file) | deep-copies the model | `DataContract(...).test()` | | |
-| `product` | `duckdb.connect` | | | creates `warehouse/` | `uuid`, `sys` |
-| `versioning` | | | `DataContract(...).breaking()` | temp files | `git` subprocess, `argparse` |
+| Module                            | DuckDB                                                                  | ODCS model                                         | datacontract-cli               | Filesystem                                    | Other                        |
+| --------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------ | --------------------------------------------- | ---------------------------- |
+| `contract`                        |                                                                         | parses (`OpenDataContractStandard.model_validate`) |                                | reads YAML                                    | `pyyaml`, `functools.cache`  |
+| `types`, `rules`, `gate`          | `gate` executes                                                         | `SchemaProperty`, `SchemaObject`                   |                                | `gate` reads transform SQL                    | `re` (`types`)               |
+| `lint`                            |                                                                         |                                                    | `DataContract(...).lint()`     |                                               |                              |
+| `policies`                        |                                                                         | via `Contract`                                     |                                | checks transform files exist                  |                              |
+| `inputs`                          | `ATTACH`, `DESCRIBE`, views                                             | via `Contract`                                     |                                | resolves database paths                       |                              |
+| `acl`                             | `read_csv`, temp tables, view                                           | via `Contract`                                     |                                | checks the CSV exists                         |                              |
+| `quarantine`, `runlog`, `publish` | executes                                                                | `SchemaProperty` (`quarantine`)                    |                                |                                               | `sys.stderr` (`runlog.warn`) |
+| `sandbox`                         | second connection with `enable_external_access` off; `ATTACH`, `DETACH` | via `Contract`                                     |                                | temp folder and file; reads sibling contracts | `tempfile`                   |
+| `audit`                           | (datacontract-cli opens the file)                                       | deep-copies the model                              | `DataContract(...).test()`     |                                               |                              |
+| `product`                         | `duckdb.connect`                                                        |                                                    |                                | creates `warehouse/`                          | `uuid`, `sys`                |
+| `versioning`                      |                                                                         |                                                    | `DataContract(...).breaking()` | temp files                                    | `git` subprocess, `argparse` |
 
 ## Reading order for the code
 

@@ -11,10 +11,10 @@ for the contract fields meshkit reads and enforces see [../docs/contracts.md](..
 
 ## Products
 
-| Product | Contract id | Version | Published table | Question it answers |
-| --- | --- | --- | --- | --- |
-| [`product_affinity`](product_affinity/README.md) | `recommendations.product_affinity` | 1.0.0 | `product_affinity.product_affinity` | Which cookies are bought together, and how strongly? |
-| [`next_cookie`](next_cookie/README.md) | `recommendations.next_cookie` | 1.0.0 | `next_cookie.next_cookie` | Which cookie should each customer try next? |
+| Product                                          | Contract id                        | Version | Published table                     | Question it answers                                  |
+| ------------------------------------------------ | ---------------------------------- | ------- | ----------------------------------- | ---------------------------------------------------- |
+| [`product_affinity`](product_affinity/README.md) | `recommendations.product_affinity` | 1.0.0   | `product_affinity.product_affinity` | Which cookies are bought together, and how strongly? |
+| [`next_cookie`](next_cookie/README.md)           | `recommendations.next_cookie`      | 1.0.0   | `next_cookie.next_cookie`           | Which cookie should each customer try next?          |
 
 Each product folder holds `contracts/` (one ODCS contract), `transform/<contract file stem>/<object>.sql`
 (one `SELECT`) and a `run.py` of a few lines that hands the folder to `meshkit.run_product`. The domain
@@ -25,11 +25,11 @@ folder also has [`tests/`](tests/) and a `pyproject.toml` that depends only on m
 Both products publish into one DuckDB file, `warehouse/recommendations.duckdb` (generated and
 git-ignored). The contract's `servers` entry is the only place the location is written.
 
-| Schema | Contents |
-| --- | --- |
-| `product_affinity` | the published table `product_affinity` |
-| `next_cookie` | the published table `next_cookie` |
-| `ops` | `runs` (one row per product run), and the quarantine tables `product_affinity__product_affinity__quarantine` and `next_cookie__next_cookie__quarantine` |
+| Schema             | Contents                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `product_affinity` | the published table `product_affinity`                                                                                                                  |
+| `next_cookie`      | the published table `next_cookie`                                                                                                                       |
+| `ops`              | `runs` (one row per product run), and the quarantine tables `product_affinity__product_affinity__quarantine` and `next_cookie__next_cookie__quarantine` |
 
 Both contracts set `quarantine_threshold_pct` to 0: any quarantined row fails the run. A
 `<schema>__staging` schema exists only during a run. The domain has no operational source schema and no
@@ -49,10 +49,10 @@ graph LR
     NC -- next_cookie.v1 --> CA[marketing/campaign_audience]
 ```
 
-| Direction | Domain and product | Contract read | Used by |
-| --- | --- | --- | --- |
-| Upstream | Catalog `products` | `catalog/products/contracts/products.v1.odcs.yaml` (deprecated) | both products |
-| Upstream | Ordering `transactions` | `ordering/transactions/contracts/transactions.v1.odcs.yaml` | both products |
+| Direction  | Domain and product            | Contract read                                                          | Used by       |
+| ---------- | ----------------------------- | ---------------------------------------------------------------------- | ------------- |
+| Upstream   | Catalog `products`            | `catalog/products/contracts/products.v1.odcs.yaml` (deprecated)        | both products |
+| Upstream   | Ordering `transactions`       | `ordering/transactions/contracts/transactions.v1.odcs.yaml`            | both products |
 | Downstream | Marketing `campaign_audience` | reads `recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml` | `next_cookie` |
 
 `product_affinity` is read inside the domain only, by `next_cookie`. Recommendations reads

@@ -7,18 +7,18 @@ them. Every franchise appears, including those with no audience. Owning team: `m
 
 ## Contract
 
-| File | Id | Version | Status | Server |
-| --- | --- | --- | --- | --- |
-| [`franchise_campaign_summary.v1.odcs.yaml`](contracts/franchise_campaign_summary.v1.odcs.yaml) | `marketing.franchise_campaign_summary` | 1.0.0 | active | DuckDB `warehouse/marketing.duckdb`, schema `franchise_campaign_summary` |
+| File                                                                                           | Id                                     | Version | Status | Server                                                                   |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------- | ------- | ------ | ------------------------------------------------------------------------ |
+| [`franchise_campaign_summary.v1.odcs.yaml`](contracts/franchise_campaign_summary.v1.odcs.yaml) | `marketing.franchise_campaign_summary` | 1.0.0   | active | DuckDB `warehouse/marketing.duckdb`, schema `franchise_campaign_summary` |
 
 The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`).
 
 ## Inputs
 
-| Input (view name in the SQL) | Upstream contract | Object | Scope |
-| --- | --- | --- | --- |
-| `campaign_audience` | [`campaign_audience.v1`](../campaign_audience/contracts/campaign_audience.v1.odcs.yaml) | `campaign_audience` | same domain (Marketing) |
-| `franchises` | [`franchises.v1`](../../ordering/franchises/contracts/franchises.v1.odcs.yaml) | `franchises` | cross-domain (Ordering) |
+| Input (view name in the SQL) | Upstream contract                                                                       | Object              | Scope                   |
+| ---------------------------- | --------------------------------------------------------------------------------------- | ------------------- | ----------------------- |
+| `campaign_audience`          | [`campaign_audience.v1`](../campaign_audience/contracts/campaign_audience.v1.odcs.yaml) | `campaign_audience` | same domain (Marketing) |
+| `franchises`                 | [`franchises.v1`](../../ordering/franchises/contracts/franchises.v1.odcs.yaml)          | `franchises`        | cross-domain (Ordering) |
 
 meshkit binds each input as a temporary view named after the input, holding exactly the columns the
 upstream contract declares. The `campaign_audience` view therefore has the audience contract's nine
@@ -36,12 +36,12 @@ directly, so it has no deprecation warning to worry about; the price and offer n
 Published table `franchise_campaign_summary.franchise_campaign_summary`, primary key `franchise_id`.
 `quarantine_threshold_pct: 0`.
 
-| Column | Type | Classification | PII | Constraints |
-| --- | --- | --- | --- | --- |
-| `franchise_id` | integer | internal | no | primary key, required, unique |
-| `franchise_name` | string | internal | no | required |
-| `audience_size` | integer | internal | no | required, minimum 0 |
-| `top_offer_product_name` | string | internal | no | none (nullable) |
+| Column                   | Type    | Classification | PII | Constraints                   |
+| ------------------------ | ------- | -------------- | --- | ----------------------------- |
+| `franchise_id`           | integer | internal       | no  | primary key, required, unique |
+| `franchise_name`         | string  | internal       | no  | required                      |
+| `audience_size`          | integer | internal       | no  | required, minimum 0           |
+| `top_offer_product_name` | string  | internal       | no  | none (nullable)               |
 
 This product has **no PII column**: no column is declared `pii: true` and none is `restricted`. It
 publishes no customer-level data, so there is nothing for MK-28 (PII propagation) to carry over: it
