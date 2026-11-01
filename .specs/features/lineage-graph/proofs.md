@@ -1,9 +1,9 @@
 # lineage-graph proofs
 
-**HEAD**: 017b7d3
+**HEAD**: 15c7382
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 100 pass, 0 fail
+**Result**: 108 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -105,6 +105,14 @@
 | C39 | `run portal / test_portal_script.py::test_domain_and_status_filters_keep_only_matching_cards_in_rank_order PASS` | pass |
 | C39 | `run portal / test_portal_script.py::test_the_address_round_trips_a_search_and_leaves_card_anchors_alone PASSED` | pass |
 | C39 | `walk - repeat discoverability's walks C47, C49 to C57 on the new page` | pass (Walked) |
+| C40 | `run portal / test_portal_graph.py::test_a_node_shown_again_after_a_filter_hid_it_starts_at_its_row_place PASSE` | pass |
+| C41 | `walk - press the procurement bubble, move 3 px with the mouse and release, and see the procurement panel with ` | pass (Walked) |
+| C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[subheading] PASSED` | pass |
+| C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[list] PASSED` | pass |
+| C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[fence] PASSED` | pass |
+| C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[setext] PASSED` | pass |
+| C42 | `run portal / test_index.py::test_the_first_paragraph_skips_what_comes_before_it[bom] PASSED` | pass |
+| C43 | `run portal / test_portal_graph.py::test_moving_the_catalog_bubble_moves_its_3_products_by_one_offset PASSED` | pass |
 | Build | `uv sync --all-packages --locked` | pass |
 | Build | `task lint` | pass |
 
