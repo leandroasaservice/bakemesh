@@ -38,13 +38,13 @@ clone. So your domain lives in the clone too. The steps below add a new domain, 
    ```
 
    ```text
-   bakemesh/                 the mesh root
-     pyproject.toml          the workspace: lists meshkit and every domain (step 2)
-     meshkit/
-     catalog/
-     ...
-     delivery/               your new domain
-       pyproject.toml        the domain package (step 3)
+   bakemesh/                    the mesh root
+   ├── pyproject.toml           the workspace: lists meshkit and every domain (step 2)
+   ├── meshkit/
+   ├── catalog/
+   ├── ...
+   └── delivery/                your new domain
+       └── pyproject.toml       the domain package (step 3)
    ```
 
 2. Open the root `pyproject.toml`, the one in `bakemesh/` itself, not in a domain folder. Find
@@ -95,16 +95,35 @@ meshkit works out everything from where the product folder sits, so the layout i
 
 ```text
 <mesh root>/
-  <domain>/                         e.g. ordering
-    <product>/                      e.g. transactions
-      run.py                        hands the folder to meshkit
-      contracts/
-        <name>.v<major>.odcs.yaml   one output contract per published major version
-        <name>.acl.odcs.yaml        optional: an external CSV feed (see "Read an external CSV")
-      transform/
-        <name>.v<major>/            the contract's file name without .odcs.yaml
-          <object>.sql              one SELECT per schema object of that contract
-  warehouse/                        created by meshkit: <domain>.duckdb per domain
+├── <domain>/                              e.g. ordering
+│   └── <product>/                         e.g. transactions
+│       ├── run.py                         hands the folder to meshkit
+│       ├── contracts/
+│       │   ├── <name>.v<major>.odcs.yaml  one output contract per published major version
+│       │   └── <name>.acl.odcs.yaml       optional: an external CSV feed (see "Read an external CSV")
+│       └── transform/
+│           └── <name>.v<major>/           the contract's file name without .odcs.yaml
+│               └── <object>.sql           one SELECT per schema object of that contract
+└── warehouse/                             created by meshkit
+    └── <domain>.duckdb                    one database per domain
+```
+
+In this repository, `catalog/products` publishes two major versions, each with two schema objects
+(shown with only the files meshkit reads):
+
+```text
+catalog/products/
+├── run.py
+├── contracts/
+│   ├── products.v1.odcs.yaml     major version 1 (deprecated)
+│   └── products.v2.odcs.yaml     major version 2
+└── transform/
+    ├── products.v1/              the SQL of products.v1.odcs.yaml
+    │   ├── products.sql          builds its schema object products
+    │   └── recipe_lines.sql      builds its schema object recipe_lines
+    └── products.v2/              the SQL of products.v2.odcs.yaml
+        ├── products.sql
+        └── recipe_lines.sql
 ```
 
 - The **mesh root** is the folder two levels above the product folder. Every path written inside a
