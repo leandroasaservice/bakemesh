@@ -4,7 +4,7 @@ Build: `uv sync --all-packages --locked`; `task lint`
 Run portal: `task up && uv run pytest meshportal/tests -v`
 Plan: `.specs/features/lineage-graph/plan.md`
 
-39 checks in 5 slices · 2 one-way doors · 0 open, of which 0 block
+43 checks in 6 slices · 2 one-way doors · 0 open, of which 0 block
 
 `Run portal` builds the mesh first, as `task test` does: the tests that read the real mesh's page
 (`test_portal_page.py`, `test_portal_graph.py`, `test_mesh_examples.py`) need its warehouse. The tests of the
@@ -209,6 +209,24 @@ Proof: run portal | test_portal_script.py::test_domain_and_status_filters_keep_o
 Proof: run portal | test_portal_script.py::test_the_address_round_trips_a_search_and_leaves_card_anchors_alone PASSED
 Proof: walk - repeat discoverability's walks C47, C49 to C57 on the new page
 
+### S5 - Found by the Verifier
+
+**C40** - A node a filter hid and shows again starts at its row place: empty search, settled, then Domain `procurement`, then an empty search again puts `ordering.customers` at its row place (-40, 0), not its old settled place, and every node hidden in between back at its row place, while `procurement.supply_risk` and its 3 context nodes keep theirs (AC 29)
+Proof: run portal | test_portal_graph.py::test_a_node_shown_again_after_a_filter_hid_it_starts_at_its_row_place PASSED
+
+**C41** - A press on a domain bubble that wanders 3 px with a mouse, or 6 px with a touch, before release selects the domain and leaves its products where they were; a press moves the bubble only past 4 px with a mouse, 8 px with a touch, as Cytoscape allows a press on a node (AC 35, AC 37)
+Proof: walk - press the `procurement` bubble, move 3 px with the mouse and release, and see the `procurement` panel with `supply_risk` unmoved; do the same with a touch that moves 6 px
+
+**C42** - The README's first paragraph after the title skips what comes before it: a subheading, a list with a wrapped item, fenced code, a title underlined with `=`, and a UTF-8 BOM each give `Catalog sells cookies.` (AC 33, door 2)
+Proof: run portal | test_index.py::test_the_first_paragraph_skips_what_comes_before_it[subheading] PASSED
+Proof: run portal | test_index.py::test_the_first_paragraph_skips_what_comes_before_it[list] PASSED
+Proof: run portal | test_index.py::test_the_first_paragraph_skips_what_comes_before_it[fence] PASSED
+Proof: run portal | test_index.py::test_the_first_paragraph_skips_what_comes_before_it[setext] PASSED
+Proof: run portal | test_index.py::test_the_first_paragraph_skips_what_comes_before_it[bom] PASSED
+
+**C43** - Moving the `catalog` bubble by (90, -60) moves each of its 3 products by exactly that offset and nothing else, and after the forces settle no point lies inside two bubbles (AC 28)
+Proof: run portal | test_portal_graph.py::test_moving_the_catalog_bubble_moves_its_3_products_by_one_offset PASSED
+
 ## Coverage
 
 | Set (size) | Member -> proof | Unproven |
@@ -222,6 +240,8 @@ Proof: walk - repeat discoverability's walks C47, C49 to C57 on the new page
 | dot kinds, AC 5 (3) | product C5 · deprecated C5 · external feed C5 | - |
 | legend entries, AC 5 (5 kinds) | each domain C5 · `deprecated` C5 · `external feed` C5 · `context` C5 · dot size C5 | - |
 | row place rule, AC 27 (3 examples) | mesh rows C7 · strong case `marketing` C7 · Domain `procurement` C7 | - |
+| re-showing, AC 29 (3 cases) | stays shown C11, C40 · never shown C11 · hidden then shown C40 | - |
+| README forms, AC 33-34 (8) | paragraph C26 · wrapped C26 · no README C27 · title only C27 · subheading C42 · list C42 · fence C42 · setext and BOM C42 | - |
 | settled layout, AC 30 (4 bounds) | no overlap C8 · ≥ 70 C8 · ≤ 150 C8 · depth 0 above depth 3+ C8 | - |
 | field outline, AC 38 (4) | the sum C9 · 150 apart one C9 · 300 apart two C9 · own and no other C9 | - |
 | graph inputs, AC 7 (6) | search box C13 · Domain ×5 C13 · Status ×2 C13 · `Contains PII` C13 · `Incomplete documentation` C13 · empty C6 | - |
@@ -230,8 +250,7 @@ Proof: walk - repeat discoverability's walks C47, C49 to C57 on the new page
 | chain examples, AC 13-14 (5) | `products v2.0.0` C19 · strong case C19 · `customers` C19 · all 12 by closure C19 · under a filter C20 | - |
 | panel entry kinds, AC 16 and 36 (5) | shown product selects C22 · hidden product links C22 · external feed text C22 · domain panel product C30 · domain panel domain C30 | - |
 | clearing a selection, AC 18-19 (4) | empty graph C24 · Escape C24 · `Close` C24 · hidden by a filter C25 | - |
-| domain README cases, AC 33-34 (4) | first paragraph C26 · wrapped paragraph C26 · no README C27 · title only C27 | - |
-| graph gestures (17) | click C19 · tap C19 · hover C12 · drag product C10 · drag bubble C10, C31 · press product C10 · press bubble C31 · click bubble C29 · click empty C24 · Escape C24 · `Close` C24 · panel entry C22, C30 · `Open card` C21 · `Reset layout` C11 · wheel, Ctrl/Cmd+wheel, pinch C36 · `−`, `+`, `Fit` C36 · background pan C36 | - |
+| graph gestures (17) | click C19 · tap C19 · hover C12 · drag product C10 · drag bubble C10, C31 · press product C10 · press bubble C31, C41 · click bubble C29 · click empty C24 · Escape C24 · `Close` C24 · panel entry C22, C30 · `Open card` C21 · `Reset layout` C11 · wheel, Ctrl/Cmd+wheel, pinch C36 · `−`, `+`, `Fit` C36 · background pan C36 | - |
 | page conditions (6) | offline `file://` C33 · drawing throws C33 · 390 px C35 · 1280 px C35 · reduced motion C17 · light and dark C4, C38 | - |
 | plan Changes underneath: readers (4) | `data.graph` object C1 · discoverability checks 59, 60, 62 superseded by C1, C33, C32 · card tests C39 · README and AD-012 C34 | - |
 | docs, AC 22 (2) | meshportal README C34 · AD-014 C34 | - |
@@ -255,7 +274,7 @@ Proof: walk - repeat discoverability's walks C47, C49 to C57 on the new page
 ## Handoff
 
 - **Settled mid-build:** checks phase, 2026-11-01: criterion 37 was cut off in the approved plan ("a press with no movement SHALL"); it ends "still select the domain (criterion 35)" - user: "…still select the domain (Recommended)". Written into plan.md criterion 37; build, 2026-11-01: C4 named the page background (`#fbf8f3`, `#17140f`, lowest 3.44:1) as "the page surface", against the plan's 3.6:1, which is the hues against `--surface` (`#ffffff`, `#211d16`), the graph's background; C4 corrected - user: "Correct C4 to --surface (Recommended)"
-- **Dispatched:** Verifier (fresh Opus sub-agent) - at the commit that records this line, the child of `017b7d3`; `proofs.md` 100 pass 0 fail at `017b7d3`. No screens sub-agent: no criterion cites a capture
+- **Dispatched:** Verifier (fresh Opus sub-agent) - at the commit that records this line, the child of `017b7d3`; `proofs.md` 100 pass 0 fail at `017b7d3`. No screens sub-agent: no criterion cites a capture; returned FAIL with 5 findings (`verification.md`)
 - **Boundary:** C1-C39 built and green at `e664b05`: `Run portal` 158 passed, `task lint` 0, C32's cdnjs `cmp` and C39's freeze proof exit 0, `tests/test_mesh.py` 32 passed
 - **Abandoned:** none. The build changed one thing the sample did: two groups kept apart took the push once per dot, so the graph drifted on every reheat (`e664b05`)
 - **Walked:** 2026-11-01 at `e664b05`, headless Chrome over CDP (scratch script, 60 of 60 steps passed), `discovery/index.html` opened by its `file://` URL with the network emulated offline and no request leaving the page (C33). C6: empty search, 12 dots, 18 edges, no edge label; selecting `products v2.0.0` showed `products`, `recipe_lines` and its other input names on its 6 lit edges. C5: `products v1.0.0` hollow and dashed, the feed a grey diamond, `campaign_audience` the biggest dot, the legend. C9: each of the 5 bubbles painted in its tint, named above; dragging `ordering` stretched its bubble after it. C4, C38: light and dark (emulated `prefers-color-scheme`) redrew dots and bubbles in each scheme's values; awning with scallops, serif headings, recipe cards topped in the domain hue, price-tag status and owner line, dot grid. C12: hovering `ingredients` brought out 4 dots and 3 edges; off, all back; while `customers` was selected, hovering changed nothing. C19: click `products v2.0.0`, 6 dots and 6 edges lit; a touch tap on `customers` lit 3. C21: the panel, then `Open card` landed on `#catalog.products@2.0.0` under the bar. C24: background, Escape and Close each cleared it. C23: the feed's panel, 6 dots lit. C13, C16, C17: `email` re-laid out to 7 dots, 5 faded, all in view; Domain `procurement`, 4. C22: with Domain `procurement`, `supply_risk` in Read by selected it; `campaign_audience` went to its card. C25: `customers` selected, Domain `procurement` closed the panel. C18: `zzzz`, `No product matches.` in the graph area; clear brought back 12 and 18. C29: a press in the `procurement` bubble away from its dot selected the domain, 4 dots lit. C30: the `catalog` panel; `marketing` under Read by and then `campaign_audience` in its products each selected. C31: dragging `ordering` opened no panel; a still press opened it. C10: dragging `ingredients` 150 px, its neighbours followed within 2 s and it drifted back on release; dragging `procurement` moved `supply_risk` with it and `catalog` gave way; a still press on `customers` selected it. C11: typing `email` left a dragged `customers` exactly where it was; `Reset layout` put the nodes back on their rows. C36: plain wheel scrolled the page, zoom unchanged; Ctrl+wheel and a synthesized pinch zoomed with `customers` under the pointer; Cmd+wheel zoomed; −, +, Fit; a background drag panned 60, 30. C17: with reduced motion, Domain `procurement` placed the nodes with no frame between. C35: at 390 px `scrollWidth` 375, panel below the graph, −, +, Fit, Reset layout and Close each pressed; at 1280 px the panel beside it. C33: a copy with `portal-cytoscape` emptied showed the could-not-be-drawn message and `email` listed 2 cards. C39: discoverability's C47, C49 to C57 repeated: anchor, `customer` first with matched fields and `#q=customer`, `#q=menu`, catalog + deprecated, PII 3, incomplete none, `#q=email` 2, `/`, Copy put the query on the clipboard, `zzzz` and clear, Reads `customers` to its card. A user reaches every state from `task portal` or by opening `discovery/index.html`
