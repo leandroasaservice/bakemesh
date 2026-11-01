@@ -75,7 +75,7 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Trade-off**: Other ODCS tools ignore these properties; their meaning lives in meshkit's docs.
 - **Scope**: Every contract in the mesh; meshkit `contract.py`/`policies.py`.
 - **Date**: 2026-10-25
-- **Status**: active
+- **Status**: superseded in part by AD-011 (the per-property `pii` custom property)
 
 ### AD-010
 - **Decision**: The project and its future repository are named **bakemesh** (Bakehouse + data mesh, echoing Databricks' bakehouse/lakehouse pun); it was planned as `mesh-ready/`. The platform library keeps its own name, `meshkit`.
@@ -83,6 +83,14 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Trade-off**: Ties the repo name to the example; meshkit stays example-agnostic.
 - **Scope**: Folder, repository, docs.
 - **Date**: 2026-10-25
+- **Status**: active
+
+### AD-011
+- **Decision**: PII and restricted data use standard ODCS fields. A PII column carries `tags: [pii]` (case-insensitive) and must be `classification: restricted` (MK-23). `restricted` alone drives behaviour: a product of another domain reads a `restricted` column as its SHA-256 digest unless the upstream's `roles` has `role: <domain>.<product>`, `access: restricted` (MK-24, replacing hashing in quarantine); quarantine keeps values in clear; a column republished under an upstream `restricted` column's name must stay `restricted` (MK-28, replacing PII propagation). PII columns carry a `description`.
+- **Reason**: ODCS has no PII field, but `tags`, `classification` and `roles` cover what meshkit needs without a custom property. Producers need the clear values of their own data, consumers of other domains should not see them by default. Propagating every classification by name was tried and refused real products: the same name means different things (a customer's `city` is `internal`, a franchise's is `public`).
+- **Trade-off**: The masking is a meshkit convention, not access control: DuckDB has no column permissions, so anyone opening a domain file reads the values. The digest is unsalted, so low-variety columns (`card_last4`) can be reversed. A grant covers every restricted column of a contract. Accepted because the project is not production-grade.
+- **Scope**: Every contract in the mesh; meshkit `contract.py`, `policies.py`, `inputs.py`, `quarantine.py`. Supersedes the MK-23/24/28 wording in `features/meshkit/spec.md`.
+- **Date**: 2026-11-01
 - **Status**: active
 
 ## Handoff
