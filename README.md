@@ -33,6 +33,7 @@ task clean      # delete the generated warehouse/ and external/ directories
 
 - [Architecture](docs/architecture.md): domains, products, how data flows between them, where it lives.
 - [Contracts](docs/contracts.md): the conventions meshkit enforces and the guarantee each contract field triggers.
+- [Governance](docs/governance.md): the catalog of policies meshkit enforces on every product, why each exists and what it does not cover.
 - [Demos](docs/demos.md): what each failure demo breaks and what to look for in its output.
 - [meshkit](meshkit/README.md): the platform library, with its user guide and maintainer docs.
 

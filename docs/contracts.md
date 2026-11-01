@@ -95,8 +95,8 @@ check it.
 ### Granting clear access
 
 A producer lets a product of another domain read its `restricted` columns in clear with an ODCS
-`roles` entry. `role` is the consumer product as `<domain>.<product folder>` (its contract `id`), and
-`access` is `restricted`:
+`roles` entry. `role` is the consumer product as `<domain>.<product folder>`, the folders it lives in
+(not its contract `id`, which can differ), and `access` is `restricted`:
 
 ```yaml
 roles:
