@@ -156,8 +156,8 @@ and the aggregate products tolerate no quarantined row).
 
 - A change that breaks consumers ships as a **new major version in a new contract file and a new
   schema**; the old major stays published with `status: deprecated` until its consumers migrate.
-  `catalog.products` v1 (`schema: products`, `status: deprecated`, `superseded_by:
-  catalog/products/contracts/products.v2.odcs.yaml`) and v2 (`schema: products_v2`, `status: active`)
+  `catalog.products` v1 (`schema: products`, `status: deprecated`,
+  `superseded_by: catalog/products/contracts/products.v2.odcs.yaml`) and v2 (`schema: products_v2`, `status: active`)
   are the example. The producer runs two transforms per object while both majors live.
 - `status` is read when another product reads the contract. `deprecated` prints
   `meshkit: warning: catalog.products v1.0.0 is deprecated; superseded by <superseded_by>` and the run
@@ -173,8 +173,8 @@ and the aggregate products tolerate no quarantined row).
 ## What a contract author can trigger
 
 Each row is a guarantee meshkit enforces on every run, the contract field that triggers it, and the
-`broke <guarantee>` name in the failure message (`meshkit: <product>.<port> [<contract file>] broke
-<guarantee>: <detail>`). Quarantine is not a failure unless the breaker trips.
+`broke <guarantee>` name in the failure message
+(`meshkit: <product>.<port> [<contract file>] broke <guarantee>: <detail>`). Quarantine is not a failure unless the breaker trips.
 
 | MK | What happens | Triggered by | Guarantee name |
 | --- | --- | --- | --- |

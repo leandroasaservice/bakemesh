@@ -390,8 +390,8 @@ copies two things into a private temporary DuckDB file, the sandbox:
 
 Each transform then runs on its own connection to that file, with external access disabled: it cannot
 attach a database, read a file (`read_csv`, a quoted path), `COPY`, or load an extension, and it cannot
-turn that back on. Anything outside the file fails with DuckDB's error, e.g. `Catalog "up_catalog" does
-not exist!` or `Permission Error: Cannot access file ...`. The run breaks `transform`, quoting the SQL
+turn that back on. Anything outside the file fails with DuckDB's error, e.g.
+`Catalog "up_catalog" does not exist!` or `Permission Error: Cannot access file ...`. The run breaks `transform`, quoting the SQL
 file and the error, before anything is staged; published tables are unchanged. The result is copied
 back with its types, and the sandbox is deleted when the build ends, whether it succeeded or not.
 
@@ -540,8 +540,8 @@ uv run python -m meshkit.versioning --ref main        # or: task breaking REF=ma
 uv run python -m meshkit.versioning --before old.odcs.yaml --after new.odcs.yaml
 ```
 
-Each breaking change is printed with its verdict, `allowed (major 1 → 2)` or `NOT allowed (major stays
-1)`. The exit code is 1 when any breaking change keeps its major version, or when the git ref does
+Each breaking change is printed with its verdict, `allowed (major 1 → 2)` or
+`NOT allowed (major stays 1)`. The exit code is 1 when any breaking change keeps its major version, or when the git ref does
 not exist. A contract file that does not exist at the ref is new and passes. `--root DIR` sets the
 mesh root for the git comparison (default: the current folder).
 

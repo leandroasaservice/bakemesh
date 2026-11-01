@@ -74,8 +74,8 @@ Each contract has its own folder of SQL, one `SELECT` per object:
    available when every ingredient in its recipe has at least one approved supplier. Two consequences
    of how it is coded: an ingredient that has no row at all in `ingredients` counts as unapproved, and
    a cookie with no recipe lines would be available.
-4. **`recipe_lines.sql`** is `SELECT cookie_code AS product_id, ingredient_name FROM
-   recipe_book.recipe_lines`, unchanged apart from the rename.
+4. **`recipe_lines.sql`** is
+   `SELECT cookie_code AS product_id, ingredient_name FROM recipe_book.recipe_lines`, unchanged apart from the rename.
 
 v1 and v2 differ only in the price column (see the diff of the two `products.sql` files).
 

@@ -29,8 +29,8 @@ Catalog owns alone and which describes the supplier's vocabulary as it arrives:
 1. **Existence.** The CSV at the server `path` must exist; otherwise the run fails with
    `broke external feed: file not found: <path>`.
 2. **Header check.** Every property of the ACL object must be a column of the CSV (compared by name).
-   A missing one fails the run before any transform with `broke external feed: missing [...]; expected
-   [...], found [...]`. Extra CSV columns are ignored with a warning.
+   A missing one fails the run before any transform with
+   `broke external feed: missing [...]; expected [...], found [...]`. Extra CSV columns are ignored with a warning.
 3. **Typed projection.** All values are read as text, then cast to the declared types (`integer`,
    `string`, `number`). A value that cannot be cast is quarantined with the rule `<col> type`.
 4. **Row rules.** The ACL contract's `required` flags, `pattern` and `minimum`/`maximum` are checked

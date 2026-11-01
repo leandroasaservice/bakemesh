@@ -57,8 +57,8 @@ graph LR
 
 `product_affinity` is read inside the domain only, by `next_cookie`. Recommendations reads
 `catalog.products` at major 1, which is `deprecated` (v2 is active), so each run of either product
-prints `meshkit: warning: catalog.products v1.0.0 is deprecated; superseded by
-catalog/products/contracts/products.v2.odcs.yaml`. Marketing already reads v2. Every input is read
+prints
+`meshkit: warning: catalog.products v1.0.0 is deprecated; superseded by catalog/products/contracts/products.v2.odcs.yaml`. Marketing already reads v2. Every input is read
 only through the upstream contract: meshkit exposes only the columns the contract declares and fails the
 run before any transform if the table does not honour it.
 

@@ -78,8 +78,8 @@ No column is declared `pii: true`.
 ## Data quality in action
 
 - `quarantine_threshold_pct` is 0, so one row breaking a row rule (a null in a required column,
-  `shared_customers` below 1, `confidence` outside 0..1) fails the run with `broke quarantine
-  threshold` and nothing is published. A duplicate (`product_id`, `paired_product_id`) fails it with
+  `shared_customers` below 1, `confidence` outside 0..1) fails the run with
+  `broke quarantine threshold` and nothing is published. A duplicate (`product_id`, `paired_product_id`) fails it with
   `broke primary key`. The transform must also return exactly the four declared columns, in the
   declared type families (`broke column set` / `broke column type`).
 - Expected on the sample data: **30 rows** (6 cookies, so all 6 x 5 ordered pairs occur) and 0

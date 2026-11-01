@@ -95,10 +95,9 @@ No column is declared `pii: true`.
   as their most-bought cookie; 36 of them get a suggestion).
 - **An upstream column disappears.** The run stops before the transform, naming the upstream id,
   version, object and column, with the input name as the port, for example
-  `meshkit: next_cookie.products [...products.v1.odcs.yaml] broke input conformance: upstream
-  catalog.products v1.0.0 object products: column product_name is missing`. The same applies to
-  `transactions` and, in the same domain, to `product_affinity` (`upstream recommendations.product_affinity
-  v1.0.0 object product_affinity: column ... is missing`). The
+  `meshkit: next_cookie.products [...products.v1.odcs.yaml] broke input conformance: upstream catalog.products v1.0.0 object products: column product_name is missing`. The same applies to
+  `transactions` and, in the same domain, to `product_affinity`
+  (`upstream recommendations.product_affinity v1.0.0 object product_affinity: column ... is missing`). The
   [upstream-break demo](../../docs/demos.md#upstream-break) exercises this on `product_affinity`'s
   `products` input; the mechanism for `next_cookie` is the same code path, not a separate demo.
   The published table stays as it was.
