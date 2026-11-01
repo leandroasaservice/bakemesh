@@ -1,6 +1,6 @@
 # discoverability proofs
 
-**HEAD**: c2a16c0
+**HEAD**: bcc97d2
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 141 pass, 0 fail
@@ -168,7 +168,7 @@ tests/integration/test_audit.py: 6 warnings
     rows = cur.fetch_arrow_table()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-====================== 348 passed, 592 warnings in 22.23s ======================
+====================== 348 passed, 592 warnings in 22.57s ======================
 ```
 
 `Run mesh` - exit 0
@@ -188,7 +188,7 @@ tests/test_mesh.py::test_taskfile_discover_find_and_show_wrap_meshportal PASSED 
 tests/test_mesh.py::test_taskfile_portal_builds_then_opens_the_page PASSED [ 96%]
 tests/test_mesh.py::test_task_up_from_clean_exits_0_and_runs_setup_generators_then_the_products_in_bh15_order PASSED [100%]
 
-============================= 32 passed in 23.55s ==============================
+============================= 32 passed in 24.27s ==============================
 ```
 
 `Run portal` - exit 0
@@ -250,7 +250,7 @@ task: [breaking] uv run python -m meshkit.versioning --ref f2a4ae8
 ├────────┼────────────────────────────────────────────┼───────┼─────────┤
 │ passed │ Data contract is valid against ODCS v3.1.0 │       │         │
 ╰────────┴────────────────────────────────────────────┴───────┴─────────╯
-🟢 Data contract is valid. Ran 1 checks. Took 0.080594 seconds.
+🟢 Data contract is valid. Ran 1 checks. Took 0.077348 seconds.
 task: [lint:python] uv run ruff format --check .
 task: [lint:python] uv run ruff check .
 task: [lint:sql] uv run sqlfluff lint */*/transform/*/*.sql
@@ -272,8 +272,8 @@ done
 `uv sync --all-packages --locked` - exit 0
 
 ```
-Resolved 99 packages in 5ms
-Checked 93 packages in 57ms
+Resolved 99 packages in 6ms
+Checked 93 packages in 2ms
 ```
 
 `uv run python -m meshportal --help` - exit 0

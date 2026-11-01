@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>Lineage Graph Sample</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: the portal's single column (64rem) under a bakery awning; the graph breaks out wider (90rem) with its panel.
+   Colour: flour cream and crust brown for the page, five pastry colours for the domains (hue + tint each).
+   Type: system faces only (the portal runs local): an old-style serif for the menu headings, the system sans for text. */
+:root {
+  --bg: #FBF8F3; --surface: #FFFFFF; --text: #231F1A; --muted: #6A6157; --line: #DDD5C8;
+  --accent: #8A4B12; --accent-bg: #F6E8D6; --code-bg: #F1ECE3;
+  --d1-hue: #B7791F; --d1-tint: #F7E7C6; --d2-hue: #B4405E; --d2-tint: #F6DDE3;
+  --d3-hue: #5F7F2E; --d3-tint: #E4EDD3; --d4-hue: #2F8273; --d4-tint: #D6EDE8;
+  --d5-hue: #4A5A9A; --d5-tint: #DEE2F2;
+  --ok: #2D6A3E; --bad: #9A3412;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17140F; --surface: #211D16; --text: #ECE5D8; --muted: #A39A8A; --line: #3A342A;
+    --accent: #E8B074; --accent-bg: #3A2C1A; --code-bg: #2A251C;
+    --d1-hue: #E3B15A; --d1-tint: #3A2D14; --d2-hue: #E7839C; --d2-tint: #3B1D25;
+    --d3-hue: #A9C77A; --d3-tint: #26301A; --d4-hue: #7FCDBE; --d4-tint: #173029;
+    --d5-hue: #9DA9E0; --d5-tint: #1F2440;
+    --ok: #7FCF93; --bad: #F0A070;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17140F; --surface: #211D16; --text: #ECE5D8; --muted: #A39A8A; --line: #3A342A;
+  --accent: #E8B074; --accent-bg: #3A2C1A; --code-bg: #2A251C;
+  --d1-hue: #E3B15A; --d1-tint: #3A2D14; --d2-hue: #E7839C; --d2-tint: #3B1D25;
+  --d3-hue: #A9C77A; --d3-tint: #26301A; --d4-hue: #7FCDBE; --d4-tint: #173029;
+  --d5-hue: #9DA9E0; --d5-tint: #1F2440;
+  --ok: #7FCF93; --bad: #F0A070;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); overflow-wrap: anywhere; }
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; }
+a { color: var(--accent); }
+code { font: 0.85em/1.45 var(--mono); background: var(--code-bg); border-radius: 3px; padding: 0.05em 0.3em; }
+.wrap {
+  max-width: 64rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, select { font: inherit; color: var(--text); }
+button {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; cursor: pointer;
+  font-size: 0.88rem;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- the awning: crust and cream stripes with a scalloped edge, the shopfront of a bakery --- */
+.awning {
+  height: 34px; position: relative;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 32px, var(--accent-bg) 32px 64px);
+}
+.awning::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px;
+  background:
+    radial-gradient(circle at 16px 0, var(--accent) 15px, transparent 16px) 0 0 / 64px 12px repeat-x,
+    radial-gradient(circle at 48px 0, var(--accent-bg) 15px, transparent 16px) 0 0 / 64px 12px repeat-x;
+}
+.top { padding-block: 30px 14px; display: grid; gap: 6px; }
+.top h1 { font: 600 2.1rem/1.1 var(--display); letter-spacing: 0.01em; text-wrap: balance; }
+.top .built { color: var(--muted); font-size: 0.9rem; }
+.sample-note { color: var(--muted); font-size: 0.88rem; max-width: 70ch; }
+.theme { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; width: max-content; }
+.theme button { border: 0; border-radius: 0; padding: 2px 12px; font-size: 0.82rem; }
+.theme button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
+/* --- the bar --- */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); border-block: 1px solid var(--line); }
+.bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-block: 10px; }
+.bar input[type="search"] {
+  flex: 1 1 100%; min-width: 0; padding: 9px 14px; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 999px;
+}
+.bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.bar select { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; max-width: 11rem; }
+.bar output { margin-left: auto; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+
+/* --- section heads: menu headings with a short crust rule --- */
+section.block { padding-block: 24px 6px; display: grid; gap: 12px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.head h2 { font: 600 1.45rem/1.2 var(--display); }
+.head h2::after { content: ""; display: block; width: 2.2rem; height: 3px; border-radius: 2px; background: var(--accent); margin-top: 4px; }
+.head .hint { color: var(--muted); font-size: 0.86rem; }
+
+/* --- the lineage graph: baking paper --- */
+.wide { --wide: min(90rem, calc(100vw - 32px)); width: var(--wide); margin-left: calc((100% - var(--wide)) / 2); }
+.lineage { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 12px; align-items: start; }
+.graph-box {
+  position: relative; min-width: 0; height: 38rem; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--line) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+#cy { position: absolute; inset: 0; }
+.graph-box canvas.under { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.graph-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 2; }
+.graph-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); z-index: 1; background: var(--surface); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 2px solid transparent; }
+.dot.hollow { background: var(--surface); border: 2px dashed var(--muted); }
+.diamond { width: 10px; height: 10px; transform: rotate(45deg); background: var(--muted); display: inline-block; margin: 0 2px; }
+.dot.faded { background: var(--muted); opacity: 0.35; }
+.bub { width: 22px; height: 15px; border-radius: 60% 40% 55% 45% / 55% 60% 40% 45%; display: inline-block; border: 1.5px solid; }
+
+/* --- the panel: a recipe card --- */
+.panel {
+  min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 16px 18px; display: grid; gap: 12px; font-size: 0.92rem;
+  border-top: 6px solid var(--panel-hue, var(--accent));
+}
+.panel .placeholder { color: var(--muted); }
+.panel-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.panel h3 { font: 600 1.2rem/1.2 var(--display); text-wrap: balance; }
+.id { font: 0.8rem/1.4 var(--mono); color: var(--muted); }
+.panel dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; }
+.panel dt { color: var(--muted); }
+.panel ul, .card ul { padding-left: 0; list-style: none; display: grid; gap: 4px; margin: 0; }
+.panel .entry { text-align: left; padding: 1px 10px; font: 0.82rem var(--mono); }
+.panel .ext-entry { font: 0.82rem var(--mono); color: var(--muted); }
+.as { color: var(--muted); font-size: 0.8rem; }
+.panel .open { font-weight: 600; }
+.perforation { border: 0; border-top: 2px dashed var(--line); margin: 0; }
+.sub { font: 600 0.74rem/1 var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+
+/* --- tags: price tags with a punched hole --- */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  font-size: 0.74rem; letter-spacing: 0.03em; padding: 1px 9px 1px 17px; border-radius: 4px 999px 999px 4px;
+  border: 1px solid var(--line); color: var(--muted); position: relative; background: var(--surface);
+}
+.tag::before {
+  content: ""; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -3px;
+  border-radius: 50%; background: var(--bg); border: 1px solid currentColor;
+}
+.tag.domain { background: var(--tag-tint); border-color: var(--tag-hue); color: var(--text); }
+.tag.active { color: var(--ok); border-color: var(--ok); }
+.tag.deprecated { color: var(--bad); border-color: var(--bad); border-style: dashed; }
+.fresh { color: var(--ok); }
+.stale { color: var(--bad); }
+
+/* --- the cards: recipe cards on the counter --- */
+.cards { display: grid; gap: 24px; padding-bottom: 32px; }
+.dom-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.dom-head h3 { font: 600 1.25rem/1.2 var(--display); text-transform: capitalize; }
+.dom-head .dot { width: 14px; height: 14px; }
+.dom-head .n { color: var(--muted); font-size: 0.85rem; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+  display: grid; gap: 8px; align-content: start; scroll-margin-top: 8rem; min-width: 0;
+  border-top: 5px solid var(--card-hue, var(--line));
+}
+.card.flash { box-shadow: 0 0 0 3px var(--accent-bg); border-color: var(--accent); }
+.card h4 { font: 600 1.08rem/1.25 var(--display); }
+.card p { font-size: 0.9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card ul { font-size: 0.82rem; gap: 2px; }
+
+/* --- palette table --- */
+.palette-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table.palette { border-collapse: collapse; width: 100%; font-size: 0.86rem; min-width: 62rem; overflow-wrap: normal; }
+.palette th, .palette td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.palette th { white-space: nowrap; font-weight: 600; color: var(--muted); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.palette tr.group th { background: var(--code-bg); color: var(--text); text-transform: none; letter-spacing: 0; font: 600 0.95rem var(--display); }
+.cell { display: inline-flex; align-items: center; gap: 4px; }
+.cell input[type="color"] { width: 28px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; cursor: pointer; }
+.cell input[type="text"] { width: 6.2rem; font: 0.8rem var(--mono); padding: 2px 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.cell input[type="text"].invalid { border-color: var(--bad); }
+.palette input.name { width: 9rem; padding: 2px 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+.ratio { font: 0.78rem var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ratio.pass { color: var(--ok); }
+.ratio.fail { color: var(--bad); font-weight: 600; }
+.palette-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.palette-actions .note { color: var(--muted); font-size: 0.85rem; }
+textarea#export {
+  width: 100%; min-height: 15rem; font: 0.8rem/1.45 var(--mono); padding: 10px; resize: vertical; margin-bottom: 48px;
+  background: var(--code-bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+}
+
+@media (max-width: 760px) {
+  .lineage { grid-template-columns: minmax(0, 1fr); }
+  .graph-box { height: 28rem; }
+  .top h1 { font-size: 1.7rem; }
+}
+</style>
+<style id="palette-override"></style>
+
+<div class="awning" aria-hidden="true"></div>
+<header class="wrap top">
+  <h1>Mesh portal</h1>
+  <p class="built" id="built"></p>
+  <p class="sample-note">A sample of the planned portal, drawn from the mesh's real contracts. The search here is a simple word match; the portal keeps its ranked search. The portal inlines Cytoscape.js so it runs from disk with no network; this sample loads the same version from a CDN.</p>
+  <div class="theme" role="group" aria-label="Colour scheme">
+    <button type="button" data-theme-set="" aria-pressed="true">System</button>
+    <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  </div>
+</header>
+
+<div class="bar" role="search">
+  <div class="wrap">
+    <input id="q" type="search" placeholder="Search products  ( / )" aria-label="Search products" autocomplete="off" spellcheck="false">
+    <label>Domain <select id="domain"><option value="">All domains</option></select></label>
+    <label>Status <select id="status"><option value="">Any status</option><option value="active">active</option><option value="deprecated">deprecated</option></select></label>
+    <output id="count" aria-live="polite"></output>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="block" aria-labelledby="lineage-title">
+    <div class="head">
+      <h2 id="lineage-title">Lineage</h2>
+      <span class="hint">Hover a product for its neighbours, select it for its whole chain, or select a bubble for its domain. Drag a product or a whole domain and the rest follows. Pinch or Ctrl + scroll to zoom.</span>
+    </div>
+    <div class="lineage wide">
+      <div class="graph-box">
+        <canvas id="bubbles" class="under" aria-hidden="true"></canvas>
+        <div id="cy" aria-label="Lineage graph"></div>
+        <div class="graph-tools">
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="fit">Fit</button>
+          <button type="button" id="reset-layout">Reset layout</button>
+        </div>
+        <div class="graph-empty" id="graph-empty" hidden>No product matches.</div>
+      </div>
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+    <div class="legend wide" id="legend"></div>
+  </section>
+
+  <section class="block" aria-labelledby="cards-title">
+    <div class="head"><h2 id="cards-title">Products</h2></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="block" aria-labelledby="palette-title">
+    <div class="head">
+      <h2 id="palette-title">Palette</h2>
+      <span class="hint">Change a colour with its swatch or type a hex code; the whole page follows as you type. Switch the scheme at the top for the other half.</span>
+    </div>
+    <div class="palette-wrap"><table class="palette" id="palette"></table></div>
+    <div class="palette-actions">
+      <button type="button" id="copy">Copy hex codes</button>
+      <button type="button" id="reset">Reset to the plan's colours</button>
+      <span class="note" id="copy-note">Contrast: label text on a tint needs 4.5:1, a hue against the surface 3:1.</span>
+    </div>
+    <textarea id="export" readonly aria-label="Hex codes to paste back"></textarea>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.4/cytoscape.min.js"></script>
+<script id="mesh" type="application/json">{"built_at": "2026-11-01 15:51:49", "cards": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "name": "Ingredient sources", "status": "active", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per supplier and ingredient: which supplier can provide which ingredient, where it comes from and whether Catalog has approved that supplier. It is Catalog's own model of where ingredients come from.", "pii": false, "ports": [{"port": "ingredients.ingredient_sources", "freshness": "fresh"}], "reads": [{"key": null, "id": "catalog.supplier-feed", "version": "1.0.0", "input": "supplier_feed", "external": true}], "read_by": [{"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "ingredients"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "ingredients"}], "text": "catalog.ingredients ingredient sources one row per supplier and ingredient: which supplier can provide which ingredient, where it comes from and whether catalog has approved that supplier. it is catalog's own model of where ingredients come from. join on ingredient_name to find the approved suppliers of an ingredient. the cookie menu and procurement's supply risk both read it. only the supplier's name, origin city and continent and catalog's approval are published; the rest of the supplier feed is not. feed rows that break a rule are quarantined and absent. source-aligned supplier ingredient approval ingredients.ingredient_sources which supplier can provide which ingredient, and whether catalog approved them. supplier_id identifier of the supplier, as the supplier's feed numbers it. ingredient_name name of the ingredient in lower case with surrounding spaces trimmed, as recipes spell it. supplier_name name of the supplier. origin_continent continent the supply comes from, as given in the supplier's feed. origin_city city the supply comes from, as given in the supplier's feed; may be empty. is_approved true when catalog has approved this supplier for this ingredient, false otherwise."}, {"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "name": "Cookie menu", "status": "deprecated", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per cookie on the cookie menu, with its name, its price in decimal US dollars and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.", "pii": false, "ports": [{"port": "products.products", "freshness": "fresh"}, {"port": "products.recipe_lines", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "products"}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "products"}], "text": "catalog.products cookie menu one row per cookie on the cookie menu, with its name, its price in decimal us dollars and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie. deprecated: new consumers should read products v2, which publishes the same cookies. both versions come from the same run. availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. source-aligned menu cookies products.products one row per cookie on the menu, with its price in us dollars and whether it can be baked today. product_id catalog's identifier for the cookie, in the form ck-001. product_name name of the cookie as shown on the menu; the tills record their sales by this name. unit_price price of one cookie in decimal us dollars, to two decimals. is_available true when every ingredient in the cookie's recipe has at least one approved supplier, so it can be baked today. products.recipe_lines which ingredients go into which cookie. product_id identifier of the cookie the recipe line belongs to, as in the products table. ingredient_name name of an ingredient used in the cookie's recipe, spelled as in the ingredient sources."}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "name": "Cookie menu", "status": "active", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.", "pii": false, "ports": [{"port": "products_v2.products", "freshness": "fresh"}, {"port": "products_v2.recipe_lines", "freshness": "fresh"}], "reads": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "input": "ingredients", "external": false}], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "products"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "products"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "recipe_lines"}], "text": "catalog.products cookie menu one row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie. the active version: prices are whole cents, so 350 means 3.50 us dollars. join recipe_lines.ingredient_name to the ingredient sources to see who supplies each ingredient. availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. prices are in us dollars only, with no currency column. source-aligned menu cookies price products_v2.products one row per cookie on the menu, with its price in cents and whether it can be baked today. product_id catalog's identifier for the cookie, in the form ck-001. product_name name of the cookie as shown on the menu; the tills record their sales by this name. unit_price_cents price of one cookie in integer us cents, so 350 means 3.50 dollars. is_available true when every ingredient in the cookie's recipe has at least one approved supplier, so it can be baked today. products_v2.recipe_lines which ingredients go into which cookie. product_id identifier of the cookie the recipe line belongs to, as in the products table. ingredient_name name of an ingredient used in the cookie's recipe, spelled as in the ingredient sources."}, {"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "name": "Campaign audience", "status": "active", "domain": "marketing", "owners": ["marketing-team"], "purpose": "One row per customer the campaign writes to: a customer who accepted marketing and has a suggested next cookie, with that cookie's name and price as the offer and the franchise they buy from most. It holds their first name and email address, so it is restricted.", "pii": true, "ports": [{"port": "campaign_audience.campaign_audience", "freshness": "fresh"}], "reads": [{"key": "ordering.customers@1.0.0", "id": "ordering.customers", "version": "1.0.0", "input": "customers", "external": false}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "input": "franchises", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "next_cookie", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "products", "external": false}], "read_by": [{"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "input": "campaign_audience"}], "text": "marketing.campaign_audience campaign audience one row per customer the campaign writes to: a customer who accepted marketing and has a suggested next cookie, with that cookie's name and price as the offer and the franchise they buy from most. it holds their first name and email address, so it is restricted. send the offer for offer_product_id to the email address, greeting the customer by first_name. home_franchise_id joins to franchises. only customers with marketing_opt_in true and a suggested cookie appear, so it is not a list of all customers. the home franchise is the one with the most of the customer's sales, ties going to the lowest franchise id. aggregate marketing campaign audience offer campaign_audience.campaign_audience one row per opted-in customer with a suggested next cookie, with the offer and the home franchise. customer_id unique identifier of the customer, as in ordering.customers. first_name the customer's first name, from ordering.customers, used to greet them in the campaign. email the customer's email address, from ordering.customers; the campaign is sent to it. home_franchise_id identifier of the franchise where the customer made most of their purchases. home_franchise_name name of the customer's home franchise. offer_product_id identifier of the cookie offered to the customer, their suggested next cookie. offer_product_name name of the offered cookie, from the cookie menu. offer_price_cents price of the offered cookie in integer cents, from the cookie menu. score strength of the suggestion, from 0 to 1, carried over from the next cookie product."}, {"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "name": "Franchise campaign summary", "status": "active", "domain": "marketing", "owners": ["marketing-team"], "purpose": "One row per franchise: how many campaign audience members call it their home franchise, and which offer is made most often there. Every franchise appears, including those with no audience. It holds no personal data.", "pii": false, "ports": [{"port": "franchise_campaign_summary.franchise_campaign_summary", "freshness": "fresh"}], "reads": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "campaign_audience", "external": false}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "input": "franchises", "external": false}], "read_by": [], "text": "marketing.franchise_campaign_summary franchise campaign summary one row per franchise: how many campaign audience members call it their home franchise, and which offer is made most often there. every franchise appears, including those with no audience. it holds no personal data. join franchise_id to franchises. a franchise with an audience_size of 0 has no top offer. counts only the campaign audience, so it says nothing about a franchise's sales. ties between offers go to the alphabetically first product name. aggregate marketing campaign franchise franchise_campaign_summary.franchise_campaign_summary one row per franchise with its campaign audience size and its most frequent offer. franchise_id unique identifier of the franchise, as in franchises. franchise_name name of the franchise. audience_size number of campaign audience members whose home franchise this is, 0 when there are none. top_offer_product_name name of the cookie most often offered to this franchise's audience; empty when the audience is empty."}, {"key": "ordering.customers@1.0.0", "id": "ordering.customers", "version": "1.0.0", "name": "Customers", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per customer who has bought at a till: their name, contact details, city and country, and whether they accept marketing. It is the register of the customers the Bakehouse sells to.", "pii": true, "ports": [{"port": "customers.customers", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "customers"}], "text": "ordering.customers customers one row per customer who has bought at a till: their name, contact details, city and country, and whether they accept marketing. it is the register of the customers the bakehouse sells to. join customer_id to the customer_id of transactions. check marketing_opt_in before using a customer for marketing. other domains read the restricted columns only as digests; the campaign audience is granted them in clear. holds personal data, so most identifying columns are restricted. a customer whose email address is malformed is quarantined and missing from the table. source-aligned customer personal-data marketing customers.customers one row per customer who has bought at a till, and whether they accept marketing. customer_id unique identifier of the customer, assigned by the till. first_name the customer's first name, as given at the till. last_name the customer's last name, as given at the till. email the customer's email address; campaigns are sent to it. phone the customer's phone number, when they gave one. postal_code the customer's postal code; with city, it narrows them down to a few households. city city the customer lives in. country country the customer lives in. marketing_opt_in true when the customer has agreed to receive marketing, false otherwise."}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "name": "Franchises", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. It is the reference list of where the tills are, and holds no personal data.", "pii": false, "ports": [{"port": "franchises.franchises", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "franchises"}, {"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "input": "franchises"}], "text": "ordering.franchises franchises one row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. it is the reference list of where the tills are, and holds no personal data. join franchise_id to the franchise_id of transactions, or to the home franchise of the campaign audience. size is a category (s, m, l or xl), not a headcount or a sales figure. source-aligned franchise location franchises.franchises one row per franchise with a till, with its location and size. franchise_id unique identifier of the franchise, a positive whole number. franchise_name trading name of the franchise, in the form bakehouse followed by its city. city city where the franchise's till is. district district, state or province of the franchise's city; may be empty. country country the franchise is in. size size category of the franchise: s, m, l or xl. longitude longitude of the franchise in decimal degrees, from -180 to 180. latitude latitude of the franchise in decimal degrees, from -90 to 90."}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "name": "Transactions", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh.", "pii": true, "ports": [{"port": "transactions.transactions", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "transactions"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "transactions"}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "transactions"}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "transactions"}], "text": "ordering.transactions transactions one row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. it is the sales ledger of the mesh. join customer_id to customers and franchise_id to franchises. the cookie is recorded by product_name, not by product id, so join it to the cookie menu on name. prices are in decimal us dollars and total_price equals quantity times unit_price on every row. only the last four digits of the payment card are published. a sale with a quantity below 1 is quarantined and absent. source-aligned sales payments transactions.transactions one row per sale at a till, with the cookie sold by name. transaction_id unique identifier of the sale. customer_id identifier of the customer who bought, as in customers. franchise_id identifier of the franchise whose till made the sale, as in franchises. transacted_at date and time of the sale, as recorded by the till. product_name name of the cookie sold; the till records the name, not catalog's product id. quantity number of cookies sold in this sale, at least 1. unit_price price of one cookie at the till, in us dollars. total_price price of the whole sale in us dollars, quantity times unit_price. payment_method how the sale was paid: visa, mastercard or amex. card_last4 the last four digits of the payment card; the rest never leaves the till."}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "name": "Supply risk", "status": "active", "domain": "procurement", "owners": ["procurement-team"], "purpose": "How exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an ingredient with one approved supplier or none. product_risk has one row per cookie on the menu and ingredient_exposure one row per recipe line.", "pii": false, "ports": [{"port": "supply_risk.product_risk", "freshness": "fresh"}, {"port": "supply_risk.ingredient_exposure", "freshness": "fresh"}], "reads": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "input": "ingredients", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "products", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "recipe_lines", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}], "read_by": [], "text": "procurement.supply_risk supply risk how exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an ingredient with one approved supplier or none. product_risk has one row per cookie on the menu and ingredient_exposure one row per recipe line. start from risk_level in product_risk (blocked, single_source or diversified), then join ingredient_exposure on product_id to see which ingredient causes it. revenue is in integer cents. revenue is summed over every sale in the ledger, with no time window, and sales are matched to the menu by cookie name. supply is judged only by supplier approval in catalog's feed; stock levels and lead times are not considered. aggregate supply supplier risk supply_risk.product_risk one row per cookie on the menu, with its supply risk and the revenue the tills took on it. product_id identifier of the cookie, as in the cookie menu. product_name name of the cookie on the menu. is_available whether catalog marks the cookie as available, copied from the cookie menu. ingredient_count number of ingredients in the cookie's recipe. blocked_ingredients number of the recipe's ingredients that have no approved supplier. single_source_ingredients number of the recipe's ingredients that have exactly one approved supplier. risk_level blocked if any ingredient has no approved supplier, otherwise single_source if any has exactly one, otherwise diversified. sales_count number of sales of the cookie in the tills' ledger. units_sold total quantity of the cookie sold across those sales. revenue_cents revenue the tills took on the cookie, in integer cents. revenue_at_risk_cents revenue in integer cents that depends on a blocked or single-source ingredient: all of revenue_cents unless the cookie is diversified, otherwise 0. supply_risk.ingredient_exposure one row per recipe line, with the approved supply behind that ingredient. product_id identifier of the cookie whose recipe uses the ingredient. ingredient_name name of the ingredient in the recipe line. approved_suppliers number of approved suppliers that can provide the ingredient. unapproved_suppliers number of suppliers of the ingredient that catalog has not approved. approved_origin_continents number of distinct origin continents among the approved suppliers. supply_status blocked with no approved supplier, single_source with exactly one, diversified with two or more."}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "name": "Next cookie", "status": "active", "domain": "recommendations", "owners": ["recommendations-team"], "purpose": "One row per customer for whom a next cookie to try was found: the available cookie they have never bought that is most often bought with the cookie they bought most, with its score. A customer for whom no such cookie exists gets no row.", "pii": false, "ports": [{"port": "next_cookie.next_cookie", "freshness": "fresh"}], "reads": [{"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}, {"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "input": "products", "external": false}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "product_affinity", "external": false}], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "next_cookie"}], "text": "recommendations.next_cookie next cookie one row per customer for whom a next cookie to try was found: the available cookie they have never bought that is most often bought with the cookie they bought most, with its score. a customer for whom no such cookie exists gets no row. join customer_id to customers and product_id to the cookie menu. score is the affinity confidence between basis_product_id and the suggested cookie. the campaign audience reads this table. suggests one cookie per customer, from purchase history alone. aggregate recommendation suggestion cookies next_cookie.next_cookie one row per customer who has an available, untried cookie paired with their most-bought one. customer_id identifier of the customer the suggestion is for. product_id identifier of the suggested cookie, which is available and which this customer has never bought. basis_product_id identifier of the cookie this customer bought most, on which the suggestion is based. score affinity confidence between the basis cookie and the suggested one, from 0 to 1."}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "name": "Cookie affinity", "status": "active", "domain": "recommendations", "owners": ["recommendations-team"], "purpose": "One row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. It shows which cookies are bought together.", "pii": false, "ports": [{"port": "product_affinity.product_affinity", "freshness": "fresh"}], "reads": [{"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "input": "products", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}], "read_by": [{"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "product_affinity"}], "text": "recommendations.product_affinity cookie affinity one row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. it shows which cookies are bought together. confidence is the share of product_id's buyers who also bought paired_product_id. it is not symmetric, so the pairs (a, b) and (b, a) have different values. next_cookie builds on this table. counts distinct customers, not quantities, over every sale recorded, with no time window. sales of a cookie name that is not on the menu are ignored. aggregate recommendation affinity cookies product_affinity.product_affinity one row per ordered pair of different cookies bought by at least one common customer. product_id identifier of the first cookie of the pair. paired_product_id identifier of the second cookie of the pair, always different from product_id. shared_customers number of distinct customers who bought both cookies. confidence share of the first cookie's buyers who also bought the second, from 0 to 1."}], "domains": {"catalog": {"readme": "catalog/README.md", "description": "Catalog owns two things: what Bakehouse can buy and what it sells. It guards itself from the supplier's ingredient feed with an anti-corruption layer (ACL), and it publishes the cookie menu with a flag saying which cookies can be baked today. The owner of every contract in the domain is `catalog-team` (`team` with `role: owner`)."}, "marketing": {"readme": "marketing/README.md", "description": "Marketing builds the campaign: who to write to, what to offer them, and how big the campaign is at each franchise. It owns two data products and publishes them from `warehouse/marketing.duckdb`. It has no operational source data of its own: both are aggregate products, built from other domains' published tables."}, "ordering": {"readme": "ordering/README.md", "description": "Ordering publishes what the Bakehouse tills recorded: which franchises run a till, which customers bought at one, and every sale. It is a source-aligned domain: each product is a thin transform over the domain's own operational `till` schema, and the transform renames the till's vocabulary into the published one. The owner of all three contracts is the team `ordering-team` (`team: [{username: ordering-team, role: owner}]`)."}, "procurement": {"readme": "procurement/README.md", "description": "Procurement watches the supply behind the menu: which cookies depend on an ingredient with one approved supplier or none, and how much of the tills' revenue that puts at risk. It owns no source data: its product is an aggregate product, built from Catalog's and Ordering's published tables, and nothing reads it yet."}, "recommendations": {"readme": "recommendations/README.md", "description": "Recommendations correlates what the other domains publish. It learns which cookies are bought together and suggests each customer one cookie they have not tried. It owns no source data: both are aggregate products, built from products published by Catalog and Ordering, and are read in turn by Marketing."}}}</script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const MESH = JSON.parse($("mesh").textContent);
+  const cards = MESH.cards;
+  const byKey = new Map(cards.map((c) => [c.key, c]));
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const STORE = "lineage-sample-palette-v1";
+
+  /* --- the palette ------------------------------------------------------------------------------------------------ */
+
+  const DEFAULT = {
+    names: ["wheat crust", "raspberry jam", "pistachio", "mint icing", "blueberry"],
+    light: {
+      page: { bg: "#FBF8F3", surface: "#FFFFFF", text: "#231F1A", muted: "#6A6157", line: "#DDD5C8", accent: "#8A4B12", "accent-bg": "#F6E8D6" },
+      d: [["#B7791F", "#F7E7C6"], ["#B4405E", "#F6DDE3"], ["#5F7F2E", "#E4EDD3"], ["#2F8273", "#D6EDE8"], ["#4A5A9A", "#DEE2F2"]],
+    },
+    dark: {
+      page: { bg: "#17140F", surface: "#211D16", text: "#ECE5D8", muted: "#A39A8A", line: "#3A342A", accent: "#E8B074", "accent-bg": "#3A2C1A" },
+      d: [["#E3B15A", "#3A2D14"], ["#E7839C", "#3B1D25"], ["#A9C77A", "#26301A"], ["#7FCDBE", "#173029"], ["#9DA9E0", "#1F2440"]],
+    },
+  };
+  const PAGE_TOKENS = [
+    ["bg", "page background (flour)"], ["surface", "graph, cards, panel"], ["text", "text"], ["muted", "secondary text"],
+    ["line", "borders, baking-paper dots"], ["accent", "awning, links, heading rule"], ["accent-bg", "awning cream, tints"],
+  ];
+  let pal = load();
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (saved && saved.light && saved.dark && saved.names) return saved;
+    } catch (e) { /* no storage: start from the plan */ }
+    return structuredClone(DEFAULT);
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(pal)); } catch (e) { /* fine without it */ } }
+
+  function tokenBlock(s) {
+    const lines = Object.entries(s.page).map(([k, v]) => `--${k}: ${v};`);
+    s.d.forEach(([hue, tint], i) => lines.push(`--d${i + 1}-hue: ${hue};`, `--d${i + 1}-tint: ${tint};`));
+    return lines.join(" ");
+  }
+  function applyPalette() {
+    $("palette-override").textContent =
+      `:root { ${tokenBlock(pal.light)} }\n` +
+      `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${tokenBlock(pal.dark)} } }\n` +
+      `:root[data-theme="dark"] { ${tokenBlock(pal.dark)} }`;
+    save();
+    restyle();
+    renderLegend();
+    renderExport();
+    renderRatios();
+  }
+
+  function lum(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255]
+      .map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  }
+  function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+
+  /* --- the graph rules (what graph.js will hold) --------------------------------------------------------------- */
+
+  const domains = [...new Set(cards.map((c) => c.domain))].sort();
+  const slotOf = (domain) => domains.indexOf(domain) % 5;
+
+  const graph = { nodes: [], edges: [] };
+  for (const c of cards) {
+    graph.nodes.push({ key: c.key, label: `${c.id.slice(c.domain.length + 1)} v${c.version}`, domain: c.domain, status: c.status, external: false });
+  }
+  const externals = new Map();
+  for (const c of cards) {
+    for (const r of c.reads) {
+      const source = r.key || `${r.id}@${r.version}`;
+      if (!r.key && !externals.has(source)) {
+        externals.set(source, { id: r.id, version: r.version, readBy: [] });
+        graph.nodes.push({ key: source, label: `${r.id} v${r.version}`, domain: null, status: null, external: true });
+      }
+      if (!r.key) externals.get(source).readBy.push({ key: c.key, id: c.id, version: c.version, input: r.input });
+      graph.edges.push({ source, target: c.key, input: r.input });
+    }
+  }
+  const nodeByKey = new Map(graph.nodes.map((n) => [n.key, n]));
+  const degree = new Map(graph.nodes.map((n) => [n.key, 0]));
+  for (const e of graph.edges) { degree.set(e.source, degree.get(e.source) + 1); degree.set(e.target, degree.get(e.target) + 1); }
+
+  // The matches, their direct neighbours as context, the edges that touch a match.
+  function visible(matchKeys) {
+    const matches = new Set(matchKeys);
+    const context = new Set();
+    const edges = new Set();
+    graph.edges.forEach((e, i) => {
+      const s = matches.has(e.source), t = matches.has(e.target);
+      if (!s && !t) return;
+      edges.add(i);
+      if (!s) context.add(e.source);
+      if (!t) context.add(e.target);
+    });
+    return { matches, context, edges };
+  }
+
+  // Everything upstream and downstream of a node, and only the edges on paths through it.
+  function chain(key) {
+    const grow = (from, to) => {
+      const seen = new Set([key]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const e of graph.edges) if (seen.has(e[from]) && !seen.has(e[to])) { seen.add(e[to]); grew = true; }
+      }
+      return seen;
+    };
+    const up = grow("target", "source"), down = grow("source", "target");
+    const edges = new Set();
+    graph.edges.forEach((e, i) => {
+      if ((up.has(e.source) && up.has(e.target)) || (down.has(e.source) && down.has(e.target))) edges.add(i);
+    });
+    return { nodes: new Set([...up, ...down]), edges };
+  }
+
+  // A domain's products, every edge into or out of them, and the nodes at the other ends.
+  function domainChain(domain) {
+    const members = new Set(graph.nodes.filter((n) => n.domain === domain).map((n) => n.key));
+    const nodes = new Set(members);
+    const edges = new Set();
+    graph.edges.forEach((e, i) => {
+      if (!members.has(e.source) && !members.has(e.target)) return;
+      edges.add(i); nodes.add(e.source); nodes.add(e.target);
+    });
+    return { nodes, edges };
+  }
+
+  // Where a node starts: rows by lineage depth, domains side by side. The forces take it from there.
+  const depth = new Map();
+  (function () {
+    const visit = (key, seen) => {
+      if (depth.has(key)) return depth.get(key);
+      if (seen.has(key)) return 0;
+      seen.add(key);
+      const ups = graph.edges.filter((e) => e.target === key).map((e) => visit(e.source, seen) + 1);
+      const d = ups.length ? Math.max(...ups) : 0;
+      depth.set(key, d);
+      return d;
+    };
+    for (const n of graph.nodes) visit(n.key, new Set());
+  })();
+  const groupOf = (n) => (n.external ? `x:${n.key}` : `d:${n.domain}`);
+  const groupRank = new Map();
+  for (const n of graph.nodes) {
+    const g = groupOf(n);
+    if (!groupRank.has(g)) groupRank.set(g, []);
+    groupRank.get(g).push(depth.get(n.key));
+  }
+  const groupDepth = new Map([...groupRank].map(([g, ds]) => [g, ds.reduce((a, b) => a + b, 0) / ds.length]));
+  for (const [g, ds] of groupRank) groupRank.set(g, Math.floor(ds.reduce((a, b) => a + b, 0) / ds.length));
+
+  function seeds(keys) {
+    const STEP = 150, GROUP_GAP = 220, ROW = 230;
+    const rows = new Map();
+    const groups = new Map();
+    for (const k of keys) {
+      const g = groupOf(nodeByKey.get(k));
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push(k);
+    }
+    for (const [g, ks] of groups) {
+      const r = groupRank.get(g);
+      if (!rows.has(r)) rows.set(r, []);
+      ks.sort((a, b) => depth.get(a) - depth.get(b) || a.localeCompare(b));
+      rows.get(r).push([g, ks]);
+    }
+    const pos = {};
+    [...rows.keys()].sort((a, b) => a - b).forEach((r, ri) => {
+      const row = rows.get(r).sort((a, b) => a[0].localeCompare(b[0]));
+      const width = row.reduce((w, [, ks]) => w + (ks.length - 1) * STEP, 0) + GROUP_GAP * (row.length - 1);
+      let x = -width / 2;
+      for (const [, ks] of row) {
+        ks.forEach((k, i) => (pos[k] = { x: x + i * STEP, y: ri * ROW }));
+        x += (ks.length - 1) * STEP + GROUP_GAP;
+      }
+    });
+    return pos;
+  }
+
+  /* --- the search and filters (a mock of the portal's) ------------------------------------------------------------ */
+
+  function matchKeys() {
+    const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const domain = $("domain").value, status = $("status").value;
+    return cards
+      .filter((c) => (!domain || c.domain === domain) && (!status || c.status === status))
+      .filter((c) => words.every((w) => c.text.includes(w)))
+      .map((c) => c.key);
+  }
+
+  /* --- Cytoscape -------------------------------------------------------------------------------------------------- */
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  const elements = [];
+  for (const n of graph.nodes) {
+    elements.push({
+      group: "nodes",
+      data: {
+        id: n.key, label: n.label,
+        slot: n.external ? -1 : slotOf(n.domain), size: Math.round(16 + 6 * Math.sqrt(degree.get(n.key))),
+      },
+      classes: n.external ? "external" : `product${n.status === "deprecated" ? " deprecated" : ""}`,
+    });
+  }
+  graph.edges.forEach((e, i) => {
+    const src = nodeByKey.get(e.source);
+    elements.push({ group: "edges", data: { id: `e${i}`, source: e.source, target: e.target, label: e.input, slot: src.external ? -1 : slotOf(src.domain) } });
+  });
+
+  let cy = null;
+  let selected = null;
+
+  function style() {
+    const c = { surface: css("--surface"), text: css("--text"), muted: css("--muted") };
+    const rules = [
+      { selector: "node", style: { label: "data(label)", "font-family": css("--font"), color: c.text, "font-size": 11, "min-zoomed-font-size": 6 } },
+      { selector: "node.bubble", style: {
+          shape: "round-rectangle", "border-width": 1.5, padding: 30, "background-opacity": 0.6,
+          "text-valign": "top", "text-halign": "center", "text-margin-y": -6,
+          "font-family": css("--display"), "font-size": 15, "font-weight": 700 } },
+      { selector: "node.product, node.external", style: {
+          shape: "ellipse", width: "data(size)", height: "data(size)", "border-width": 2, "border-color": c.surface,
+          "text-valign": "bottom", "text-halign": "center", "text-margin-y": 5,
+          "text-outline-color": c.surface, "text-outline-width": 2, "text-outline-opacity": 0.85 } },
+      { selector: "node.deprecated", style: { "border-style": "dashed", "border-width": 2.5, color: c.muted } },
+      { selector: "node.external", style: { shape: "diamond", "background-color": c.muted, color: c.muted, width: 20, height: 20 } },
+      { selector: "edge", style: {
+          width: 1.2, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.7, opacity: 0.55,
+          "line-color": c.muted, "target-arrow-color": c.muted,
+          label: "data(label)", "font-size": 9, "font-family": css("--mono"), color: c.text, "text-opacity": 0,
+          "text-background-color": c.surface, "text-background-opacity": 0, "text-background-padding": 2 } },
+      { selector: ".context", style: { opacity: 0.35 } },
+      { selector: ".faded", style: { opacity: 0.1 } },
+      { selector: "edge.near", style: { opacity: 1, width: 2 } },
+      { selector: "edge.lit", style: { opacity: 1, width: 2.6, "z-index": 10, "text-opacity": 1, "text-background-opacity": 0.9 } },
+      { selector: "node.picked", style: { "border-color": c.text, "border-width": 3, "font-weight": 700 } },
+      { selector: "node.hovered", style: { "font-weight": 700 } },
+      { selector: "node.bubble.picked", style: { "border-width": 3.5, "background-opacity": 0.85 } },
+      { selector: ".hidden", style: { display: "none" } },
+    ];
+    for (let s = 0; s < 5; s++) {
+      const hue = css(`--d${s + 1}-hue`), tint = css(`--d${s + 1}-tint`);
+      rules.push(
+        { selector: `node.bubble[slot = ${s}]`, style: { "background-color": tint, "border-color": hue, color: hue } },
+        { selector: `node.product[slot = ${s}]`, style: { "background-color": hue } },
+        { selector: `node.deprecated[slot = ${s}]`, style: { "background-color": c.surface, "border-color": hue } },
+        { selector: `edge.lit[slot = ${s}], edge.near[slot = ${s}]`, style: { "line-color": hue, "target-arrow-color": hue } },
+      );
+    }
+    return rules;
+  }
+  function restyle() { if (cy) cy.style(style()); }
+
+  /* --- the forces: links pull, products push apart, a domain holds together, domains keep clear of each other ---- */
+
+  const P = {
+    charge: 600, sameCharge: 0.5, link: 0.25, sameLength: 100, crossLength: 200, cohesion: 0.5, stretch: 5, apart: 0.2, gap: 40,
+    center: 0.006, flow: 0.004, decay: 0.42,
+  };
+  const sim = new Map(); // key -> {x, y, vx, vy, fixed}
+  let alpha = 0, alphaTarget = 0, frame = 0, fitPending = false;
+
+  const activeKeys = () => cy.nodes().not(".bubble").not(".hidden").map((n) => n.id());
+
+  function step() {
+    const keys = activeKeys();
+    const ns = keys.map((k) => [k, sim.get(k)]);
+    for (let i = 0; i < ns.length; i++) {
+      for (let j = i + 1; j < ns.length; j++) {
+        const a = ns[i][1], b = ns[j][1];
+        const same = groupOf(nodeByKey.get(ns[i][0])) === groupOf(nodeByKey.get(ns[j][0])); // a domain's own dots barely push
+        let dx = b.x - a.x, dy = b.y - a.y;
+        if (dx * dx + dy * dy < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; }
+        const f = (P.charge * (same ? P.sameCharge : 1) * alpha) / Math.max(dx * dx + dy * dy, 400) / 10;
+        a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+      }
+    }
+    const shown = new Set(keys);
+    graph.edges.forEach((e, i) => {
+      if (!shown.has(e.source) || !shown.has(e.target) || cy.getElementById(`e${i}`).hasClass("hidden")) return;
+      const a = sim.get(e.source), b = sim.get(e.target);
+      const same = groupOf(nodeByKey.get(e.source)) === groupOf(nodeByKey.get(e.target));
+      const dx = b.x + b.vx - a.x - a.vx, dy = b.y + b.vy - a.y - a.vy;
+      const d = Math.hypot(dx, dy) || 1;
+      const l = ((d - (same ? P.sameLength : P.crossLength)) / d) * alpha * P.link;
+      b.vx -= dx * l * 0.5; b.vy -= dy * l * 0.5; a.vx += dx * l * 0.5; a.vy += dy * l * 0.5;
+    });
+    const boxes = new Map();
+    for (const [k, s] of ns) {
+      const g = groupOf(nodeByKey.get(k)); // a domain, or an external feed on its own
+      const r = cy.getElementById(k).data("size") / 2 + 80;
+      const b = boxes.get(g) || { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity, sx: 0, sy: 0, n: 0, members: [] };
+      b.x1 = Math.min(b.x1, s.x - r); b.x2 = Math.max(b.x2, s.x + r);
+      b.y1 = Math.min(b.y1, s.y - r - 26); b.y2 = Math.max(b.y2, s.y + r); // room for the bubble's name
+      b.sx += s.x; b.sy += s.y; b.n++; b.members.push(s);
+      boxes.set(g, b);
+    }
+    // A domain holds together: a spring between every two of its dots, resting at sameLength and five times
+    // stiffer when stretched, so its bubble stays one piece and its labels keep apart.
+    for (const b of boxes.values()) {
+      for (let i = 0; i < b.members.length; i++) {
+        for (let j = i + 1; j < b.members.length; j++) {
+          const a = b.members[i], c = b.members[j], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 1;
+          const l = ((d - P.sameLength) / d) * alpha * P.cohesion * (d > P.sameLength ? P.stretch : 1);
+          c.vx -= dx * l * 0.5; c.vy -= dy * l * 0.5; a.vx += dx * l * 0.5; a.vy += dy * l * 0.5;
+        }
+      }
+    }
+    const list = [...boxes.values()];
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const A = list[i], B = list[j];
+        const ox = Math.min(A.x2, B.x2) - Math.max(A.x1, B.x1) + P.gap;
+        const oy = Math.min(A.y2, B.y2) - Math.max(A.y1, B.y1) + P.gap;
+        if (ox <= 0 || oy <= 0) continue;
+        const horizontal = ox < oy;
+        const push = (horizontal ? ox : oy) * P.apart; // not cooled: two domains never settle overlapping
+        const sx = horizontal ? Math.sign((A.x1 + A.x2) - (B.x1 + B.x2)) || 1 : 0;
+        const sy = horizontal ? 0 : Math.sign((A.y1 + A.y2) - (B.y1 + B.y2)) || 1;
+        for (const s of A.members) { s.vx += sx * push; s.vy += sy * push; }
+        for (const s of B.members) { s.vx -= sx * push; s.vy -= sy * push; }
+      }
+    }
+    for (const [k, s] of ns) {
+      s.vx += -s.x * P.center * alpha;
+      s.vy += (groupDepth.get(groupOf(nodeByKey.get(k))) * 150 - 240 - s.y) * P.flow * alpha; // upstream domains above downstream
+    }
+    for (const [, s] of ns) {
+      if (s.fixed) { s.vx = s.vy = 0; continue; }
+      s.vx *= 1 - P.decay; s.vy *= 1 - P.decay;
+      s.x += s.vx; s.y += s.vy;
+    }
+    alpha += (alphaTarget - alpha) * 0.02;
+  }
+
+  function place() {
+    cy.batch(() => { for (const k of activeKeys()) { const s = sim.get(k); if (!s.fixed) cy.getElementById(k).position({ x: s.x, y: s.y }); } });
+  }
+
+  function tick() {
+    frame = 0;
+    step();
+    place();
+    if (fitPending && alpha < 0.25) { fitPending = false; fit(true); }
+    if (alpha > 0.004 || alphaTarget > 0) frame = requestAnimationFrame(tick);
+  }
+  function heat(a) {
+    alpha = Math.max(alpha, a);
+    if (reduced) {
+      for (let i = 0; i < 400 && alpha > 0.004; i++) step();
+      place();
+      fit(false);
+      return;
+    }
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  function seed(all) {
+    const keys = activeKeys();
+    const pos = seeds(keys);
+    for (const k of keys) {
+      if (!all && sim.has(k)) continue;
+      const jitter = all && !reduced ? 90 : 0;
+      sim.set(k, { x: pos[k].x + (Math.random() - 0.5) * jitter, y: pos[k].y + (Math.random() - 0.5) * jitter, vx: 0, vy: 0, fixed: false });
+    }
+  }
+
+  function fit(animate) {
+    const eles = cy.elements().not(".hidden");
+    if (!eles.length) return;
+    if (animate && !reduced) cy.animate({ fit: { eles, padding: 70 } }, { duration: 500, easing: "ease-in-out-cubic" });
+    else cy.fit(eles, 70);
+  }
+
+  function zoomBy(factor, at) {
+    const z = Math.min(cy.maxZoom(), Math.max(cy.minZoom(), cy.zoom() * factor));
+    cy.zoom({ level: z, renderedPosition: at || { x: cy.width() / 2, y: cy.height() / 2 } });
+  }
+
+  let shownDomains = new Set(domains);
+
+  function applyVisibility(v) {
+    cy.batch(() => {
+      cy.elements().removeClass("hidden context");
+      shownDomains = new Set();
+      for (const n of graph.nodes) {
+        const el = cy.getElementById(n.key);
+        if (v.matches.has(n.key)) { if (n.domain) shownDomains.add(n.domain); }
+        else if (v.context.has(n.key)) { el.addClass("context"); if (n.domain) shownDomains.add(n.domain); }
+        else el.addClass("hidden");
+      }
+      graph.edges.forEach((e, i) => { if (!v.edges.has(i)) cy.getElementById(`e${i}`).addClass("hidden"); });
+    });
+  }
+
+  /* --- the bubbles: a field around each domain's dots, drawn under the graph -------------------------------------- */
+
+  // Each dot of the domain pulls with a smooth falloff that ends at its reach; every other shown dot pushes back
+  // harder. The bubble is where the field reaches T: it bulges at each dot, thins between them, and keeps foreign
+  // dots outside. Two dots up to about 150 apart join into one bubble.
+  const FIELD = { reach: 120, push: 70, against: 1.4, T: 0.75, cell: 7 };
+  const kernel = (d2, R) => (d2 >= R * R ? 0 : (1 - d2 / (R * R)) ** 2);
+  function field(members, others, x, y) {
+    let f = 0;
+    for (const m of members) f += kernel((x - m.x) ** 2 + (y - m.y) ** 2, FIELD.reach + m.r);
+    for (const o of others) f -= FIELD.against * kernel((x - o.x) ** 2 + (y - o.y) ** 2, FIELD.push + o.r);
+    return f;
+  }
+
+  // Marching squares over the domain's box: each cell's inside part filled, each crossing joined into the outline.
+  function outline(members, others) {
+    const H = FIELD.cell, T = FIELD.T;
+    const reach = Math.max(...members.map((m) => FIELD.reach + m.r));
+    const x1 = Math.min(...members.map((m) => m.x)) - reach, x2 = Math.max(...members.map((m) => m.x)) + reach;
+    const y1 = Math.min(...members.map((m) => m.y)) - reach, y2 = Math.max(...members.map((m) => m.y)) + reach;
+    const near = others.filter((o) => o.x > x1 - 200 && o.x < x2 + 200 && o.y > y1 - 200 && o.y < y2 + 200);
+    const cols = Math.ceil((x2 - x1) / H) + 1, rows = Math.ceil((y2 - y1) / H) + 1;
+    const v = new Float32Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) v[j * cols + i] = field(members, near, x1 + i * H, y1 + j * H);
+    const fill = new Path2D(), stroke = new Path2D();
+    const lerp = (a, b, va, vb) => a + ((T - va) / (vb - va)) * (b - a);
+    for (let j = 0; j < rows - 1; j++) {
+      for (let i = 0; i < cols - 1; i++) {
+        const x = x1 + i * H, y = y1 + j * H;
+        const c = [[x, y, v[j * cols + i]], [x + H, y, v[j * cols + i + 1]], [x + H, y + H, v[(j + 1) * cols + i + 1]], [x, y + H, v[(j + 1) * cols + i]]];
+        const inside = c.map((p) => p[2] > T);
+        if (!inside.some(Boolean)) continue;
+        const poly = [], cuts = [];
+        for (let k = 0; k < 4; k++) {
+          const a = c[k], b = c[(k + 1) % 4];
+          if (inside[k]) poly.push([a[0], a[1]]);
+          if (inside[k] !== inside[(k + 1) % 4]) { const q = [lerp(a[0], b[0], a[2], b[2]), lerp(a[1], b[1], a[2], b[2])]; poly.push(q); cuts.push(q); }
+        }
+        fill.moveTo(poly[0][0], poly[0][1]);
+        for (const q of poly.slice(1)) fill.lineTo(q[0], q[1]);
+        fill.closePath();
+        for (let k = 0; k + 1 < cuts.length; k += 2) { stroke.moveTo(cuts[k][0], cuts[k][1]); stroke.lineTo(cuts[k + 1][0], cuts[k + 1][1]); }
+      }
+    }
+    return { fill, stroke, test: (px, py) => field(members, near, px, py) > T };
+  }
+
+  let shapes = new Map();
+  function drawBubbles() {
+    const canvas = $("bubbles"), ctx = canvas.getContext("2d"), box = canvas.parentElement;
+    const dpr = window.devicePixelRatio || 1, w = box.clientWidth, h = box.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const dots = activeKeys().map((k) => { const n = cy.getElementById(k), p = n.position(); return { key: k, x: p.x, y: p.y, r: n.data("size") / 2, domain: nodeByKey.get(k).domain }; });
+    const z = cy.zoom(), pan = cy.pan();
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * pan.x, dpr * pan.y);
+    const surface = css("--surface"), display = css("--display");
+    const anyFaded = cy.nodes(".faded").length > 0;
+    shapes = new Map();
+    for (const d of domains) {
+      const members = dots.filter((p) => p.domain === d);
+      if (!members.length) continue;
+      const s = outline(members, dots.filter((p) => p.domain !== d));
+      shapes.set(d, s);
+      const slot = slotOf(d) + 1, hue = css(`--d${slot}-hue`), tint = css(`--d${slot}-tint`);
+      const contextOnly = members.every((m) => cy.getElementById(m.key).hasClass("context"));
+      const lit = !anyFaded || selected === `d:${d}` || members.some((m) => !cy.getElementById(m.key).hasClass("faded"));
+      const strength = (lit ? 1 : 0.3) * (contextOnly ? 0.55 : 1);
+      ctx.globalAlpha = 0.85 * strength;
+      ctx.fillStyle = tint; ctx.fill(s.fill);
+      ctx.strokeStyle = tint; ctx.lineWidth = 0.8 / z; ctx.stroke(s.fill);
+      ctx.globalAlpha = strength;
+      ctx.strokeStyle = hue; ctx.lineWidth = (selected === `d:${d}` ? 3.5 : 1.6) / z; ctx.stroke(s.stroke);
+      const top = Math.min(...members.map((m) => m.y - m.r)) - 44, cx = members.reduce((a, m) => a + m.x, 0) / members.length;
+      ctx.font = `700 16px ${display}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3 / z; ctx.strokeStyle = surface; ctx.strokeText(d, cx, top);
+      ctx.fillStyle = hue; ctx.fillText(d, cx, top);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function domainAt(p) { for (const [d, s] of shapes) if (s.test(p.x, p.y)) return d; return null; }
+
+  function startGraph() {
+    if (typeof cytoscape === "undefined") {
+      $("graph-empty").textContent = "The lineage graph could not be drawn; each card lists the same links.";
+      $("graph-empty").hidden = false;
+      return;
+    }
+    cy = cytoscape({
+      container: $("cy"), elements, style: style(), userZoomingEnabled: false, boxSelectionEnabled: false,
+      autounselectify: true, minZoom: 0.25, maxZoom: 2.5,
+    });
+    applyVisibility(visible(matchKeys()));
+    seed(true);
+    place();
+    fit(false);
+    fitPending = true;
+    heat(1);
+
+    cy.on("tap", "node.product, node.external", (e) => select(e.target.id()));
+    cy.on("tap", (e) => { if (e.target === cy && !domainAt(e.position)) select(null); });
+
+    // Obsidian's hover: the node and its direct neighbours stand out.
+    let overNode = false;
+    cy.on("mouseover", "node.product, node.external", (e) => {
+      overNode = true;
+      $("cy").style.cursor = "pointer";
+      if (selected) return;
+      const n = e.target, near = n.closedNeighborhood().not(".hidden");
+      cy.batch(() => {
+        cy.elements().not(near).addClass("faded");
+        near.edges().addClass("near");
+        n.addClass("hovered");
+      });
+    });
+    cy.on("mouseout", "node.product, node.external", () => {
+      overNode = false;
+      $("cy").style.cursor = "";
+      if (!selected) cy.batch(() => cy.elements().removeClass("faded near hovered"));
+    });
+
+    // A product dragged alone follows the pointer, and its links pull the rest after it.
+    cy.on("grab", "node", (e) => { const s = sim.get(e.target.id()); if (s) s.fixed = true; alphaTarget = 0.3; heat(0.3); });
+    cy.on("drag", "node", (e) => { const s = sim.get(e.target.id()); if (s) { const p = e.target.position(); s.x = p.x; s.y = p.y; } });
+    cy.on("free", "node", (e) => { const s = sim.get(e.target.id()); if (s) s.fixed = false; alphaTarget = 0; });
+
+    // The bubbles are ours: a press inside one selects its domain, a drag inside one carries the whole domain,
+    // and outside every bubble the paper pans.
+    cy.on("render", drawBubbles);
+    let drag = null;
+    $("cy").addEventListener("pointermove", (ev) => {
+      if (drag) return;
+      const r = $("cy").getBoundingClientRect(), z = cy.zoom(), pan = cy.pan();
+      const over = domainAt({ x: (ev.clientX - r.left - pan.x) / z, y: (ev.clientY - r.top - pan.y) / z });
+      cy.userPanningEnabled(!over);
+      if (!overNode) $("cy").style.cursor = over ? "grab" : "";
+    });
+    const domainKeys = (d) => activeKeys().filter((k) => nodeByKey.get(k).domain === d);
+    cy.on("tapstart", (e) => {
+      if (e.target !== cy) return;
+      const d = domainAt(e.position);
+      if (!d) return;
+      cy.userPanningEnabled(false);
+      drag = { d, last: { ...e.position }, moved: false };
+      for (const k of domainKeys(d)) sim.get(k).fixed = true;
+      alphaTarget = 0.3;
+      heat(0.3);
+    });
+    cy.on("tapdrag", (e) => {
+      if (!drag) return;
+      const dx = e.position.x - drag.last.x, dy = e.position.y - drag.last.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0.5) drag.moved = true;
+      drag.last = { ...e.position };
+      cy.batch(() => { for (const k of domainKeys(drag.d)) { const s = sim.get(k); s.x += dx; s.y += dy; cy.getElementById(k).position({ x: s.x, y: s.y }); } });
+    });
+    cy.on("tapend", () => {
+      if (!drag) return;
+      for (const k of domainKeys(drag.d)) sim.get(k).fixed = false;
+      alphaTarget = 0;
+      if (!drag.moved) select(`d:${drag.d}`);
+      drag = null;
+      cy.userPanningEnabled(true);
+    });
+
+    $("cy").addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return; // a plain wheel scrolls the page
+      e.preventDefault();
+      const r = $("cy").getBoundingClientRect();
+      zoomBy(Math.exp(-e.deltaY * 0.01), { x: e.clientX - r.left, y: e.clientY - r.top });
+    }, { passive: false });
+  }
+
+  /* --- reacting to the search, the filters and a selection ---------------------------------------------------------- */
+
+  let shownNow = null;
+
+  function update() {
+    const keys = matchKeys();
+    const v = visible(keys);
+    shownNow = v;
+    $("count").textContent = `${keys.length} of ${cards.length} ${keys.length === 1 ? "product" : "products"}`;
+    renderCards(new Set(keys));
+    if (!cy) return;
+    $("graph-empty").hidden = keys.length > 0;
+    applyVisibility(v);
+    const gone = selected && (selected.startsWith("d:") ? !shownDomains.has(selected.slice(2)) : !v.matches.has(selected) && !v.context.has(selected));
+    if (gone) select(null);
+    else select(selected);
+    if (!keys.length) return;
+    seed(false);
+    fitPending = true;
+    heat(0.8);
+  }
+
+  function select(key) {
+    selected = key;
+    if (cy) {
+      cy.batch(() => {
+        cy.elements().removeClass("faded lit picked near hovered");
+        if (key) {
+          const ch = key.startsWith("d:") ? domainChain(key.slice(2)) : chain(key);
+          for (const n of graph.nodes) if (!ch.nodes.has(n.key)) cy.getElementById(n.key).addClass("faded");
+          graph.edges.forEach((e, i) => cy.getElementById(`e${i}`).addClass(ch.edges.has(i) ? "lit" : "faded"));
+          cy.getElementById(key).removeClass("faded").addClass("picked");
+        }
+      });
+    }
+    renderPanel(key);
+  }
+
+  /* --- the panel -------------------------------------------------------------------------------------------------- */
+
+  function el(tag, props = {}, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else if (k === "style") node.setAttribute("style", v);
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    for (const kid of kids) if (kid != null) node.append(kid);
+    return node;
+  }
+
+  const isShown = (key) => shownNow && (shownNow.matches.has(key) || shownNow.context.has(key));
+  const domainTag = (d) => {
+    const s = slotOf(d) + 1;
+    return el("span", { class: "tag domain", style: `--tag-hue: var(--d${s}-hue); --tag-tint: var(--d${s}-tint)` }, d);
+  };
+  const freshLine = (p) => el("li", {},
+    el("span", { class: "as" }, p.port.split(".").pop() + "  "),
+    el("span", { class: p.freshness === "fresh" ? "fresh" : "stale" }, p.freshness === "fresh" ? "fresh at build" : p.freshness));
+
+  function entry(key, label, as, external) {
+    const li = el("li");
+    if (external) li.append(el("span", { class: "ext-entry" }, `${label} (external feed)`));
+    else if (isShown(key)) li.append(el("button", { type: "button", class: "entry", onclick: () => select(key) }, label));
+    else li.append(el("a", { href: "#", class: "entry", onclick: (e) => { e.preventDefault(); openCard(key); } }, `${label} ↗ card`));
+    li.append(" ", el("span", { class: "as" }, as));
+    return li;
+  }
+
+  function renderPanel(key) {
+    const panel = $("panel");
+    panel.replaceChildren();
+    panel.style.removeProperty("--panel-hue");
+    if (!key) {
+      panel.append(el("h3", {}, "Pick a product"),
+        el("p", { class: "placeholder" }, "Select a dot to see who owns a product, what it is for, whether it is fresh and what it reads. Select a bubble for the domain."));
+      return;
+    }
+    const close = el("button", { type: "button", onclick: () => select(null) }, "Close");
+    if (key.startsWith("d:")) return renderDomain(key.slice(2), panel, close);
+    const ext = externals.get(key);
+    if (ext) {
+      panel.append(
+        el("div", { class: "panel-head" }, el("div", {}, el("h3", {}, ext.id), el("div", { class: "id" }, `v${ext.version}`)), close),
+        el("div", { class: "tags" }, el("span", { class: "tag" }, "external feed")),
+        el("p", { class: "placeholder" }, "A source outside the mesh, read through an ACL contract."),
+        el("hr", { class: "perforation" }),
+        el("div", {}, el("div", { class: "sub" }, "Read by"), el("ul", {}, ...ext.readBy.map((r) => entry(r.key, `${r.id} v${r.version}`, `as ${r.input}`)))),
+      );
+      return;
+    }
+    const c = byKey.get(key);
+    panel.style.setProperty("--panel-hue", `var(--d${slotOf(c.domain) + 1}-hue)`);
+    panel.append(
+      el("div", { class: "panel-head" }, el("div", {}, el("h3", {}, c.name), el("div", { class: "id" }, `${c.id} v${c.version}`)), close),
+      el("div", { class: "tags" }, domainTag(c.domain), el("span", { class: `tag ${c.status}` }, c.status), c.pii ? el("span", { class: "tag" }, "contains PII") : null),
+      el("p", {}, c.purpose),
+      el("dl", {}, el("dt", {}, "Owners"), el("dd", {}, c.owners.join(", ") || "none"), el("dt", {}, "Freshness"), el("dd", {}, el("ul", {}, ...c.ports.map(freshLine)))),
+      el("hr", { class: "perforation" }),
+      el("div", {}, el("div", { class: "sub" }, "Reads"), c.reads.length
+        ? el("ul", {}, ...c.reads.map((r) => entry(r.key || `${r.id}@${r.version}`, `${r.id} v${r.version}`, `as ${r.input}`, !r.key)))
+        : el("p", { class: "placeholder" }, "nothing")),
+      el("div", {}, el("div", { class: "sub" }, "Read by"), c.read_by.length
+        ? el("ul", {}, ...c.read_by.map((r) => entry(r.key, `${r.id} v${r.version}`, `as ${r.input}`)))
+        : el("p", { class: "placeholder" }, "nobody yet")),
+      el("a", { href: "#", class: "open", onclick: (e) => { e.preventDefault(); openCard(c.key); } }, "Open card"),
+    );
+  }
+
+  const domainOf = (key) => (byKey.get(key) || {}).domain;
+  function domainEntry(d) {
+    const li = el("li");
+    if (cy && shownDomains.has(d)) li.append(el("button", { type: "button", class: "entry", onclick: () => select(`d:${d}`) }, d));
+    else li.append(el("span", { class: "ext-entry" }, d));
+    return li;
+  }
+
+  function renderDomain(d, panel, close) {
+    const info = MESH.domains[d] || {};
+    const list = cards.filter((c) => c.domain === d);
+    const owners = [...new Set(list.flatMap((c) => c.owners))].sort();
+    const from = new Set(), fromExt = new Map(), by = new Set();
+    for (const c of list) {
+      for (const r of c.reads) {
+        if (!r.key) fromExt.set(`${r.id}@${r.version}`, `${r.id} v${r.version}`);
+        else if (domainOf(r.key) !== d) from.add(domainOf(r.key));
+      }
+      for (const r of c.read_by) if (domainOf(r.key) !== d) by.add(domainOf(r.key));
+    }
+    const ports = list.flatMap((c) => c.ports);
+    const fresh = ports.filter((p) => p.freshness === "fresh").length;
+    panel.style.setProperty("--panel-hue", `var(--d${slotOf(d) + 1}-hue)`);
+    panel.append(
+      el("div", { class: "panel-head" }, el("div", {}, el("h3", { style: "text-transform: capitalize" }, d), el("div", { class: "id" }, "domain")), close),
+      el("div", { class: "tags" }, domainTag(d), el("span", { class: "tag" }, `${list.length} ${list.length === 1 ? "product" : "products"}`),
+        el("span", { class: `tag ${fresh === ports.length ? "active" : "deprecated"}` }, `${fresh} of ${ports.length} ports fresh at build`)),
+      info.description ? el("p", {}, info.description) : el("p", { class: "placeholder" }, "No README for this domain."),
+      info.readme ? el("div", { class: "as" }, "More in ", el("code", {}, info.readme)) : null,
+      el("dl", {}, el("dt", {}, "Owners"), el("dd", {}, owners.join(", ") || "none")),
+      el("hr", { class: "perforation" }),
+      el("div", {}, el("div", { class: "sub" }, "Products"),
+        el("ul", {}, ...list.map((c) => entry(c.key, `${c.id.slice(d.length + 1)} v${c.version}`, c.name)))),
+      el("div", {}, el("div", { class: "sub" }, "Reads from"), (from.size || fromExt.size)
+        ? el("ul", {}, ...[...from].sort().map(domainEntry), ...[...fromExt.values()].map((label) => el("li", {}, el("span", { class: "ext-entry" }, `${label} (external feed)`))))
+        : el("p", { class: "placeholder" }, "only its own sources")),
+      el("div", {}, el("div", { class: "sub" }, "Read by"), by.size
+        ? el("ul", {}, ...[...by].sort().map(domainEntry))
+        : el("p", { class: "placeholder" }, "nobody yet")),
+    );
+  }
+
+  /* --- the cards -------------------------------------------------------------------------------------------------- */
+
+  function renderCards(keep) {
+    const box = $("cards");
+    box.replaceChildren();
+    for (const d of domains) {
+      const list = cards.filter((c) => c.domain === d && keep.has(c.key));
+      if (!list.length) continue;
+      const s = slotOf(d) + 1;
+      box.append(el("section", {},
+        el("div", { class: "dom-head" },
+          el("span", { class: "dot", style: `background: var(--d${s}-hue)` }),
+          el("h3", {}, d), el("span", { class: "n" }, `${list.length} ${list.length === 1 ? "product" : "products"}`)),
+        el("div", { class: "card-grid" }, ...list.map((c) => el("article", { class: "card", id: `card-${c.key}`, style: `--card-hue: var(--d${s}-hue)` },
+          el("h4", {}, c.name),
+          el("span", { class: "id" }, `${c.id} v${c.version}`),
+          el("div", { class: "tags" }, el("span", { class: `tag ${c.status}` }, c.status), c.pii ? el("span", { class: "tag" }, "contains PII") : null,
+            el("span", { class: "tag" }, c.owners.join(", ") || "no owner")),
+          el("p", {}, c.purpose),
+          el("ul", {}, ...c.ports.map(freshLine)))))));
+    }
+  }
+
+  function openCard(key) {
+    if (!document.getElementById(`card-${key}`)) { $("q").value = ""; $("domain").value = ""; $("status").value = ""; update(); }
+    const card = document.getElementById(`card-${key}`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    card.classList.add("flash");
+    setTimeout(() => card.classList.remove("flash"), 1400);
+  }
+
+  /* --- legend, palette table, export ----------------------------------------------------------------------------- */
+
+  function renderLegend() {
+    $("legend").replaceChildren(
+      ...domains.map((d) => {
+        const s = slotOf(d) + 1;
+        return el("span", {}, el("i", { class: "bub", style: `border-color: var(--d${s}-hue); background: var(--d${s}-tint)` }),
+          el("i", { class: "dot", style: `background: var(--d${s}-hue)` }), `${d} · ${pal.names[s - 1]}`);
+      }),
+      el("span", {}, el("i", { class: "dot hollow" }), "deprecated"),
+      el("span", {}, el("i", { class: "diamond" }), "external feed"),
+      el("span", {}, el("i", { class: "dot faded" }), "context"),
+      el("span", {}, "a bigger dot has more links"),
+    );
+  }
+
+  function colorCell(get, set, label) {
+    const color = el("input", { type: "color", "aria-label": label });
+    const text = el("input", { type: "text", "aria-label": `${label} hex`, spellcheck: "false", maxlength: "7" });
+    color.value = get().toLowerCase();
+    text.value = get();
+    color.addEventListener("input", () => { text.value = color.value.toUpperCase(); text.classList.remove("invalid"); set(text.value); applyPalette(); });
+    text.addEventListener("input", () => {
+      let v = text.value.trim();
+      if (v && v[0] !== "#") v = "#" + v;
+      if (HEX.test(v)) { text.classList.remove("invalid"); color.value = v.toLowerCase(); set(v.toUpperCase()); applyPalette(); }
+      else text.classList.add("invalid");
+    });
+    return el("td", {}, el("span", { class: "cell" }, color, text));
+  }
+
+  function renderTable() {
+    const t = $("palette");
+    t.replaceChildren();
+    t.append(el("tr", { class: "group" }, el("th", { colspan: "9" }, "Domains: a hue for the dots and lit edges, a tint for the bubble")));
+    t.append(el("tr", {}, ...["Slot", "Domain today", "Colour name", "Light hue", "Light tint", "Dark hue", "Dark tint", "Light contrast", "Dark contrast"].map((h) => el("th", {}, h))));
+    for (let i = 0; i < 5; i++) {
+      const name = el("input", { class: "name", type: "text", "aria-label": `Slot ${i + 1} name` });
+      name.value = pal.names[i];
+      name.addEventListener("input", () => { pal.names[i] = name.value; applyPalette(); });
+      t.append(el("tr", {},
+        el("td", {}, String(i + 1)), el("td", {}, el("code", {}, domains[i] || "-")), el("td", {}, name),
+        colorCell(() => pal.light.d[i][0], (v) => (pal.light.d[i][0] = v), `Slot ${i + 1} light hue`),
+        colorCell(() => pal.light.d[i][1], (v) => (pal.light.d[i][1] = v), `Slot ${i + 1} light tint`),
+        colorCell(() => pal.dark.d[i][0], (v) => (pal.dark.d[i][0] = v), `Slot ${i + 1} dark hue`),
+        colorCell(() => pal.dark.d[i][1], (v) => (pal.dark.d[i][1] = v), `Slot ${i + 1} dark tint`),
+        el("td", { class: "ratio", "data-ratio": `light-${i}` }), el("td", { class: "ratio", "data-ratio": `dark-${i}` })));
+    }
+    t.append(el("tr", { class: "group" }, el("th", { colspan: "9" }, "The page: flour, crust and the rest of the portal")));
+    t.append(el("tr", {}, ...["Token", "Used for", "", "Light", "", "Dark", "", "Light contrast", "Dark contrast"].map((h) => el("th", {}, h))));
+    for (const [tok, use] of PAGE_TOKENS) {
+      t.append(el("tr", {},
+        el("td", {}, el("code", {}, `--${tok}`)), el("td", {}, use), el("td", {}),
+        colorCell(() => pal.light.page[tok], (v) => (pal.light.page[tok] = v), `${tok} light`), el("td", {}),
+        colorCell(() => pal.dark.page[tok], (v) => (pal.dark.page[tok] = v), `${tok} dark`), el("td", {}),
+        el("td", { class: "ratio", "data-ratio": `light-${tok}` }), el("td", { class: "ratio", "data-ratio": `dark-${tok}` })));
+    }
+  }
+
+  function setRatio(id, parts) {
+    const cell = document.querySelector(`[data-ratio="${id}"]`);
+    if (!cell) return;
+    if (!parts) { cell.className = "ratio"; cell.textContent = ""; return; }
+    const ok = parts.every(([, r, min]) => r >= min);
+    cell.className = `ratio ${ok ? "pass" : "fail"}`;
+    cell.textContent = parts.map(([what, r, min]) => `${what} ${r.toFixed(1)}${r >= min ? "" : " < " + min}`).join(" · ");
+  }
+
+  function renderRatios() {
+    for (const scheme of ["light", "dark"]) {
+      const s = pal[scheme];
+      for (let i = 0; i < 5; i++) setRatio(`${scheme}-${i}`, [["text", ratio(s.page.text, s.d[i][1]), 4.5], ["hue", ratio(s.d[i][0], s.page.surface), 3]]);
+      const checks = {
+        text: [["on bg", ratio(s.page.text, s.page.bg), 4.5]],
+        muted: [["on surface", ratio(s.page.muted, s.page.surface), 4.5]],
+        accent: [["on bg", ratio(s.page.accent, s.page.bg), 4.5]],
+      };
+      for (const [tok] of PAGE_TOKENS) setRatio(`${scheme}-${tok}`, checks[tok]);
+    }
+  }
+
+  function renderExport() {
+    $("export").value = [
+      "Domains",
+      "| Slot | Domain today | Colour | Light hue | Light tint | Dark hue | Dark tint |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      ...[0, 1, 2, 3, 4].map((i) => `| ${i + 1} | ${domains[i] || "-"} | ${pal.names[i]} | ${pal.light.d[i][0]} | ${pal.light.d[i][1]} | ${pal.dark.d[i][0]} | ${pal.dark.d[i][1]} |`),
+      "",
+      "Page",
+      "| Token | Light | Dark |",
+      "| --- | --- | --- |",
+      ...PAGE_TOKENS.map(([tok]) => `| --${tok} | ${pal.light.page[tok]} | ${pal.dark.page[tok]} |`),
+    ].join("\n");
+  }
+
+  $("copy").addEventListener("click", async () => {
+    const box = $("export");
+    try {
+      await navigator.clipboard.writeText(box.value);
+      $("copy-note").textContent = "Copied. Paste it into the chat.";
+    } catch (e) {
+      box.focus(); box.select();
+      $("copy-note").textContent = "Selected: press Ctrl+C or Cmd+C, then paste it into the chat.";
+    }
+  });
+  $("reset").addEventListener("click", () => { pal = structuredClone(DEFAULT); renderTable(); applyPalette(); $("copy-note").textContent = "Back to the plan's colours."; });
+
+  /* --- theme toggle and start --------------------------------------------------------------------------------------- */
+
+  for (const b of document.querySelectorAll("[data-theme-set]")) {
+    b.addEventListener("click", () => {
+      const v = b.dataset.themeSet;
+      if (v) document.documentElement.setAttribute("data-theme", v);
+      else document.documentElement.removeAttribute("data-theme");
+      for (const o of document.querySelectorAll("[data-theme-set]")) o.setAttribute("aria-pressed", String(o === b));
+      restyle();
+    });
+  }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", restyle);
+
+  $("built").textContent = `Built ${MESH.built_at} · ${cards.length} products in ${domains.length} domains`;
+  for (const d of domains) $("domain").append(el("option", { value: d }, d));
+  $("q").addEventListener("input", update);
+  $("domain").addEventListener("change", update);
+  $("status").addEventListener("change", update);
+  $("fit").addEventListener("click", () => cy && fit(true));
+  $("zoom-in").addEventListener("click", () => cy && zoomBy(1.25));
+  $("zoom-out").addEventListener("click", () => cy && zoomBy(0.8));
+  $("reset-layout").addEventListener("click", () => { if (!cy) return; seed(true); fitPending = true; heat(1); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selected) select(null);
+    if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) { e.preventDefault(); $("q").focus(); }
+  });
+
+  renderTable();
+  applyPalette();
+  startGraph();
+  update();
+})();
+</script>
+
+</body>
+</html>

@@ -99,7 +99,7 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Trade-off**: The index is stale until rebuilt. `task run` (so `task up`) ends with `task discover`, and `task find` and `task show` rebuild in memory on every call, but a product that publishes later shows its old status in the page until the next `task discover`. SQLite is a second engine to know beside DuckDB. The portal's lineage graph is drawn by Mermaid from a CDN, so it needs internet access.
 - **Scope**: `meshportal/`, the `discovery/` folder, `Taskfile.yml` (`discover`, `find`, `show`, `portal`, `run`, `clean`). `features/discoverability/plan.md` holds the plan.
 - **Date**: 2026-11-01
-- **Status**: active
+- **Status**: active; superseded in part by AD-014 (the graph renderer and its trade-off that the graph needs internet access)
 
 ### AD-013
 - **Decision**: `meshportal` is a second platform package, beside `meshkit`, for the mesh experience plane: what people use to find products across the mesh. meshkit stays the data product experience plane that each domain installs and runs. meshportal depends on meshkit and uses only its public API; no product run needs it. This supersedes AD-001 in part: meshkit is no longer the only package built here.
@@ -109,11 +109,19 @@ the site repo and moves to its own repository before implementation; nothing her
 - **Date**: 2026-11-01
 - **Status**: active
 
+### AD-014
+- **Decision**: The portal's lineage graph is drawn by Cytoscape.js 3.30.4 (MIT), vendored at `meshportal/src/meshportal/portal/cytoscape.min.js` and inlined into `discovery/index.html`, so the page loads nothing from the network. Positions come from the page's own forces in `graph.js`, and each domain's bubble is a field outline the page paints itself. The index gains a `domains` table (`domain`, `readme`, `description`: the first paragraph of `<domain>/README.md`). This supersedes AD-012 in part: the Mermaid renderer and its trade-off that the graph needs internet access.
+- **Reason**: The portal runs local only (user, 2026-11-01). The graph must be interactive: select, hover, drag, shrink to the search; Mermaid draws a fixed picture. Cytoscape's own layouts overlapped compound bubbles and it draws a bubble only as a box, so layout and bubbles are ours. A domain's description stays in its README, its one source.
+- **Trade-off**: The page grows from about 161 KB to about 535 KB. A vendored library to bump by hand. About 400 lines of our own physics and field drawing to own, tested under Node.
+- **Scope**: `meshportal/` (page, index, portal assets), `discovery/`. `features/lineage-graph/plan.md` holds the plan.
+- **Date**: 2026-11-01
+- **Status**: active
+
 ## Handoff
 
 - **Feature**: meshkit and bakehouse-mesh are both done. Repo is `bakemesh/` itself (git, branch main, no remote).
 - **Phase / Task**: Execute complete. meshkit T1–T20 (280 tests; `.specs/features/meshkit/validation.md`: accepted after fixes, not re-verified by a fresh Verifier). bakehouse-mesh B1–B28 (433 tests; `.specs/features/bakehouse-mesh/validation.md`: PASS in round 3 of 3, 0 spec-anchored survivors).
 - **Completed**: meshkit T1–T20; bakehouse-mesh B1–B28. Spec decisions made 2026-10-26: NULLs are not duplicate keys (MK-10), `pattern` is a full match (MK-07), failed-run counts documented (MK-29).
-- **Next step**: User's call. Open items: 12 non-blocking spec-precision gaps in bakehouse-mesh (G1–G12; notably G11 whether a demo must also rebuild at its start, G12 thresholds that exist only in design.md) and 6 in meshkit; the repo has no remote or CI by design (AD-008).
+- **Next step**: lineage-graph (`.specs/features/lineage-graph/plan.md`, approved 2026-11-01): checks written (`checks.md`, 39 checks, `validate_checks.py --execute` green 2026-11-01); next the build phase. Otherwise user's call. Open items: 12 non-blocking spec-precision gaps in bakehouse-mesh (G1–G12; notably G11 whether a demo must also rebuild at its start, G12 thresholds that exist only in design.md) and 6 in meshkit; the repo has no remote or CI by design (AD-008).
 - **Blockers**: none
 - **Uncommitted files**: none after the validation commit

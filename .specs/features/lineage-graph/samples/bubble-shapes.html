@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>Bubble Shapes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: four live graphs, two by two from 64rem up, one column on a phone. Each has the same mesh and the same forces;
+   only the domain bubble differs. Colour and type: the portal's bakery tokens (flour, crust, five pastry colours). */
+:root {
+  --bg: #FBF8F3; --surface: #FFFFFF; --text: #231F1A; --muted: #6A6157; --line: #DDD5C8;
+  --accent: #8A4B12; --accent-bg: #F6E8D6; --code-bg: #F1ECE3;
+  --d1-hue: #B7791F; --d1-tint: #F7E7C6; --d2-hue: #B4405E; --d2-tint: #F6DDE3;
+  --d3-hue: #5F7F2E; --d3-tint: #E4EDD3; --d4-hue: #2F8273; --d4-tint: #D6EDE8;
+  --d5-hue: #4A5A9A; --d5-tint: #DEE2F2;
+  --ok: #2D6A3E; --bad: #9A3412;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17140F; --surface: #211D16; --text: #ECE5D8; --muted: #A39A8A; --line: #3A342A;
+    --accent: #E8B074; --accent-bg: #3A2C1A; --code-bg: #2A251C;
+    --d1-hue: #E3B15A; --d1-tint: #3A2D14; --d2-hue: #E7839C; --d2-tint: #3B1D25;
+    --d3-hue: #A9C77A; --d3-tint: #26301A; --d4-hue: #7FCDBE; --d4-tint: #173029;
+    --d5-hue: #9DA9E0; --d5-tint: #1F2440;
+    --ok: #7FCF93; --bad: #F0A070;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17140F; --surface: #211D16; --text: #ECE5D8; --muted: #A39A8A; --line: #3A342A;
+  --accent: #E8B074; --accent-bg: #3A2C1A; --code-bg: #2A251C;
+  --d1-hue: #E3B15A; --d1-tint: #3A2D14; --d2-hue: #E7839C; --d2-tint: #3B1D25;
+  --d3-hue: #A9C77A; --d3-tint: #26301A; --d4-hue: #7FCDBE; --d4-tint: #173029;
+  --d5-hue: #9DA9E0; --d5-tint: #1F2440;
+  --ok: #7FCF93; --bad: #F0A070;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); overflow-wrap: anywhere; }
+h1, h2, p, ul { margin: 0; }
+code { font: 0.85em/1.45 var(--mono); background: var(--code-bg); border-radius: 3px; padding: 0.05em 0.3em; }
+button { font: inherit; font-size: 0.85rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px 11px; cursor: pointer; }
+button:hover { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 64rem; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.awning { height: 30px; position: relative; background: repeating-linear-gradient(90deg, var(--accent) 0 32px, var(--accent-bg) 32px 64px); }
+.awning::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px;
+  background:
+    radial-gradient(circle at 16px 0, var(--accent) 15px, transparent 16px) 0 0 / 64px 12px repeat-x,
+    radial-gradient(circle at 48px 0, var(--accent-bg) 15px, transparent 16px) 0 0 / 64px 12px repeat-x;
+}
+.top { padding-block: 28px 8px; display: grid; gap: 8px; }
+.top h1 { font: 600 2rem/1.1 var(--display); }
+.top p { color: var(--muted); max-width: 72ch; font-size: 0.95rem; }
+.theme { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; width: max-content; }
+.theme button { border: 0; border-radius: 0; padding: 2px 12px; font-size: 0.82rem; }
+.theme button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
+.grid {
+  --wide: min(90rem, calc(100vw - 32px)); width: var(--wide); margin: 16px 0 48px calc((100% - var(--wide)) / 2);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+}
+.option { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.option header { display: grid; gap: 2px; }
+.option h2 { font: 600 1.25rem/1.2 var(--display); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.option h2 .letter { font: 700 0.8rem/1 var(--font); letter-spacing: 0.08em; color: var(--surface); background: var(--accent); border-radius: 999px; padding: 4px 9px; }
+.option .rec { font: 600 0.72rem/1 var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ok); border: 1px solid var(--ok); border-radius: 999px; padding: 3px 8px; }
+.option .cost { color: var(--muted); font-size: 0.86rem; }
+.stage {
+  position: relative; height: 27rem; border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  background-color: var(--surface); background-image: radial-gradient(var(--line) 1px, transparent 1.2px); background-size: 18px 18px;
+}
+.stage canvas.under { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage .cy { position: absolute; inset: 0; }
+.tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 5; }
+.status { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.84rem; color: var(--muted); }
+.status strong { color: var(--text); font-weight: 600; }
+.status .fps { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.notes { display: grid; gap: 4px; font-size: 0.86rem; padding-left: 1.1rem; margin: 0; }
+.notes li::marker { color: var(--accent); }
+.err { color: var(--bad); }
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } .stage { height: 24rem; } }
+</style>
+
+<div class="awning" aria-hidden="true"></div>
+<header class="wrap top">
+  <h1>Bubble shapes</h1>
+  <p>Four ways to draw the domain bubbles, each live with the mesh's real lineage and the same forces. In every one: drag a dot and its links pull the rest along; drag inside a bubble to move the whole domain; click a bubble to select its domain, click a dot to select the product, click empty paper to clear.</p>
+  <div class="theme" role="group" aria-label="Colour scheme">
+    <button type="button" data-theme-set="" aria-pressed="true">System</button>
+    <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  </div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.4/cytoscape.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bubblesets-js@3.0.1/build/index.umd.min.js"></script>
+<script id="mesh" type="application/json">{"cards": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "name": "Ingredient sources", "status": "active", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per supplier and ingredient: which supplier can provide which ingredient, where it comes from and whether Catalog has approved that supplier. It is Catalog's own model of where ingredients come from.", "pii": false, "ports": [{"port": "ingredients.ingredient_sources", "freshness": "fresh"}], "reads": [{"key": null, "id": "catalog.supplier-feed", "version": "1.0.0", "input": "supplier_feed", "external": true}], "read_by": [{"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "ingredients"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "ingredients"}], "text": "catalog.ingredients ingredient sources one row per supplier and ingredient: which supplier can provide which ingredient, where it comes from and whether catalog has approved that supplier. it is catalog's own model of where ingredients come from. join on ingredient_name to find the approved suppliers of an ingredient. the cookie menu and procurement's supply risk both read it. only the supplier's name, origin city and continent and catalog's approval are published; the rest of the supplier feed is not. feed rows that break a rule are quarantined and absent. source-aligned supplier ingredient approval ingredients.ingredient_sources which supplier can provide which ingredient, and whether catalog approved them. supplier_id identifier of the supplier, as the supplier's feed numbers it. ingredient_name name of the ingredient in lower case with surrounding spaces trimmed, as recipes spell it. supplier_name name of the supplier. origin_continent continent the supply comes from, as given in the supplier's feed. origin_city city the supply comes from, as given in the supplier's feed; may be empty. is_approved true when catalog has approved this supplier for this ingredient, false otherwise."}, {"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "name": "Cookie menu", "status": "deprecated", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per cookie on the cookie menu, with its name, its price in decimal US dollars and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.", "pii": false, "ports": [{"port": "products.products", "freshness": "fresh"}, {"port": "products.recipe_lines", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "products"}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "products"}], "text": "catalog.products cookie menu one row per cookie on the cookie menu, with its name, its price in decimal us dollars and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie. deprecated: new consumers should read products v2, which publishes the same cookies. both versions come from the same run. availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. source-aligned menu cookies products.products one row per cookie on the menu, with its price in us dollars and whether it can be baked today. product_id catalog's identifier for the cookie, in the form ck-001. product_name name of the cookie as shown on the menu; the tills record their sales by this name. unit_price price of one cookie in decimal us dollars, to two decimals. is_available true when every ingredient in the cookie's recipe has at least one approved supplier, so it can be baked today. products.recipe_lines which ingredients go into which cookie. product_id identifier of the cookie the recipe line belongs to, as in the products table. ingredient_name name of an ingredient used in the cookie's recipe, spelled as in the ingredient sources."}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "name": "Cookie menu", "status": "active", "domain": "catalog", "owners": ["catalog-team"], "purpose": "One row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.", "pii": false, "ports": [{"port": "products_v2.products", "freshness": "fresh"}, {"port": "products_v2.recipe_lines", "freshness": "fresh"}], "reads": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "input": "ingredients", "external": false}], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "products"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "products"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "recipe_lines"}], "text": "catalog.products cookie menu one row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie. the active version: prices are whole cents, so 350 means 3.50 us dollars. join recipe_lines.ingredient_name to the ingredient sources to see who supplies each ingredient. availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. prices are in us dollars only, with no currency column. source-aligned menu cookies price products_v2.products one row per cookie on the menu, with its price in cents and whether it can be baked today. product_id catalog's identifier for the cookie, in the form ck-001. product_name name of the cookie as shown on the menu; the tills record their sales by this name. unit_price_cents price of one cookie in integer us cents, so 350 means 3.50 dollars. is_available true when every ingredient in the cookie's recipe has at least one approved supplier, so it can be baked today. products_v2.recipe_lines which ingredients go into which cookie. product_id identifier of the cookie the recipe line belongs to, as in the products table. ingredient_name name of an ingredient used in the cookie's recipe, spelled as in the ingredient sources."}, {"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "name": "Campaign audience", "status": "active", "domain": "marketing", "owners": ["marketing-team"], "purpose": "One row per customer the campaign writes to: a customer who accepted marketing and has a suggested next cookie, with that cookie's name and price as the offer and the franchise they buy from most. It holds their first name and email address, so it is restricted.", "pii": true, "ports": [{"port": "campaign_audience.campaign_audience", "freshness": "fresh"}], "reads": [{"key": "ordering.customers@1.0.0", "id": "ordering.customers", "version": "1.0.0", "input": "customers", "external": false}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "input": "franchises", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "next_cookie", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "products", "external": false}], "read_by": [{"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "input": "campaign_audience"}], "text": "marketing.campaign_audience campaign audience one row per customer the campaign writes to: a customer who accepted marketing and has a suggested next cookie, with that cookie's name and price as the offer and the franchise they buy from most. it holds their first name and email address, so it is restricted. send the offer for offer_product_id to the email address, greeting the customer by first_name. home_franchise_id joins to franchises. only customers with marketing_opt_in true and a suggested cookie appear, so it is not a list of all customers. the home franchise is the one with the most of the customer's sales, ties going to the lowest franchise id. aggregate marketing campaign audience offer campaign_audience.campaign_audience one row per opted-in customer with a suggested next cookie, with the offer and the home franchise. customer_id unique identifier of the customer, as in ordering.customers. first_name the customer's first name, from ordering.customers, used to greet them in the campaign. email the customer's email address, from ordering.customers; the campaign is sent to it. home_franchise_id identifier of the franchise where the customer made most of their purchases. home_franchise_name name of the customer's home franchise. offer_product_id identifier of the cookie offered to the customer, their suggested next cookie. offer_product_name name of the offered cookie, from the cookie menu. offer_price_cents price of the offered cookie in integer cents, from the cookie menu. score strength of the suggestion, from 0 to 1, carried over from the next cookie product."}, {"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "name": "Franchise campaign summary", "status": "active", "domain": "marketing", "owners": ["marketing-team"], "purpose": "One row per franchise: how many campaign audience members call it their home franchise, and which offer is made most often there. Every franchise appears, including those with no audience. It holds no personal data.", "pii": false, "ports": [{"port": "franchise_campaign_summary.franchise_campaign_summary", "freshness": "fresh"}], "reads": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "campaign_audience", "external": false}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "input": "franchises", "external": false}], "read_by": [], "text": "marketing.franchise_campaign_summary franchise campaign summary one row per franchise: how many campaign audience members call it their home franchise, and which offer is made most often there. every franchise appears, including those with no audience. it holds no personal data. join franchise_id to franchises. a franchise with an audience_size of 0 has no top offer. counts only the campaign audience, so it says nothing about a franchise's sales. ties between offers go to the alphabetically first product name. aggregate marketing campaign franchise franchise_campaign_summary.franchise_campaign_summary one row per franchise with its campaign audience size and its most frequent offer. franchise_id unique identifier of the franchise, as in franchises. franchise_name name of the franchise. audience_size number of campaign audience members whose home franchise this is, 0 when there are none. top_offer_product_name name of the cookie most often offered to this franchise's audience; empty when the audience is empty."}, {"key": "ordering.customers@1.0.0", "id": "ordering.customers", "version": "1.0.0", "name": "Customers", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per customer who has bought at a till: their name, contact details, city and country, and whether they accept marketing. It is the register of the customers the Bakehouse sells to.", "pii": true, "ports": [{"port": "customers.customers", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "customers"}], "text": "ordering.customers customers one row per customer who has bought at a till: their name, contact details, city and country, and whether they accept marketing. it is the register of the customers the bakehouse sells to. join customer_id to the customer_id of transactions. check marketing_opt_in before using a customer for marketing. other domains read the restricted columns only as digests; the campaign audience is granted them in clear. holds personal data, so most identifying columns are restricted. a customer whose email address is malformed is quarantined and missing from the table. source-aligned customer personal-data marketing customers.customers one row per customer who has bought at a till, and whether they accept marketing. customer_id unique identifier of the customer, assigned by the till. first_name the customer's first name, as given at the till. last_name the customer's last name, as given at the till. email the customer's email address; campaigns are sent to it. phone the customer's phone number, when they gave one. postal_code the customer's postal code; with city, it narrows them down to a few households. city city the customer lives in. country country the customer lives in. marketing_opt_in true when the customer has agreed to receive marketing, false otherwise."}, {"key": "ordering.franchises@1.0.0", "id": "ordering.franchises", "version": "1.0.0", "name": "Franchises", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. It is the reference list of where the tills are, and holds no personal data.", "pii": false, "ports": [{"port": "franchises.franchises", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "franchises"}, {"key": "marketing.franchise_campaign_summary@1.0.0", "id": "marketing.franchise_campaign_summary", "version": "1.0.0", "input": "franchises"}], "text": "ordering.franchises franchises one row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. it is the reference list of where the tills are, and holds no personal data. join franchise_id to the franchise_id of transactions, or to the home franchise of the campaign audience. size is a category (s, m, l or xl), not a headcount or a sales figure. source-aligned franchise location franchises.franchises one row per franchise with a till, with its location and size. franchise_id unique identifier of the franchise, a positive whole number. franchise_name trading name of the franchise, in the form bakehouse followed by its city. city city where the franchise's till is. district district, state or province of the franchise's city; may be empty. country country the franchise is in. size size category of the franchise: s, m, l or xl. longitude longitude of the franchise in decimal degrees, from -180 to 180. latitude latitude of the franchise in decimal degrees, from -90 to 90."}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "name": "Transactions", "status": "active", "domain": "ordering", "owners": ["ordering-team"], "purpose": "One row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh.", "pii": true, "ports": [{"port": "transactions.transactions", "freshness": "fresh"}], "reads": [], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "transactions"}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "input": "transactions"}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "transactions"}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "transactions"}], "text": "ordering.transactions transactions one row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. it is the sales ledger of the mesh. join customer_id to customers and franchise_id to franchises. the cookie is recorded by product_name, not by product id, so join it to the cookie menu on name. prices are in decimal us dollars and total_price equals quantity times unit_price on every row. only the last four digits of the payment card are published. a sale with a quantity below 1 is quarantined and absent. source-aligned sales payments transactions.transactions one row per sale at a till, with the cookie sold by name. transaction_id unique identifier of the sale. customer_id identifier of the customer who bought, as in customers. franchise_id identifier of the franchise whose till made the sale, as in franchises. transacted_at date and time of the sale, as recorded by the till. product_name name of the cookie sold; the till records the name, not catalog's product id. quantity number of cookies sold in this sale, at least 1. unit_price price of one cookie at the till, in us dollars. total_price price of the whole sale in us dollars, quantity times unit_price. payment_method how the sale was paid: visa, mastercard or amex. card_last4 the last four digits of the payment card; the rest never leaves the till."}, {"key": "procurement.supply_risk@1.0.0", "id": "procurement.supply_risk", "version": "1.0.0", "name": "Supply risk", "status": "active", "domain": "procurement", "owners": ["procurement-team"], "purpose": "How exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an ingredient with one approved supplier or none. product_risk has one row per cookie on the menu and ingredient_exposure one row per recipe line.", "pii": false, "ports": [{"port": "supply_risk.product_risk", "freshness": "fresh"}, {"port": "supply_risk.ingredient_exposure", "freshness": "fresh"}], "reads": [{"key": "catalog.ingredients@1.0.0", "id": "catalog.ingredients", "version": "1.0.0", "input": "ingredients", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "products", "external": false}, {"key": "catalog.products@2.0.0", "id": "catalog.products", "version": "2.0.0", "input": "recipe_lines", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}], "read_by": [], "text": "procurement.supply_risk supply risk how exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an ingredient with one approved supplier or none. product_risk has one row per cookie on the menu and ingredient_exposure one row per recipe line. start from risk_level in product_risk (blocked, single_source or diversified), then join ingredient_exposure on product_id to see which ingredient causes it. revenue is in integer cents. revenue is summed over every sale in the ledger, with no time window, and sales are matched to the menu by cookie name. supply is judged only by supplier approval in catalog's feed; stock levels and lead times are not considered. aggregate supply supplier risk supply_risk.product_risk one row per cookie on the menu, with its supply risk and the revenue the tills took on it. product_id identifier of the cookie, as in the cookie menu. product_name name of the cookie on the menu. is_available whether catalog marks the cookie as available, copied from the cookie menu. ingredient_count number of ingredients in the cookie's recipe. blocked_ingredients number of the recipe's ingredients that have no approved supplier. single_source_ingredients number of the recipe's ingredients that have exactly one approved supplier. risk_level blocked if any ingredient has no approved supplier, otherwise single_source if any has exactly one, otherwise diversified. sales_count number of sales of the cookie in the tills' ledger. units_sold total quantity of the cookie sold across those sales. revenue_cents revenue the tills took on the cookie, in integer cents. revenue_at_risk_cents revenue in integer cents that depends on a blocked or single-source ingredient: all of revenue_cents unless the cookie is diversified, otherwise 0. supply_risk.ingredient_exposure one row per recipe line, with the approved supply behind that ingredient. product_id identifier of the cookie whose recipe uses the ingredient. ingredient_name name of the ingredient in the recipe line. approved_suppliers number of approved suppliers that can provide the ingredient. unapproved_suppliers number of suppliers of the ingredient that catalog has not approved. approved_origin_continents number of distinct origin continents among the approved suppliers. supply_status blocked with no approved supplier, single_source with exactly one, diversified with two or more."}, {"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "name": "Next cookie", "status": "active", "domain": "recommendations", "owners": ["recommendations-team"], "purpose": "One row per customer for whom a next cookie to try was found: the available cookie they have never bought that is most often bought with the cookie they bought most, with its score. A customer for whom no such cookie exists gets no row.", "pii": false, "ports": [{"port": "next_cookie.next_cookie", "freshness": "fresh"}], "reads": [{"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}, {"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "input": "products", "external": false}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "input": "product_affinity", "external": false}], "read_by": [{"key": "marketing.campaign_audience@1.0.0", "id": "marketing.campaign_audience", "version": "1.0.0", "input": "next_cookie"}], "text": "recommendations.next_cookie next cookie one row per customer for whom a next cookie to try was found: the available cookie they have never bought that is most often bought with the cookie they bought most, with its score. a customer for whom no such cookie exists gets no row. join customer_id to customers and product_id to the cookie menu. score is the affinity confidence between basis_product_id and the suggested cookie. the campaign audience reads this table. suggests one cookie per customer, from purchase history alone. aggregate recommendation suggestion cookies next_cookie.next_cookie one row per customer who has an available, untried cookie paired with their most-bought one. customer_id identifier of the customer the suggestion is for. product_id identifier of the suggested cookie, which is available and which this customer has never bought. basis_product_id identifier of the cookie this customer bought most, on which the suggestion is based. score affinity confidence between the basis cookie and the suggested one, from 0 to 1."}, {"key": "recommendations.product_affinity@1.0.0", "id": "recommendations.product_affinity", "version": "1.0.0", "name": "Cookie affinity", "status": "active", "domain": "recommendations", "owners": ["recommendations-team"], "purpose": "One row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. It shows which cookies are bought together.", "pii": false, "ports": [{"port": "product_affinity.product_affinity", "freshness": "fresh"}], "reads": [{"key": "catalog.products@1.0.0", "id": "catalog.products", "version": "1.0.0", "input": "products", "external": false}, {"key": "ordering.transactions@1.0.0", "id": "ordering.transactions", "version": "1.0.0", "input": "transactions", "external": false}], "read_by": [{"key": "recommendations.next_cookie@1.0.0", "id": "recommendations.next_cookie", "version": "1.0.0", "input": "product_affinity"}], "text": "recommendations.product_affinity cookie affinity one row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. it shows which cookies are bought together. confidence is the share of product_id's buyers who also bought paired_product_id. it is not symmetric, so the pairs (a, b) and (b, a) have different values. next_cookie builds on this table. counts distinct customers, not quantities, over every sale recorded, with no time window. sales of a cookie name that is not on the menu are ignored. aggregate recommendation affinity cookies product_affinity.product_affinity one row per ordered pair of different cookies bought by at least one common customer. product_id identifier of the first cookie of the pair. paired_product_id identifier of the second cookie of the pair, always different from product_id. shared_customers number of distinct customers who bought both cookies. confidence share of the first cookie's buyers who also bought the second, from 0 to 1."}]}</script>
+<script>
+(function () {
+  "use strict";
+  const MESH = JSON.parse(document.getElementById("mesh").textContent);
+  const cards = MESH.cards;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  const OPTIONS = [
+    { id: "A", title: "Ellipse", cost: "About 60 lines of our own. Cytoscape 3.30 draws a bubble only as a box: asked for an ellipse it drew a box when this sample was built, so even the oval is ours.",
+      notes: ["Round, but always an oval around the domain's box of dots", "Wastes space: the oval is about 40% bigger than the dots need, and a stretched domain makes a long thin oval"] },
+    { id: "B", title: "Smoothed hull", cost: "About 150 lines of our own: a rubber band around the domain's dots, rounded at the corners.",
+      notes: ["Never bends inward: a stretched domain can cover another domain's dot", "We draw it, hit-test it and drag it ourselves"] },
+    { id: "C", title: "Field outline", rec: true, cost: "About 200 lines of our own: each dot pulls, other domains' dots push back, and the outline is drawn where the pull reaches a set strength.",
+      notes: ["Organic: bulges at each dot, thins between them, splits when you pull dots apart", "A foreign dot is pushed outside; a click is inside when the field is strong enough"] },
+    { id: "D", title: "Bubble Sets library", cost: "bubblesets-js 3.0.1 (MIT, 24 KB) vendored like Cytoscape: a second library, a second one-way door.",
+      notes: ["The research method built for exactly this: routes around non-members, follows the domain's own edges", "Least code of ours; we still hit-test and drag it ourselves"] },
+  ];
+
+  /* --- the graph, as graph.js will hold it --------------------------------------------------------------------- */
+
+  const domains = [...new Set(cards.map((c) => c.domain))].sort();
+  const slotOf = (d) => domains.indexOf(d) % 5;
+  const nodes = [], edges = [];
+  for (const c of cards) nodes.push({ key: c.key, label: `${c.id.slice(c.domain.length + 1)} v${c.version}`, domain: c.domain, deprecated: c.status === "deprecated", external: false });
+  for (const c of cards) {
+    for (const r of c.reads) {
+      const source = r.key || `${r.id}@${r.version}`;
+      if (!r.key && !nodes.some((n) => n.key === source)) nodes.push({ key: source, label: `${r.id} v${r.version}`, domain: null, external: true });
+      edges.push({ source, target: c.key, input: r.input });
+    }
+  }
+  const byKey = new Map(nodes.map((n) => [n.key, n]));
+  const degree = new Map(nodes.map((n) => [n.key, 0]));
+  for (const e of edges) { degree.set(e.source, degree.get(e.source) + 1); degree.set(e.target, degree.get(e.target) + 1); }
+  for (const n of nodes) n.size = n.external ? 20 : Math.round(16 + 6 * Math.sqrt(degree.get(n.key)));
+  const depth = new Map();
+  const visit = (k, seen) => {
+    if (depth.has(k)) return depth.get(k);
+    if (seen.has(k)) return 0;
+    seen.add(k);
+    const ups = edges.filter((e) => e.target === k).map((e) => visit(e.source, seen) + 1);
+    depth.set(k, ups.length ? Math.max(...ups) : 0);
+    return depth.get(k);
+  };
+  for (const n of nodes) visit(n.key, new Set());
+  const groupOf = (n) => (n.external ? `x:${n.key}` : `d:${n.domain}`);
+  const groupDepth = new Map();
+  for (const n of nodes) { const g = groupOf(n); if (!groupDepth.has(g)) groupDepth.set(g, []); groupDepth.get(g).push(depth.get(n.key)); }
+  for (const [g, ds] of groupDepth) groupDepth.set(g, ds.reduce((a, b) => a + b, 0) / ds.length);
+
+  function rowPlaces() {
+    const rank = new Map();
+    for (const n of nodes) { const g = groupOf(n); if (!rank.has(g)) rank.set(g, []); rank.get(g).push(depth.get(n.key)); }
+    for (const [g, ds] of rank) rank.set(g, Math.floor(ds.reduce((a, b) => a + b, 0) / ds.length));
+    const rows = new Map();
+    for (const g of rank.keys()) {
+      const ks = nodes.filter((n) => groupOf(n) === g).map((n) => n.key).sort((a, b) => depth.get(a) - depth.get(b) || a.localeCompare(b));
+      const r = rank.get(g);
+      if (!rows.has(r)) rows.set(r, []);
+      rows.get(r).push([g, ks]);
+    }
+    const pos = {};
+    [...rows.keys()].sort((a, b) => a - b).forEach((r, ri) => {
+      const row = rows.get(r).sort((a, b) => a[0].localeCompare(b[0]));
+      const width = row.reduce((w, [, ks]) => w + (ks.length - 1) * 150, 0) + 220 * (row.length - 1);
+      let x = -width / 2;
+      for (const [, ks] of row) { ks.forEach((k, i) => (pos[k] = { x: x + i * 150, y: ri * 230 })); x += (ks.length - 1) * 150 + 220; }
+    });
+    return pos;
+  }
+
+  /* --- the shapes ----------------------------------------------------------------------------------------------- */
+
+  const PAD = 34; // room around a dot inside its bubble
+
+  // A: the smallest axis-aligned ellipse around the box of padded dots.
+  function ellipsePath(members) {
+    const x1 = Math.min(...members.map((m) => m.x - m.r)) - PAD, x2 = Math.max(...members.map((m) => m.x + m.r)) + PAD;
+    const y1 = Math.min(...members.map((m) => m.y - m.r)) - PAD, y2 = Math.max(...members.map((m) => m.y + m.r)) + PAD;
+    const path = new Path2D();
+    path.ellipse((x1 + x2) / 2, (y1 + y2) / 2, ((x2 - x1) / 2) * Math.SQRT2, ((y2 - y1) / 2) * Math.SQRT2, 0, 0, Math.PI * 2);
+    return { fill: path, stroke: path };
+  }
+
+  // B: convex hull of each dot's padded circle, drawn through the midpoints so every corner is rounded.
+  function hullPath(members) {
+    const pts = [];
+    for (const m of members) for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2, r = m.r + PAD;
+      pts.push([m.x + r * Math.cos(a), m.y + r * Math.sin(a)]);
+    }
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [], upper = [];
+    for (const p of pts) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+    for (const p of pts.slice().reverse()) { while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+    const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+    const path = new Path2D();
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const start = mid(hull[hull.length - 1], hull[0]);
+    path.moveTo(start[0], start[1]);
+    hull.forEach((p, i) => { const m = mid(p, hull[(i + 1) % hull.length]); path.quadraticCurveTo(p[0], p[1], m[0], m[1]); });
+    path.closePath();
+    return { fill: path, stroke: path };
+  }
+
+  // C: a field. Each member pulls with a smooth falloff that ends at R, every other dot pushes back harder;
+  // the outline is where the field reaches T. Two dots up to about 150 apart join into one blob.
+  const kernel = (d2, R) => (d2 >= R * R ? 0 : (1 - d2 / (R * R)) ** 2);
+  function field(members, others, x, y) {
+    let f = 0;
+    for (const m of members) f += kernel((x - m.x) ** 2 + (y - m.y) ** 2, 120 + m.r);
+    for (const o of others) f -= 1.4 * kernel((x - o.x) ** 2 + (y - o.y) ** 2, 70 + o.r);
+    return f;
+  }
+  function fieldPath(members, others) {
+    const H = 7, T = 0.75;
+    const reach = Math.max(...members.map((m) => 120 + m.r));
+    const x1 = Math.min(...members.map((m) => m.x)) - reach, x2 = Math.max(...members.map((m) => m.x)) + reach;
+    const y1 = Math.min(...members.map((m) => m.y)) - reach, y2 = Math.max(...members.map((m) => m.y)) + reach;
+    const near = others.filter((o) => o.x > x1 - 200 && o.x < x2 + 200 && o.y > y1 - 200 && o.y < y2 + 200);
+    const cols = Math.ceil((x2 - x1) / H) + 1, rows = Math.ceil((y2 - y1) / H) + 1;
+    const v = new Float32Array(cols * rows);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) v[j * cols + i] = field(members, near, x1 + i * H, y1 + j * H);
+    const fill = new Path2D(), stroke = new Path2D();
+    const lerp = (a, b, va, vb) => a + ((T - va) / (vb - va)) * (b - a);
+    for (let j = 0; j < rows - 1; j++) {
+      for (let i = 0; i < cols - 1; i++) {
+        const x = x1 + i * H, y = y1 + j * H;
+        const c = [[x, y, v[j * cols + i]], [x + H, y, v[j * cols + i + 1]], [x + H, y + H, v[(j + 1) * cols + i + 1]], [x, y + H, v[(j + 1) * cols + i]]];
+        const inside = c.map((p) => p[2] > T);
+        if (!inside.some(Boolean)) continue;
+        const poly = [], cuts = [];
+        for (let k = 0; k < 4; k++) {
+          const a = c[k], b = c[(k + 1) % 4];
+          if (inside[k]) poly.push([a[0], a[1]]);
+          if (inside[k] !== inside[(k + 1) % 4]) {
+            const p = [lerp(a[0], b[0], a[2], b[2]), lerp(a[1], b[1], a[2], b[2])];
+            poly.push(p); cuts.push(p);
+          }
+        }
+        fill.moveTo(poly[0][0], poly[0][1]);
+        for (const p of poly.slice(1)) fill.lineTo(p[0], p[1]);
+        fill.closePath();
+        for (let k = 0; k + 1 < cuts.length; k += 2) { stroke.moveTo(cuts[k][0], cuts[k][1]); stroke.lineTo(cuts[k + 1][0], cuts[k + 1][1]); }
+      }
+    }
+    return { fill, stroke, test: (x, y) => field(members, near, x, y) > T };
+  }
+
+  // D: Bubble Sets, with the domain's own edges as the paths it follows.
+  function bubbleSetsPath(members, others, inner) {
+    const B = window.BubbleSets;
+    const out = B.createOutline(
+      members.map((m) => B.circle(m.x, m.y, m.r + 10)),
+      others.map((o) => B.circle(o.x, o.y, o.r + 6)),
+      inner.map(([a, b]) => B.line(a.x, a.y, b.x, b.y)),
+    );
+    const path = new Path2D(out.sample(8).simplify(0).bSplines().simplify(0).toString());
+    return { fill: path, stroke: path };
+  }
+
+  /* --- one live graph ------------------------------------------------------------------------------------------- */
+
+  const panels = [];
+
+  function makePanel(opt) {
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+    const box = el("section", "option");
+    const head = el("header");
+    const h2 = el("h2");
+    h2.append(el("span", "letter", opt.id), opt.title);
+    if (opt.rec) h2.append(el("span", "rec", "recommended"));
+    head.append(h2, el("p", "cost", opt.cost));
+    const stage = el("div", "stage");
+    const canvas = el("canvas", "under");
+    const cyBox = el("div", "cy");
+    const tools = el("div", "tools");
+    const fitB = el("button", null, "Fit"), resetB = el("button", null, "Reset layout");
+    fitB.type = resetB.type = "button";
+    tools.append(fitB, resetB);
+    stage.append(canvas, cyBox, tools);
+    const status = el("div", "status");
+    const said = el("span", null, "Nothing selected");
+    const fps = el("span", "fps", "");
+    status.append(said, fps);
+    const notes = el("ul", "notes");
+    for (const t of opt.notes) notes.append(el("li", null, t));
+    box.append(head, stage, status, notes);
+    document.getElementById("grid").append(box);
+
+    if (typeof cytoscape === "undefined" || (opt.id === "D" && !window.BubbleSets)) {
+      said.className = "err";
+      said.textContent = "This sample could not load its library.";
+      return;
+    }
+
+    const native = false; // Cytoscape's own bubble cannot be round: every option draws its own
+    const els = [];
+    if (native) for (const d of domains) els.push({ group: "nodes", data: { id: `d:${d}`, label: d, slot: slotOf(d) }, classes: "bubble" });
+    for (const n of nodes) {
+      els.push({ group: "nodes", classes: n.external ? "external" : `product${n.deprecated ? " deprecated" : ""}`,
+        data: { id: n.key, label: n.label, size: n.size, slot: n.external ? -1 : slotOf(n.domain), parent: native && !n.external ? `d:${n.domain}` : undefined } });
+    }
+    edges.forEach((e, i) => els.push({ group: "edges", data: { id: `e${i}`, source: e.source, target: e.target, slot: byKey.get(e.source).external ? -1 : slotOf(byKey.get(e.source).domain) } }));
+
+    function style() {
+      const c = { surface: css("--surface"), text: css("--text"), muted: css("--muted") };
+      const rules = [
+        { selector: "node", style: { label: "data(label)", "font-family": css("--font"), color: c.text, "font-size": 11, "min-zoomed-font-size": 5 } },
+        { selector: "node.bubble", style: { shape: "ellipse", padding: 46, "border-width": 1.5, "background-opacity": 0.75, "text-valign": "top", "text-halign": "center", "text-margin-y": -4, "font-family": css("--display"), "font-size": 14, "font-weight": 700 } },
+        { selector: "node.product, node.external", style: { shape: "ellipse", width: "data(size)", height: "data(size)", "border-width": 2, "border-color": c.surface, "text-valign": "bottom", "text-margin-y": 4, "text-outline-color": c.surface, "text-outline-width": 2, "text-outline-opacity": 0.85 } },
+        { selector: "node.deprecated", style: { "border-style": "dashed", "border-width": 2.5, color: c.muted } },
+        { selector: "node.external", style: { shape: "diamond", "background-color": c.muted, color: c.muted } },
+        { selector: "edge", style: { width: 1.1, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.65, opacity: 0.5, "line-color": c.muted, "target-arrow-color": c.muted } },
+        { selector: ".faded", style: { opacity: 0.12 } },
+        { selector: "edge.lit", style: { opacity: 1, width: 2.2 } },
+        { selector: "node.picked", style: { "border-color": c.text, "border-width": 3 } },
+        { selector: "node.bubble.picked", style: { "border-width": 3.5 } },
+      ];
+      for (let s = 0; s < 5; s++) {
+        const hue = css(`--d${s + 1}-hue`), tint = css(`--d${s + 1}-tint`);
+        rules.push(
+          { selector: `node.bubble[slot = ${s}]`, style: { "background-color": tint, "border-color": hue, color: hue } },
+          { selector: `node.product[slot = ${s}]`, style: { "background-color": hue } },
+          { selector: `node.deprecated[slot = ${s}]`, style: { "background-color": c.surface, "border-color": hue } },
+          { selector: `edge.lit[slot = ${s}]`, style: { "line-color": hue, "target-arrow-color": hue } },
+        );
+      }
+      return rules;
+    }
+
+    const cy = cytoscape({ container: cyBox, elements: els, style: style(), userZoomingEnabled: false, boxSelectionEnabled: false, autounselectify: true, minZoom: 0.25, maxZoom: 2.5 });
+
+    /* forces: the same for all four */
+    const sim = new Map();
+    let alpha = 0, alphaTarget = 0, frame = 0, fitPending = false, selected = null;
+    function seed() {
+      const pos = rowPlaces();
+      for (const n of nodes) sim.set(n.key, { x: pos[n.key].x + (reduced ? 0 : (Math.random() - 0.5) * 90), y: pos[n.key].y + (reduced ? 0 : (Math.random() - 0.5) * 90), vx: 0, vy: 0, fixed: false });
+    }
+    function step() {
+      const ns = nodes.map((n) => [n, sim.get(n.key)]);
+      for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+        const a = ns[i][1], b = ns[j][1];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        if (dx * dx + dy * dy < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; }
+        const k = groupOf(ns[i][0]) === groupOf(ns[j][0]) ? 0.15 : 1; // a domain's own dots barely push each other
+        const f = (1400 * k * alpha) / Math.max(dx * dx + dy * dy, 400) / 10;
+        a.vx -= dx * f; a.vy -= dy * f; b.vx += dx * f; b.vy += dy * f;
+      }
+      for (const e of edges) {
+        const a = sim.get(e.source), b = sim.get(e.target);
+        const same = groupOf(byKey.get(e.source)) === groupOf(byKey.get(e.target));
+        const dx = b.x + b.vx - a.x - a.vx, dy = b.y + b.vy - a.y - a.vy, d = Math.hypot(dx, dy) || 1;
+        const l = ((d - (same ? 50 : 200)) / d) * alpha * 0.25;
+        b.vx -= dx * l * 0.5; b.vy -= dy * l * 0.5; a.vx += dx * l * 0.5; a.vy += dy * l * 0.5;
+      }
+      const boxes = new Map();
+      for (const [n, s] of ns) {
+        const g = groupOf(n), r = n.size / 2 + 80;
+        const b = boxes.get(g) || { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity, sx: 0, sy: 0, n: 0, members: [] };
+        b.x1 = Math.min(b.x1, s.x - r); b.x2 = Math.max(b.x2, s.x + r); b.y1 = Math.min(b.y1, s.y - r - 26); b.y2 = Math.max(b.y2, s.y + r);
+        b.sx += s.x; b.sy += s.y; b.n++; b.members.push(s);
+        boxes.set(g, b);
+      }
+      for (const b of boxes.values()) for (const s of b.members) { s.vx += (b.sx / b.n - s.x) * 0.8 * alpha; s.vy += (b.sy / b.n - s.y) * 0.8 * alpha; }
+      const list = [...boxes.values()];
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const A = list[i], B = list[j];
+        const ox = Math.min(A.x2, B.x2) - Math.max(A.x1, B.x1) + 40, oy = Math.min(A.y2, B.y2) - Math.max(A.y1, B.y1) + 40;
+        if (ox <= 0 || oy <= 0) continue;
+        const hz = ox < oy, push = (hz ? ox : oy) * 0.2;
+        const sx = hz ? Math.sign(A.x1 + A.x2 - B.x1 - B.x2) || 1 : 0, sy = hz ? 0 : Math.sign(A.y1 + A.y2 - B.y1 - B.y2) || 1;
+        for (const s of A.members) { s.vx += sx * push; s.vy += sy * push; }
+        for (const s of B.members) { s.vx -= sx * push; s.vy -= sy * push; }
+      }
+      for (const [n, s] of ns) { s.vx -= s.x * 0.006 * alpha; s.vy += (groupDepth.get(groupOf(n)) * 150 - 240 - s.y) * 0.004 * alpha; }
+      for (const [, s] of ns) { if (s.fixed) { s.vx = s.vy = 0; continue; } s.vx *= 0.58; s.vy *= 0.58; s.x += s.vx; s.y += s.vy; }
+      alpha += (alphaTarget - alpha) * 0.02;
+    }
+    function place() { cy.batch(() => { for (const n of nodes) { const s = sim.get(n.key); if (!s.fixed) cy.getElementById(n.key).position({ x: s.x, y: s.y }); } }); }
+    function fit(animate) { if (animate && !reduced) cy.animate({ fit: { eles: cy.elements(), padding: 40 } }, { duration: 450 }); else cy.fit(cy.elements(), 40); }
+    function tick() {
+      frame = 0; step(); place();
+      if (fitPending && alpha < 0.25) { fitPending = false; fit(true); }
+      if (alpha > 0.004 || alphaTarget > 0) frame = requestAnimationFrame(tick);
+    }
+    function heat(a) {
+      alpha = Math.max(alpha, a);
+      if (reduced) { for (let i = 0; i < 400 && alpha > 0.004; i++) step(); place(); fit(false); return; }
+      if (!frame) frame = requestAnimationFrame(tick);
+    }
+
+    /* our own bubbles (B, C, D): drawn under the graph, hit-tested and dragged by us */
+    const ctx = canvas.getContext("2d");
+    const hitCtx = document.createElement("canvas").getContext("2d");
+    let shapes = new Map(), drawMs = 0;
+    function membersOf(d) { return nodes.filter((n) => n.domain === d).map((n) => { const p = cy.getElementById(n.key).position(); return { x: p.x, y: p.y, r: n.size / 2, key: n.key }; }); }
+    function othersOf(d) { return nodes.filter((n) => n.domain !== d).map((n) => { const p = cy.getElementById(n.key).position(); return { x: p.x, y: p.y, r: n.size / 2 }; }); }
+    function innerEdges(d) {
+      return edges.filter((e) => byKey.get(e.source).domain === d && byKey.get(e.target).domain === d)
+        .map((e) => [cy.getElementById(e.source).position(), cy.getElementById(e.target).position()]);
+    }
+    function computeShapes() {
+      const t0 = performance.now();
+      shapes = new Map();
+      for (const d of domains) {
+        const m = membersOf(d);
+        if (opt.id === "A") shapes.set(d, ellipsePath(m));
+        else if (opt.id === "B") shapes.set(d, hullPath(m));
+        else if (opt.id === "C") shapes.set(d, fieldPath(m, othersOf(d)));
+        else shapes.set(d, bubbleSetsPath(m, othersOf(d), innerEdges(d)));
+      }
+      drawMs = drawMs * 0.9 + (performance.now() - t0) * 0.1;
+    }
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      computeShapes();
+      const z = cy.zoom(), pan = cy.pan();
+      ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * pan.x, dpr * pan.y);
+      const surface = css("--surface");
+      for (const d of domains) {
+        const s = shapes.get(d), slot = slotOf(d) + 1;
+        const hue = css(`--d${slot}-hue`), tint = css(`--d${slot}-tint`);
+        const faded = selected && !(selected === `d:${d}` || (selected && byKey.get(selected) && byKey.get(selected).domain === d));
+        ctx.globalAlpha = faded ? 0.35 : 0.85;
+        ctx.fillStyle = tint; ctx.fill(s.fill);
+        if (opt.id === "C") { ctx.strokeStyle = tint; ctx.lineWidth = 0.8 / z; ctx.stroke(s.fill); }
+        ctx.globalAlpha = faded ? 0.4 : 1;
+        ctx.strokeStyle = hue; ctx.lineWidth = (selected === `d:${d}` ? 3.5 : 1.5) / z; ctx.stroke(s.stroke);
+        const m = membersOf(d);
+        const top = Math.min(...m.map((p) => p.y - p.r)) - PAD - 8, cx = m.reduce((a, p) => a + p.x, 0) / m.length;
+        ctx.font = `700 16px ${css("--display")}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.lineWidth = 3 / z; ctx.strokeStyle = surface; ctx.strokeText(d, cx, top);
+        ctx.fillStyle = hue; ctx.fillText(d, cx, top);
+      }
+      ctx.globalAlpha = 1;
+      fps.textContent = `outline ${drawMs.toFixed(1)} ms / frame`;
+    }
+    function domainAt(p) {
+      for (const d of domains) {
+        const s = shapes.get(d);
+        if (!s) continue;
+        if (s.test ? s.test(p.x, p.y) : hitCtx.isPointInPath(s.fill, p.x, p.y)) return d;
+      }
+      return null;
+    }
+
+    function select(key) {
+      selected = key;
+      cy.batch(() => {
+        cy.elements().removeClass("faded lit picked");
+        if (!key) return;
+        let keep;
+        if (key.startsWith("d:")) {
+          const d = key.slice(2);
+          keep = new Set(nodes.filter((n) => n.domain === d).map((n) => n.key));
+          edges.forEach((e, i) => { if (keep.has(e.source) || keep.has(e.target)) cy.getElementById(`e${i}`).addClass("lit"); });
+          for (const e of edges) if (keep.has(e.source) || keep.has(e.target)) { keep.add(e.source); keep.add(e.target); }
+          said.replaceChildren("Selected domain ", Object.assign(document.createElement("strong"), { textContent: d }));
+        } else {
+          keep = new Set([key]);
+          edges.forEach((e, i) => { if (e.source === key || e.target === key) { cy.getElementById(`e${i}`).addClass("lit"); keep.add(e.source); keep.add(e.target); } });
+          said.replaceChildren("Selected product ", Object.assign(document.createElement("strong"), { textContent: byKey.get(key).label }));
+        }
+        for (const n of nodes) if (!keep.has(n.key)) cy.getElementById(n.key).addClass("faded");
+        cy.edges().not(".lit").addClass("faded");
+        cy.getElementById(key).addClass("picked");
+      });
+      if (!key) said.textContent = "Nothing selected";
+      if (!native) draw();
+    }
+
+    cy.on("tap", "node.product, node.external", (e) => select(e.target.id()));
+    if (native) {
+      cy.on("tap", "node.bubble", (e) => { if (e.target.hasClass("bubble")) select(e.target.id()); });
+      cy.on("tap", (e) => { if (e.target === cy) select(null); });
+    }
+    const held = (n) => (n.hasClass("bubble") ? n.children() : n);
+    cy.on("grab", "node", (e) => { held(e.target).forEach((m) => (sim.get(m.id()).fixed = true)); alphaTarget = 0.3; heat(0.3); });
+    cy.on("drag", "node", (e) => { held(e.target).forEach((m) => { const s = sim.get(m.id()), p = m.position(); s.x = p.x; s.y = p.y; }); });
+    cy.on("free", "node", (e) => { held(e.target).forEach((m) => (sim.get(m.id()).fixed = false)); alphaTarget = 0; });
+
+    if (!native) {
+      cy.on("render", draw);
+      // Inside a bubble the paper drags the domain; outside it pans.
+      let drag = null;
+      cyBox.addEventListener("pointermove", (ev) => {
+        if (drag) return;
+        const r = cyBox.getBoundingClientRect(), z = cy.zoom(), pan = cy.pan();
+        const over = domainAt({ x: (ev.clientX - r.left - pan.x) / z, y: (ev.clientY - r.top - pan.y) / z });
+        cy.userPanningEnabled(!over);
+        cyBox.style.cursor = over ? "grab" : "";
+      });
+      cy.on("tapstart", (e) => {
+        if (e.target !== cy) return;
+        const d = domainAt(e.position);
+        if (!d) return;
+        cy.userPanningEnabled(false);
+        drag = { d, last: { ...e.position }, moved: false };
+        for (const n of nodes) if (n.domain === d) sim.get(n.key).fixed = true;
+        alphaTarget = 0.3; heat(0.3);
+      });
+      cy.on("tapdrag", (e) => {
+        if (!drag) return;
+        const dx = e.position.x - drag.last.x, dy = e.position.y - drag.last.y;
+        if (Math.abs(dx) + Math.abs(dy) > 0.5) drag.moved = true;
+        drag.last = { ...e.position };
+        cy.batch(() => { for (const n of nodes) if (n.domain === drag.d) { const s = sim.get(n.key); s.x += dx; s.y += dy; cy.getElementById(n.key).position({ x: s.x, y: s.y }); } });
+      });
+      cy.on("tapend", (e) => {
+        if (drag) {
+          for (const n of nodes) if (n.domain === drag.d) sim.get(n.key).fixed = false;
+          alphaTarget = 0;
+          if (!drag.moved) select(`d:${drag.d}`);
+          drag = null;
+          cy.userPanningEnabled(true);
+        } else if (e.target === cy) select(null);
+      });
+    }
+
+    fitB.addEventListener("click", () => fit(true));
+    resetB.addEventListener("click", () => { seed(); fitPending = true; heat(1); });
+    panels.push({ restyle: () => { cy.style(style()); if (!native) draw(); } });
+
+    seed(); place(); fit(false); fitPending = true; heat(1);
+    if (!native) draw();
+  }
+
+  OPTIONS.forEach(makePanel);
+
+  for (const b of document.querySelectorAll("[data-theme-set]")) {
+    b.addEventListener("click", () => {
+      const v = b.dataset.themeSet;
+      if (v) document.documentElement.setAttribute("data-theme", v); else document.documentElement.removeAttribute("data-theme");
+      for (const o of document.querySelectorAll("[data-theme-set]")) o.setAttribute("aria-pressed", String(o === b));
+      panels.forEach((p) => p.restyle());
+    });
+  }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => panels.forEach((p) => p.restyle()));
+})();
+</script>
+
+</body>
+</html>
