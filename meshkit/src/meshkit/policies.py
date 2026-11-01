@@ -1,4 +1,5 @@
-"""Governance checks that need no data: ownership, placement, classification, PII, keys, transforms.
+"""Governance checks that need no data: ownership, placement, classification, PII, keys, transforms, purpose
+and column descriptions.
 
 Each check returns a list of violation sentences, each naming the contract file and, where it applies,
 the port or property. ``enforce`` raises one ``GuaranteeBroken`` listing all of them.
@@ -86,6 +87,23 @@ def transforms_exist(product: Product, c: Contract) -> list[str]:
     return problems
 
 
+def purpose(c: Contract) -> list[str]:
+    """MK-37: the contract says what the product is for in a non-blank ODCS ``description.purpose``."""
+    if c.odcs.description is None or not (c.odcs.description.purpose or "").strip():
+        return [f"{c.path.name}: no description.purpose saying what the product is for"]
+    return []
+
+
+def described(c: Contract) -> list[str]:
+    """MK-38: every output property has a non-blank ``description``."""
+    return [
+        f"{c.path.name}: property '{obj.name}.{prop.name}' has no description"
+        for obj in c.objects()
+        for prop in obj.properties or []
+        if not (prop.description or "").strip()
+    ]
+
+
 def unique_input_names(contracts: Sequence[Contract]) -> list[str]:
     """MK-36: an input name is declared once across the product's contracts."""
     seen: dict[str, list[str]] = {}
@@ -142,6 +160,8 @@ def enforce(product: Product, contracts: Sequence[Contract]) -> None:
             problems += classification(c)
             problems += primary_key(c)
             problems += transforms_exist(product, c)
+            problems += purpose(c)
+            problems += described(c)
         problems += pii_restricted(c)
     if problems:
         raise GuaranteeBroken("governance policy", "; ".join(problems), product=product.name)

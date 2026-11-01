@@ -1,6 +1,8 @@
 """Contract loading with datacontract-cli's ODCS model: MK-11 (threshold), MK-15 (is_acl),
-MK-19 (inputs), MK-23 (pii tag), MK-24 (restricted, grants), MK-25 (superseded_by), MK-35 (one server)."""
+MK-19 (inputs), MK-23 (pii tag), MK-24 (restricted, grants), MK-25 (superseded_by), MK-33 (frequency),
+MK-35 (one server)."""
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -166,3 +168,42 @@ def test_objects_and_object_lookup_by_name(tmp_path):
     assert c.object("products").physicalName == "products"
     with pytest.raises(KeyError):
         c.object("nope")
+
+
+def sla(value, unit):
+    return {"slaProperties": [{"property": "frequency", "value": value, "unit": unit}]}
+
+
+@pytest.mark.parametrize(
+    "value, unit, expected",
+    [(1, "day", timedelta(days=1)), (2, "h", timedelta(hours=2))],
+    ids=["1-day", "2-h"],
+)
+def test_frequency_reads_the_sla_frequency_as_a_timedelta(tmp_path, value, unit, expected):
+    assert load(write_contract(tmp_path, **sla(value, unit))).frequency == expected
+
+
+def test_frequency_is_none_for_a_unit_mk33_does_not_know(tmp_path):
+    assert load(write_contract(tmp_path, **sla(1, "fortnight"))).frequency is None
+
+
+def test_frequency_is_none_without_an_sla_frequency(tmp_path):
+    assert load(write_contract(tmp_path)).frequency is None
+    other = {"slaProperties": [{"property": "retention", "value": 3, "unit": "y"}]}
+    assert load(write_contract(tmp_path, name="other.odcs.yaml", **other)).frequency is None
+
+
+SPELLINGS = {
+    "minutes": ["min", "minute", "minutes"],
+    "hours": ["h", "hour", "hours"],
+    "days": ["d", "day", "days"],
+    "weeks": ["w", "week", "weeks"],
+}
+
+
+def test_frequency_maps_every_mk33_unit_spelling_in_any_case(tmp_path):
+    for unit, spellings in SPELLINGS.items():
+        for spelling in spellings:
+            for written in (spelling, spelling.upper()):
+                path = write_contract(tmp_path, name=f"{written}.odcs.yaml", **sla(3, written))
+                assert load(path).frequency == timedelta(**{unit: 3}), written

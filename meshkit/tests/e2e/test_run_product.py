@@ -40,7 +40,13 @@ def team(domain):
 
 
 def prop(name, logical, classification, **extra):
-    return {"name": name, "logicalType": logical, "classification": classification, **extra}
+    return {
+        "name": name,
+        "logicalType": logical,
+        "classification": classification,
+        "description": f"The {name}.",
+        **extra,
+    }
 
 
 PRODUCT_PROPS = [
@@ -74,7 +80,7 @@ def catalog_doc(major=2, props=PRODUCT_PROPS, quality=(), threshold=None, roles=
         custom.append({"property": "quarantine_threshold_pct", "value": threshold})
     doc = {
         "apiVersion": "v3.1.0", "kind": "DataContract", "id": f"catalog-products-v{major}", "version": f"{major}.0.0",
-        "status": "active", "domain": "catalog", "team": team("catalog"),
+        "status": "active", "domain": "catalog", "description": {"purpose": "One row per cookie."}, "team": team("catalog"),
         "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": f"products_v{major}"}],
         "schema": [{"name": "products", "physicalName": "products", "quality": list(quality), "properties": props}],
     }  # fmt: skip
@@ -95,7 +101,7 @@ def orders_doc(props=ORDER_PROPS, inputs=None):
     inputs = inputs if inputs is not None else [{"name": "products", "contract": CATALOG_V2_REL, "object": "products"}]
     return {
         "apiVersion": "v3.1.0", "kind": "DataContract", "id": "sales-orders-v1", "version": "1.0.0",
-        "status": "active", "domain": "sales", "team": team("sales"),
+        "status": "active", "domain": "sales", "description": {"purpose": "One row per ordered cookie."}, "team": team("sales"),
         "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/sales.duckdb", "schema": "orders_v1"}],
         "customProperties": [{"property": "inputs", "value": inputs}],
         "schema": [{"name": "orders", "physicalName": "orders", "properties": props}],
@@ -301,6 +307,23 @@ def test_a_policy_violation_is_refused_naming_the_contract_and_property(catalog)
     assert_one_line_failure(
         run, "products", "governance policy", "products.v2.odcs.yaml", "unit_price", "classification"
     )
+    assert catalog.published("catalog", "products_v2") == before
+    assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [
+        (1,)
+    ]  # feed unread
+    assert [r[0] for r in catalog.failed("catalog")] == ["products_v2.products"]
+
+
+def test_a_contract_without_a_purpose_is_refused_before_any_data_is_read(catalog):
+    before = catalog.published("catalog", "products_v2")
+    catalog.contract(
+        catalog.catalog, "products.v2.odcs.yaml", {**catalog_doc(2), "description": {"usage": "Join on sku."}}
+    )
+    catalog.feed("A1,1.50,a@x.io", "A9,not-a-number,x@x.io")  # the ACL would quarantine A9 if it read this feed
+    run = catalog.run_catalog()
+    assert_one_line_failure(
+        run, "products", "governance policy", "products.v2.odcs.yaml", "description.purpose"
+    )  # MK-37
     assert catalog.published("catalog", "products_v2") == before
     assert catalog.sql_rows("catalog", 'SELECT count(*) FROM ops."acl__supplier_feed__quarantine"') == [
         (1,)

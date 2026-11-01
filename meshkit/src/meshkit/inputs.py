@@ -20,14 +20,6 @@ from meshkit.rules import ident, literal
 from meshkit.runlog import warn
 from meshkit.types import conforms, family_names, family_of
 
-# ODCS slaProperties units meshkit understands for ``frequency``; any other unit disables the check.
-_UNITS = {
-    "min": "minutes", "minute": "minutes", "minutes": "minutes",
-    "h": "hours", "hour": "hours", "hours": "hours",
-    "d": "days", "day": "days", "days": "days",
-    "w": "weeks", "week": "weeks", "weeks": "weeks",
-}  # fmt: skip
-
 
 @dataclass
 class BoundInput:
@@ -123,9 +115,8 @@ def _age(age: timedelta) -> str:
 
 def _warn_if_stale(con: duckdb.DuckDBPyConnection, up: Contract, catalog: str) -> None:
     """MK-33: warn when the upstream's latest published run is older than its declared ``frequency``."""
-    sla = next((s for s in up.odcs.slaProperties or [] if s.property == "frequency"), None)
-    unit = _UNITS.get(str(sla.unit).lower()) if sla else None
-    if unit is None:
+    promise = up.frequency
+    if promise is None:
         return
     has_runs = con.execute(
         "SELECT count(*) FROM duckdb_tables() WHERE database_name = ? AND schema_name = 'ops' AND table_name = 'runs'",
@@ -137,6 +128,7 @@ def _warn_if_stale(con: duckdb.DuckDBPyConnection, up: Contract, catalog: str) -
         f"SELECT max(finished_at) FROM {ident(catalog)}.ops.runs WHERE contract_id = ? AND status = 'published'",
         [up.id],
     ).fetchone()
-    if last is not None and datetime.now() - last > timedelta(**{unit: float(sla.value)}):
+    if last is not None and datetime.now() - last > promise:
         age = _age(datetime.now() - last)
+        sla = next(s for s in up.odcs.slaProperties if s.property == "frequency")
         warn(f"{up.id} v{up.version} is stale: last published {age} ago, promised every {sla.value} {sla.unit}")

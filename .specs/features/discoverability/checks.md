@@ -38,7 +38,7 @@ Proof: run meshkit | test_policies.py::test_mk38_refuses_an_undescribed_property
 Proof: run meshkit | test_policies.py::test_mk38_names_every_undescribed_property_in_one_message PASSED
 Proof: run meshkit | test_policies.py::test_mk38_accepts_a_contract_whose_properties_are_all_described PASSED
 
-**C5** - A product whose output contract has no `description.purpose` is refused by `run_product` with `broke governance policy` before any data is read: no table is created in its domain file and no `ops.runs` row is written (AC 1, plan Shape step 1)
+**C5** - A product whose output contract has no `description.purpose` is refused by `run_product` with one `broke governance policy` line naming the contract file and `description.purpose`, before any data is read: its published table is unchanged, its ACL feed is unread, and the run is logged as `failed`, as the MK-02 and MK-22 refusals are (AC 1, plan Shape step 1)
 Proof: run meshkit | test_run_product.py::test_a_contract_without_a_purpose_is_refused_before_any_data_is_read PASSED
 
 **C6** - In the mesh, each of the 11 output contracts has a non-blank `description.purpose` and each of the 83 published columns a non-blank `description`; the ACL contract is unchanged from `f2a4ae8` (AC 5)
@@ -345,8 +345,8 @@ Proof: `sed -n '/^### AD-012/,/^### AD-013/p' .specs/STATE.md | grep -q "discove
 
 ## Handoff
 
-- **Settled mid-build:** checks phase, 2026-11-01: the lineage graph draws an external-feed node for the ACL edge - user: "External feed node (Recommended)"; the 0/1/2 exit codes are promised by `python -m meshportal`, and the `task` wrappers exit 201 on any failure - user: "On python -m (Recommended)". Both are in plan.md Assumptions and Surface
-- **Dispatched:** none
-- **Boundary:** none yet
+- **Settled mid-build:** checks phase, 2026-11-01: the lineage graph draws an external-feed node for the ACL edge - user: "External feed node (Recommended)"; the 0/1/2 exit codes are promised by `python -m meshportal`, and the `task` wrappers exit 201 on any failure - user: "On python -m (Recommended)". Both are in plan.md Assumptions and Surface; build, 2026-11-01: C5 corrected to log the refused run as `failed` like the other policy refusals (it said no `ops.runs` row) - user: "Correct C5 (Recommended)"
+- **Dispatched:** build helper `contracts-content` (Sonnet, worktree): the 11 purposes, tags and the 75 column descriptions - at `7feec6b`, returned, committed as `0593476`
+- **Boundary:** C1-C5, C6 (test), C11, C12 green in `uv run pytest meshkit/tests` (347 passed) and `tests/test_mesh.py -k purpose`; C7 and C8 not yet run: `task up` failed at `task sample` because a VS Code helper process (PID 29833) holds a lock on `warehouse/catalog.duckdb` - waiting for the user to release it. Next: meshportal core (index, search, freshness, CLI), then the JS stemmer and BM25 with the Node parity test
 - **Abandoned:** none
 - **Walked:** not yet

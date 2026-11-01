@@ -1,6 +1,7 @@
 """Load an ODCS contract with datacontract-cli's model and answer meshkit's questions of it."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,14 @@ from open_data_contract_standard.model import (
 )
 
 from meshkit.errors import GuaranteeBroken
+
+# ODCS slaProperties units meshkit understands for ``frequency`` (MK-33); any other unit is no promise.
+_UNITS = {
+    "min": "minutes", "minute": "minutes", "minutes": "minutes",
+    "h": "hours", "hour": "hours", "hours": "hours",
+    "d": "days", "day": "days", "days": "days",
+    "w": "weeks", "week": "weeks", "weeks": "weeks",
+}  # fmt: skip
 
 
 @dataclass
@@ -100,6 +109,13 @@ class Contract:
     def grants_restricted(self, consumer_id: str) -> bool:
         """A ``roles`` entry names ``consumer_id`` with ``access: restricted``: it reads restricted columns in clear."""
         return any(r.role == consumer_id and r.access == "restricted" for r in self.odcs.roles or [])
+
+    @property
+    def frequency(self) -> timedelta | None:
+        """The ``slaProperties`` ``frequency`` promise; ``None`` when there is none or its unit is not an MK-33 unit."""
+        sla = next((s for s in self.odcs.slaProperties or [] if s.property == "frequency"), None)
+        unit = _UNITS.get(str(sla.unit).lower()) if sla else None
+        return timedelta(**{unit: float(sla.value)}) if unit else None
 
     @property
     def threshold_pct(self) -> float:

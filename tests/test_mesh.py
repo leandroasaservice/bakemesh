@@ -15,6 +15,7 @@ from pathlib import Path
 import duckdb
 import pytest
 import yaml
+from meshkit.contract import load
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAINS = ("catalog", "ordering", "recommendations", "marketing", "procurement")
@@ -194,6 +195,18 @@ def test_scan_walks_domain_folders_but_skips_tests_and_hidden_folders(tmp_path):
     (tmp_path / "catalog" / ".venv" / "lib.py").write_text("import pandas\n")
     violations = scan(tmp_path, domains=("catalog",))
     assert set(violations) == {"catalog/p/bad.py", "catalog/p/bad.sql"}
+
+
+# --- MK-37 / MK-38 on the mesh ------------------------------------------------------------------------------------
+
+
+def test_every_output_contract_states_its_purpose_and_describes_every_column():
+    outputs = [c for c in map(load, sorted(ROOT.glob("*/*/contracts/*.odcs.yaml"))) if not c.is_acl]
+    assert len(outputs) == 11
+    assert all(c.odcs.description and (c.odcs.description.purpose or "").strip() for c in outputs)
+    columns = [p for c in outputs for obj in c.objects() for p in obj.properties or []]
+    assert len(columns) == 83
+    assert [p.name for p in columns if not (p.description or "").strip()] == []
 
 
 # --- BH-15 -----------------------------------------------------------------------------------------------------------

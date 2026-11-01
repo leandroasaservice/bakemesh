@@ -75,6 +75,7 @@ classDiagram
         /superseded_by: str | None
         inputs() list[InputDecl]
         grants_restricted(consumer_id: str) bool
+        /frequency: timedelta | None
         /threshold_pct: float
     }
     class GuaranteeBroken {
@@ -336,7 +337,8 @@ may still use it during `lint` or `test`).
 |                            | `schema_`                                                      | `Contract.objects`                               | the ports                                               |
 |                            | `customProperties`                                             | `Contract.custom`                                | meshkit's extensions                                    |
 |                            | `roles` (`role`, `access`)                                     | `Contract.grants_restricted`                     | who reads `restricted` columns in clear                 |
-|                            | `slaProperties` (`property`, `value`, `unit`)                  | `inputs._warn_if_stale` directly                 | the `frequency` promise                                 |
+|                            | `slaProperties` (`property`, `value`, `unit`)                  | `Contract.frequency`, `inputs._warn_if_stale`    | the `frequency` promise                                 |
+|                            | `description` (`purpose`)                                      | `policies.purpose`                               | MK-37: what the product is for                          |
 | `Server`                   | `type`, `format`                                               | `Contract.is_acl`, `policies.placement`          | output (`duckdb`) vs ACL (`local` + `csv`)              |
 |                            | `database`, `schema_`                                          | `inputs`, `gate`, `publish`, `audit`, `policies` | domain file and published schema                        |
 |                            | `path`                                                         | `acl.bind`                                       | the CSV                                                 |
@@ -349,6 +351,7 @@ may still use it during `lint` or `test`).
 |                            | `unique`, `primaryKey`, `primaryKeyPosition`                   | `rules.dataset_rules`, `policies.primary_key`    | dataset rules                                           |
 |                            | `classification`                                               | `policies`, `contract.is_restricted`             | governance; `restricted` drives masking and propagation |
 |                            | `tags`                                                         | `contract.is_pii`                                | the `pii` tag                                           |
+|                            | `description`                                                  | `policies.described`                             | MK-38: what the column holds                            |
 | `CustomProperty`           | `property`, `value`                                            | `contract._custom`                               | key-value lookup                                        |
 
 ### datacontract-cli
@@ -640,7 +643,7 @@ Data that drives behaviour, so a change to one of these is a behaviour change:
 | `_VALUE_FACETS`    | `rules`         | ordered `(facet, op)` pairs                                      | which `logicalTypeOptions` become rules, and their order |
 | `_REASONS`         | `rules`         | `op` to the reason sentence template                             | quarantine `reason`                                      |
 | `CLASSIFICATIONS`  | `policies`      | `public`, `internal`, `restricted`                               | MK-22                                                    |
-| `_UNITS`           | `inputs`        | SLA unit spellings to `timedelta` keywords                       | MK-33; an unknown unit disables the check                |
+| `_UNITS`           | `contract`      | SLA unit spellings to `timedelta` keywords                       | MK-33; an unknown unit disables the check                |
 | `_FAILED`          | `lint`, `audit` | `(ResultEnum.failed, ResultEnum.error)`                          | what counts as a failed datacontract-cli run             |
 | `_CONTRACT_SUFFIX` | `layout`        | `.odcs.yaml`                                                     | contract discovery and transform folder names            |
 

@@ -1,4 +1,5 @@
-"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23, MK-28, MK-35 (placement) and MK-36 (input names)."""
+"""Governance policies: MK-02, MK-05, MK-21, MK-22, MK-23, MK-28, MK-35 (placement), MK-36 (input names), MK-37
+(purpose) and MK-38 (column descriptions)."""
 
 import copy
 
@@ -19,6 +20,7 @@ VALID = {
     "version": "1.0.0",
     "status": "active",
     "domain": "catalog",
+    "description": {"purpose": "One row per cookie on the menu."},
     "team": {"name": "catalog", "members": [{"username": "ana", "role": "owner"}]},
     "servers": [{"server": "local", "type": "duckdb", "database": "warehouse/catalog.duckdb", "schema": "products_v1"}],
     "schema": [
@@ -26,12 +28,19 @@ VALID = {
             "name": "products",
             "physicalName": "products",
             "properties": [
-                {"name": "product_id", "logicalType": "integer", "primaryKey": True, "classification": "public"},
+                {
+                    "name": "product_id",
+                    "logicalType": "integer",
+                    "primaryKey": True,
+                    "classification": "public",
+                    "description": "The cookie's id.",
+                },
                 {
                     "name": "email",
                     "logicalType": "string",
                     "classification": "restricted",
                     "tags": ["pii"],
+                    "description": "The baker's contact address.",
                 },
             ],
         }
@@ -75,6 +84,8 @@ def test_valid_contract_has_no_violations_and_enforce_passes(product):
     assert policies.primary_key(c) == []
     assert policies.transforms_exist(product, c) == []
     assert policies.unique_input_names([c]) == []
+    assert policies.purpose(c) == []
+    assert policies.described(c) == []
     policies.enforce(product, [c])
 
 
@@ -199,6 +210,74 @@ def test_enforce_reports_two_servers_as_a_violation_not_a_crash(product):
     with pytest.raises(GuaranteeBroken) as exc:
         policies.enforce(product, [c])
     assert "products.v1.odcs.yaml" in str(exc.value) and "exactly one server" in str(exc.value)
+
+
+# --- purpose (MK-37) and column descriptions (MK-38) -----------------------------------------
+
+
+def refused(product, contracts) -> str:
+    with pytest.raises(GuaranteeBroken) as exc:
+        policies.enforce(product, contracts)
+    assert exc.value.guarantee == "governance policy"
+    return str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "description",
+    [None, {"usage": "Join on product_id."}, {"purpose": "   "}],
+    ids=["no-description", "usage-only", "blank-purpose"],
+)
+def test_mk37_refuses_an_output_contract_without_a_non_blank_purpose(product, description):
+    c = make(product, description=description)
+    assert "broke governance policy" in (text := refused(product, [c]))
+    assert "products.v1.odcs.yaml" in text and "description.purpose" in text
+
+
+def test_mk37_accepts_a_one_sentence_purpose(product):
+    c = make(product, description={"purpose": "One row per sale."})
+    assert policies.purpose(c) == []
+    policies.enforce(product, [c])
+
+
+def test_enforce_reports_mk37_with_an_earlier_policy_in_one_message(product):
+    c = make(product, description=None, **with_props(classification=None))
+    text = refused(product, [c])
+    assert "description.purpose" in text  # MK-37
+    assert "'products.email' has no classification" in text  # MK-22, in the same message
+
+
+def test_enforce_does_not_apply_mk37_or_mk38_to_acl_contracts(product):
+    schema = [{"name": "feed", "physicalName": "feed", "properties": [{"name": "sku", "logicalType": "string"}]}]
+    acl = make(product, name="feed.odcs.yaml", servers=[CSV_SERVER], schema=schema, description=None)
+    policies.enforce(product, [acl])
+
+
+@pytest.mark.parametrize("change", [{}, {"description": ""}, {"description": "  "}], ids=["missing", "empty", "blank"])
+def test_mk38_refuses_an_undescribed_property_naming_it(product, change):
+    schema = copy.deepcopy(VALID["schema"])
+    schema[0]["name"] = schema[0]["physicalName"] = "customers"
+    schema[0]["properties"][0] = {"name": "customer_id", "logicalType": "integer", "primaryKey": True,
+                                  "classification": "public", **change}  # fmt: skip
+    c = make(product, schema=schema)
+    text = refused(product, [c])
+    assert "broke governance policy" in text
+    assert "products.v1.odcs.yaml" in text and "customers.customer_id" in text
+
+
+def test_mk38_names_every_undescribed_property_in_one_message(product):
+    schema = copy.deepcopy(VALID["schema"])
+    for prop in schema[0]["properties"]:
+        del prop["description"]
+    schema[0]["properties"].append({"name": "name", "logicalType": "string", "classification": "public"})
+    text = refused(product, [make(product, schema=schema)])
+    for name in ("products.product_id", "products.email", "products.name"):
+        assert name in text
+
+
+def test_mk38_accepts_a_contract_whose_properties_are_all_described(product):
+    c = make(product)
+    assert policies.described(c) == []
+    policies.enforce(product, [c])
 
 
 # --- restricted_propagation (MK-28) ------------------------------------------------------------
