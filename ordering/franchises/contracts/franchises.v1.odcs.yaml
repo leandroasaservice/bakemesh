@@ -1,4 +1,3 @@
-# The franchises that run a till: where they are and how big they are. Nothing personal in here.
 apiVersion: v3.1.0
 kind: DataContract
 id: ordering.franchises
@@ -6,6 +5,11 @@ name: Franchises
 version: 1.0.0
 status: active
 domain: ordering
+description:
+  purpose: "One row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. It is the reference list of where the tills are, and holds no personal data."
+  usage: Join franchise_id to the franchise_id of transactions, or to the home franchise of the campaign audience.
+  limitations: Size is a category (S, M, L or XL), not a headcount or a sales figure.
+tags: [source-aligned, franchise, location]
 team:
   - username: ordering-team
     role: owner
@@ -27,6 +31,7 @@ schema:
     description: One row per franchise with a till, with its location and size.
     properties:
       - name: franchise_id
+        description: Unique identifier of the franchise, a positive whole number.
         logicalType: integer
         classification: public
         primaryKey: true
@@ -35,27 +40,33 @@ schema:
         logicalTypeOptions:
           minimum: 1
       - name: franchise_name
+        description: Trading name of the franchise, in the form Bakehouse followed by its city.
         logicalType: string
         classification: public
         required: true
       - name: city
+        description: City where the franchise's till is.
         logicalType: string
         classification: public
         required: true
       - name: district
+        description: District, state or province of the franchise's city; may be empty.
         logicalType: string
         classification: public
       - name: country
+        description: Country the franchise is in.
         logicalType: string
         classification: public
         required: true
       - name: size
+        description: "Size category of the franchise: S, M, L or XL."
         logicalType: string
         classification: internal
         required: true
         logicalTypeOptions:
           pattern: "^(S|M|L|XL)$"
       - name: longitude
+        description: Longitude of the franchise in decimal degrees, from -180 to 180.
         logicalType: number
         physicalType: DOUBLE
         classification: public
@@ -64,6 +75,7 @@ schema:
           minimum: -180
           maximum: 180
       - name: latitude
+        description: Latitude of the franchise in decimal degrees, from -90 to 90.
         logicalType: number
         physicalType: DOUBLE
         classification: public

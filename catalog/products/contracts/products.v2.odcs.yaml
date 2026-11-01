@@ -1,4 +1,4 @@
-# The cookie menu, major 2: prices move from decimal dollars to integer cents (a breaking change,
+# Major 2 of the cookie menu: prices move from decimal dollars to integer cents (a breaking change,
 # hence a new major in a new file and a new schema). Version 1 stays published, deprecated, beside it.
 # This file declares the product's one input; meshkit unions inputs across the product's contracts.
 apiVersion: v3.1.0
@@ -8,6 +8,11 @@ name: Cookie menu
 version: 2.0.0
 status: active
 domain: catalog
+description:
+  purpose: One row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.
+  usage: "The active version: prices are whole cents, so 350 means 3.50 US dollars. Join recipe_lines.ingredient_name to the ingredient sources to see who supplies each ingredient."
+  limitations: Availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. Prices are in US dollars only, with no currency column.
+tags: [source-aligned, menu, cookies, price]
 team:
   - username: catalog-team
     role: owner
@@ -34,6 +39,7 @@ schema:
     description: One row per cookie on the menu, with its price in cents and whether it can be baked today.
     properties:
       - name: product_id
+        description: Catalog's identifier for the cookie, in the form ck-001.
         logicalType: string
         classification: public
         primaryKey: true
@@ -42,16 +48,19 @@ schema:
         logicalTypeOptions:
           pattern: "^ck-[0-9]{3}$"
       - name: product_name
+        description: Name of the cookie as shown on the menu; the tills record their sales by this name.
         logicalType: string
         classification: public
         required: true
       - name: unit_price_cents
+        description: Price of one cookie in integer US cents, so 350 means 3.50 dollars.
         logicalType: integer
         classification: public
         required: true
         logicalTypeOptions:
           minimum: 1
       - name: is_available
+        description: True when every ingredient in the cookie's recipe has at least one approved supplier, so it can be baked today.
         logicalType: boolean
         classification: public
         required: true
@@ -60,12 +69,14 @@ schema:
     description: Which ingredients go into which cookie.
     properties:
       - name: product_id
+        description: Identifier of the cookie the recipe line belongs to, as in the products table.
         logicalType: string
         classification: public
         primaryKey: true
         primaryKeyPosition: 1
         required: true
       - name: ingredient_name
+        description: Name of an ingredient used in the cookie's recipe, spelled as in the ingredient sources.
         logicalType: string
         classification: public
         primaryKey: true

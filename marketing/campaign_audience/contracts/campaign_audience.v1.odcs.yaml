@@ -1,7 +1,5 @@
-# Who the campaign writes to: customers who accepted marketing and have a suggested next cookie, with that
-# cookie's name and price and the franchise they buy from most. first_name and email are republished from
-# ordering.customers, which grants this product them in clear, so they stay `restricted` (meshkit refuses
-# a lower classification) and tagged `pii`.
+# first_name and email are republished from ordering.customers, which grants this product them in clear,
+# so they stay `restricted` (meshkit refuses a lower classification) and tagged `pii`.
 # catalog.products is read at major 2 (cents), so this product never sees the deprecation warning.
 apiVersion: v3.1.0
 kind: DataContract
@@ -10,6 +8,11 @@ name: Campaign audience
 version: 1.0.0
 status: active
 domain: marketing
+description:
+  purpose: "One row per customer the campaign writes to: a customer who accepted marketing and has a suggested next cookie, with that cookie's name and price as the offer and the franchise they buy from most. It holds their first name and email address, so it is restricted."
+  usage: Send the offer for offer_product_id to the email address, greeting the customer by first_name. home_franchise_id joins to franchises.
+  limitations: Only customers with marketing_opt_in true and a suggested cookie appear, so it is not a list of all customers. The home franchise is the one with the most of the customer's sales, ties going to the lowest franchise id.
+tags: [aggregate, marketing, campaign, audience, offer]
 team:
   - username: marketing-team
     role: owner
@@ -48,6 +51,7 @@ schema:
     description: One row per opted-in customer with a suggested next cookie, with the offer and the home franchise.
     properties:
       - name: customer_id
+        description: Unique identifier of the customer, as in ordering.customers.
         logicalType: integer
         classification: internal
         primaryKey: true
@@ -66,28 +70,34 @@ schema:
         required: true
         tags: [pii]
       - name: home_franchise_id
+        description: Identifier of the franchise where the customer made most of their purchases.
         logicalType: integer
         classification: internal
         required: true
       - name: home_franchise_name
+        description: Name of the customer's home franchise.
         logicalType: string
         classification: internal
         required: true
       - name: offer_product_id
+        description: Identifier of the cookie offered to the customer, their suggested next cookie.
         logicalType: string
         classification: internal
         required: true
       - name: offer_product_name
+        description: Name of the offered cookie, from the cookie menu.
         logicalType: string
         classification: internal
         required: true
       - name: offer_price_cents
+        description: Price of the offered cookie in integer cents, from the cookie menu.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 1
       - name: score
+        description: Strength of the suggestion, from 0 to 1, carried over from the next cookie product.
         logicalType: number
         physicalType: DOUBLE
         classification: internal

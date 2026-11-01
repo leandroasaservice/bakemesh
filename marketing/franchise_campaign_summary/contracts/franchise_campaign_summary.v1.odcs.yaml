@@ -1,5 +1,4 @@
-# How big the campaign is at each franchise and which offer dominates there. Every franchise appears,
-# including those with no audience. No customer-level column is published, so nothing here is PII.
+# No customer-level column is published, so nothing here is PII.
 apiVersion: v3.1.0
 kind: DataContract
 id: marketing.franchise_campaign_summary
@@ -7,6 +6,11 @@ name: Franchise campaign summary
 version: 1.0.0
 status: active
 domain: marketing
+description:
+  purpose: "One row per franchise: how many campaign audience members call it their home franchise, and which offer is made most often there. Every franchise appears, including those with no audience. It holds no personal data."
+  usage: Join franchise_id to franchises. A franchise with an audience_size of 0 has no top offer.
+  limitations: Counts only the campaign audience, so it says nothing about a franchise's sales. Ties between offers go to the alphabetically first product name.
+tags: [aggregate, marketing, campaign, franchise]
 team:
   - username: marketing-team
     role: owner
@@ -36,21 +40,25 @@ schema:
     description: One row per franchise with its campaign audience size and its most frequent offer.
     properties:
       - name: franchise_id
+        description: Unique identifier of the franchise, as in franchises.
         logicalType: integer
         classification: internal
         primaryKey: true
         required: true
         unique: true
       - name: franchise_name
+        description: Name of the franchise.
         logicalType: string
         classification: internal
         required: true
       - name: audience_size
+        description: Number of campaign audience members whose home franchise this is, 0 when there are none.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: top_offer_product_name
+        description: Name of the cookie most often offered to this franchise's audience; empty when the audience is empty.
         logicalType: string
         classification: internal

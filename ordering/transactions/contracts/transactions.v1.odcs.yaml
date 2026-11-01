@@ -1,6 +1,6 @@
-# What the tills sold. The card number never leaves the till: only its last four digits are published,
-# tagged `pii` and `restricted`, so products in other domains read them as SHA-256 digests. The
-# `quality` check below is run by `datacontract test`.
+# The card number never leaves the till: only its last four digits are published, tagged `pii` and
+# `restricted`, so products in other domains read them as SHA-256 digests. The `quality` check below is
+# run by `datacontract test`.
 apiVersion: v3.1.0
 kind: DataContract
 id: ordering.transactions
@@ -8,6 +8,11 @@ name: Transactions
 version: 1.0.0
 status: active
 domain: ordering
+description:
+  purpose: "One row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh."
+  usage: Join customer_id to customers and franchise_id to franchises. The cookie is recorded by product_name, not by product id, so join it to the cookie menu on name. Prices are in decimal US dollars and total_price equals quantity times unit_price on every row.
+  limitations: Only the last four digits of the payment card are published. A sale with a quantity below 1 is quarantined and absent.
+tags: [source-aligned, sales, payments]
 team:
   - username: ordering-team
     role: owner
@@ -34,34 +39,41 @@ schema:
         mustBe: 0
     properties:
       - name: transaction_id
+        description: Unique identifier of the sale.
         logicalType: integer
         classification: internal
         primaryKey: true
         required: true
         unique: true
       - name: customer_id
+        description: Identifier of the customer who bought, as in customers.
         logicalType: integer
         classification: internal
         required: true
       - name: franchise_id
+        description: Identifier of the franchise whose till made the sale, as in franchises.
         logicalType: integer
         classification: internal
         required: true
       - name: transacted_at
+        description: Date and time of the sale, as recorded by the till.
         logicalType: timestamp
         classification: internal
         required: true
       - name: product_name
+        description: Name of the cookie sold; the till records the name, not Catalog's product id.
         logicalType: string
         classification: internal
         required: true
       - name: quantity
+        description: Number of cookies sold in this sale, at least 1.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 1
       - name: unit_price
+        description: Price of one cookie at the till, in US dollars.
         logicalType: number
         physicalType: DECIMAL(10,2)
         classification: internal
@@ -69,6 +81,7 @@ schema:
         logicalTypeOptions:
           minimum: 0
       - name: total_price
+        description: Price of the whole sale in US dollars, quantity times unit_price.
         logicalType: number
         physicalType: DECIMAL(10,2)
         classification: internal
@@ -76,6 +89,7 @@ schema:
         logicalTypeOptions:
           minimum: 0
       - name: payment_method
+        description: "How the sale was paid: visa, mastercard or amex."
         logicalType: string
         classification: internal
         required: true

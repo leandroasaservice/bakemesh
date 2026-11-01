@@ -1,8 +1,7 @@
-# How exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an
-# ingredient with one approved supplier or none. Joins Catalog's approved suppliers and recipes (products
-# read at major 2) to Ordering's sales. Sales are matched to the menu by product_name, because the tills
-# record the cookie by name. A cookie is `blocked` exactly when Catalog marks it unavailable; the second
-# quality check of product_risk holds the two definitions together.
+# Joins Catalog's approved suppliers and recipes (products read at major 2) to Ordering's sales. Sales are
+# matched to the menu by product_name, because the tills record the cookie by name. A cookie is `blocked`
+# exactly when Catalog marks it unavailable; the second quality check of product_risk holds the two
+# definitions together.
 apiVersion: v3.1.0
 kind: DataContract
 id: procurement.supply_risk
@@ -10,6 +9,11 @@ name: Supply risk
 version: 1.0.0
 status: active
 domain: procurement
+description:
+  purpose: How exposed each cookie is to its ingredient supply, and how much of what the tills sold depends on an ingredient with one approved supplier or none. product_risk has one row per cookie on the menu and ingredient_exposure one row per recipe line.
+  usage: Start from risk_level in product_risk (blocked, single_source or diversified), then join ingredient_exposure on product_id to see which ingredient causes it. Revenue is in integer cents.
+  limitations: Revenue is summed over every sale in the ledger, with no time window, and sales are matched to the menu by cookie name. Supply is judged only by supplier approval in Catalog's feed; stock levels and lead times are not considered.
+tags: [aggregate, supply, supplier, risk]
 team:
   - username: procurement-team
     role: owner
@@ -62,6 +66,7 @@ schema:
         mustBe: 0
     properties:
       - name: product_id
+        description: Identifier of the cookie, as in the cookie menu.
         logicalType: string
         classification: public
         primaryKey: true
@@ -70,56 +75,66 @@ schema:
         logicalTypeOptions:
           pattern: "^ck-[0-9]{3}$"
       - name: product_name
+        description: Name of the cookie on the menu.
         logicalType: string
         classification: public
         required: true
       - name: is_available
+        description: Whether Catalog marks the cookie as available, copied from the cookie menu.
         logicalType: boolean
         classification: public
         required: true
       - name: ingredient_count
+        description: Number of ingredients in the cookie's recipe.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: blocked_ingredients
+        description: Number of the recipe's ingredients that have no approved supplier.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: single_source_ingredients
+        description: Number of the recipe's ingredients that have exactly one approved supplier.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: risk_level
+        description: blocked if any ingredient has no approved supplier, otherwise single_source if any has exactly one, otherwise diversified.
         logicalType: string
         classification: internal
         required: true
         logicalTypeOptions:
           pattern: "^(blocked|single_source|diversified)$"
       - name: sales_count
+        description: Number of sales of the cookie in the tills' ledger.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: units_sold
+        description: Total quantity of the cookie sold across those sales.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: revenue_cents
+        description: Revenue the tills took on the cookie, in integer cents.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: revenue_at_risk_cents
+        description: "Revenue in integer cents that depends on a blocked or single-source ingredient: all of revenue_cents unless the cookie is diversified, otherwise 0."
         logicalType: integer
         classification: internal
         required: true
@@ -137,6 +152,7 @@ schema:
         mustBe: 0
     properties:
       - name: product_id
+        description: Identifier of the cookie whose recipe uses the ingredient.
         logicalType: string
         classification: public
         primaryKey: true
@@ -145,6 +161,7 @@ schema:
         logicalTypeOptions:
           pattern: "^ck-[0-9]{3}$"
       - name: ingredient_name
+        description: Name of the ingredient in the recipe line.
         logicalType: string
         classification: public
         primaryKey: true
@@ -153,24 +170,28 @@ schema:
         logicalTypeOptions:
           pattern: "^[a-z ]+$"
       - name: approved_suppliers
+        description: Number of approved suppliers that can provide the ingredient.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: unapproved_suppliers
+        description: Number of suppliers of the ingredient that Catalog has not approved.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: approved_origin_continents
+        description: Number of distinct origin continents among the approved suppliers.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 0
       - name: supply_status
+        description: blocked with no approved supplier, single_source with exactly one, diversified with two or more.
         logicalType: string
         classification: internal
         required: true

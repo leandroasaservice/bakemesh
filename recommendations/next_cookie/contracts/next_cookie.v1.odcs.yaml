@@ -1,6 +1,4 @@
-# The one cookie each customer has not tried yet: take the cookie they bought most, look at which
-# available cookie that one is most often bought with, and suggest it. A customer for whom no such
-# cookie exists gets no row. catalog.products is still read at major 1 (deprecated).
+# catalog.products is still read at major 1 (deprecated).
 apiVersion: v3.1.0
 kind: DataContract
 id: recommendations.next_cookie
@@ -8,6 +6,11 @@ name: Next cookie
 version: 1.0.0
 status: active
 domain: recommendations
+description:
+  purpose: "One row per customer for whom a next cookie to try was found: the available cookie they have never bought that is most often bought with the cookie they bought most, with its score. A customer for whom no such cookie exists gets no row."
+  usage: Join customer_id to customers and product_id to the cookie menu. score is the affinity confidence between basis_product_id and the suggested cookie. The campaign audience reads this table.
+  limitations: Suggests one cookie per customer, from purchase history alone.
+tags: [aggregate, recommendation, suggestion, cookies]
 team:
   - username: recommendations-team
     role: owner
@@ -40,20 +43,24 @@ schema:
     description: One row per customer who has an available, untried cookie paired with their most-bought one.
     properties:
       - name: customer_id
+        description: Identifier of the customer the suggestion is for.
         logicalType: integer
         classification: internal
         primaryKey: true
         required: true
         unique: true
       - name: product_id
+        description: Identifier of the suggested cookie, which is available and which this customer has never bought.
         logicalType: string
         classification: internal
         required: true
       - name: basis_product_id
+        description: Identifier of the cookie this customer bought most, on which the suggestion is based.
         logicalType: string
         classification: internal
         required: true
       - name: score
+        description: Affinity confidence between the basis cookie and the suggested one, from 0 to 1.
         logicalType: number
         physicalType: DOUBLE
         classification: internal

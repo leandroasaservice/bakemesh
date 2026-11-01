@@ -1,7 +1,5 @@
-# Which cookies are bought together: for every ordered pair of different cookies, how many distinct
-# customers bought both, and what share of the first cookie's buyers that is. Both inputs are read
-# through their upstream contracts; catalog.products is still read at major 1 (deprecated), so every
-# run prints meshkit's deprecation warning until Recommendations migrates to v2.
+# Both inputs are read through their upstream contracts; catalog.products is still read at major 1
+# (deprecated), so every run prints meshkit's deprecation warning until Recommendations migrates to v2.
 apiVersion: v3.1.0
 kind: DataContract
 id: recommendations.product_affinity
@@ -9,6 +7,11 @@ name: Cookie affinity
 version: 1.0.0
 status: active
 domain: recommendations
+description:
+  purpose: "One row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. It shows which cookies are bought together."
+  usage: confidence is the share of product_id's buyers who also bought paired_product_id. It is not symmetric, so the pairs (a, b) and (b, a) have different values. next_cookie builds on this table.
+  limitations: Counts distinct customers, not quantities, over every sale recorded, with no time window. Sales of a cookie name that is not on the menu are ignored.
+tags: [aggregate, recommendation, affinity, cookies]
 team:
   - username: recommendations-team
     role: owner
@@ -38,24 +41,28 @@ schema:
     description: One row per ordered pair of different cookies bought by at least one common customer.
     properties:
       - name: product_id
+        description: Identifier of the first cookie of the pair.
         logicalType: string
         classification: internal
         primaryKey: true
         primaryKeyPosition: 1
         required: true
       - name: paired_product_id
+        description: Identifier of the second cookie of the pair, always different from product_id.
         logicalType: string
         classification: internal
         primaryKey: true
         primaryKeyPosition: 2
         required: true
       - name: shared_customers
+        description: Number of distinct customers who bought both cookies.
         logicalType: integer
         classification: internal
         required: true
         logicalTypeOptions:
           minimum: 1
       - name: confidence
+        description: Share of the first cookie's buyers who also bought the second, from 0 to 1.
         logicalType: number
         physicalType: DOUBLE
         classification: internal

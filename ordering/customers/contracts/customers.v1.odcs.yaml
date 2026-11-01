@@ -1,4 +1,4 @@
-# The customers of the tills. Everything that identifies a person is tagged `pii` and `restricted`.
+# Everything that identifies a person is tagged `pii` and `restricted`.
 # Products in other domains read the restricted columns as SHA-256 digests; marketing.campaign_audience
 # is granted them in clear under `roles`, because it sends the campaign.
 apiVersion: v3.1.0
@@ -8,6 +8,11 @@ name: Customers
 version: 1.0.0
 status: active
 domain: ordering
+description:
+  purpose: "One row per customer who has bought at a till: their name, contact details, city and country, and whether they accept marketing. It is the register of the customers the Bakehouse sells to."
+  usage: Join customer_id to the customer_id of transactions. Check marketing_opt_in before using a customer for marketing. Other domains read the restricted columns only as digests; the campaign audience is granted them in clear.
+  limitations: Holds personal data, so most identifying columns are restricted. A customer whose email address is malformed is quarantined and missing from the table.
+tags: [source-aligned, customer, personal-data, marketing]
 team:
   - username: ordering-team
     role: owner
@@ -33,6 +38,7 @@ schema:
     description: One row per customer who has bought at a till, and whether they accept marketing.
     properties:
       - name: customer_id
+        description: Unique identifier of the customer, assigned by the till.
         logicalType: integer
         classification: internal
         primaryKey: true
@@ -69,14 +75,17 @@ schema:
         classification: restricted
         tags: [pii]
       - name: city
+        description: City the customer lives in.
         logicalType: string
         classification: internal
         required: true
       - name: country
+        description: Country the customer lives in.
         logicalType: string
         classification: internal
         required: true
       - name: marketing_opt_in
+        description: True when the customer has agreed to receive marketing, false otherwise.
         logicalType: boolean
         classification: internal
         required: true

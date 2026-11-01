@@ -1,4 +1,3 @@
-# Catalog's own model of where ingredients come from: one row per supplier and ingredient.
 # Nothing here speaks the supplier's language; the translation lives in the transform.
 apiVersion: v3.1.0
 kind: DataContract
@@ -7,6 +6,11 @@ name: Ingredient sources
 version: 1.0.0
 status: active
 domain: catalog
+description:
+  purpose: "One row per supplier and ingredient: which supplier can provide which ingredient, where it comes from and whether Catalog has approved that supplier. It is Catalog's own model of where ingredients come from."
+  usage: Join on ingredient_name to find the approved suppliers of an ingredient. The cookie menu and procurement's supply risk both read it.
+  limitations: Only the supplier's name, origin city and continent and Catalog's approval are published; the rest of the supplier feed is not. Feed rows that break a rule are quarantined and absent.
+tags: [source-aligned, supplier, ingredient, approval]
 team:
   - username: catalog-team
     role: owner
@@ -33,12 +37,14 @@ schema:
     description: Which supplier can provide which ingredient, and whether Catalog approved them.
     properties:
       - name: supplier_id
+        description: Identifier of the supplier, as the supplier's feed numbers it.
         logicalType: integer
         classification: internal
         primaryKey: true
         primaryKeyPosition: 1
         required: true
       - name: ingredient_name
+        description: Name of the ingredient in lower case with surrounding spaces trimmed, as recipes spell it.
         logicalType: string
         classification: public
         primaryKey: true
@@ -47,17 +53,21 @@ schema:
         logicalTypeOptions:
           pattern: "^[a-z ]+$"
       - name: supplier_name
+        description: Name of the supplier.
         logicalType: string
         classification: internal
         required: true
       - name: origin_continent
+        description: Continent the supply comes from, as given in the supplier's feed.
         logicalType: string
         classification: internal
         required: true
       - name: origin_city
+        description: City the supply comes from, as given in the supplier's feed; may be empty.
         logicalType: string
         classification: internal
       - name: is_approved
+        description: True when Catalog has approved this supplier for this ingredient, false otherwise.
         logicalType: boolean
         classification: internal
         required: true
