@@ -155,7 +155,10 @@ An output contract needs, besides valid ODCS:
 - exactly one server: `type: duckdb`, `database: warehouse/<domain>.duckdb`, and the `schema` to
   publish into;
 - on every property, a `classification` of `public`, `internal` or `restricted`;
-- on every schema object, at least one property with `primaryKey: true`.
+- on every schema object, at least one property with `primaryKey: true`;
+- a `description.purpose` saying what the product is for (MK-37), and a `description` on every
+  property (MK-38). `usage`, `limitations` and the contract's `tags` are optional; they help people
+  find the product in [meshportal](../../../meshportal/README.md).
 
 A minimal example (`ordering/franchises/contracts/franchises.v1.odcs.yaml`, shortened):
 
@@ -167,6 +170,9 @@ name: Franchises
 version: 1.0.0
 status: active
 domain: ordering
+description:
+  purpose: "One row per franchise that runs a till: its name, where it is and its size."
+tags: [source-aligned, franchise, location]
 team:
   - username: ordering-team
     role: owner
@@ -179,12 +185,14 @@ schema:
   - name: franchises
     properties:
       - name: franchise_id
+        description: Unique identifier of the franchise.
         logicalType: integer
         classification: public
         primaryKey: true
         required: true
         unique: true
       - name: city
+        description: The city the franchise is in.
         logicalType: string
         classification: public
         required: true
@@ -423,7 +431,9 @@ publishes, so the run breaks `transform isolation`, naming the file. The fix is 
 
 Checked before any data is read, and reported together in one message: owner and domain, the server
 placement, classification, primary keys, a transform file per object, a `pii` tag paired with `restricted`,
-and each input name declared once.
+each input name declared once, a `description.purpose` on every output contract (MK-37) and a
+`description` on every output property (MK-38). The last two make a product findable; they check that
+the text is there, not that it is good.
 
 ### PII and restricted columns
 
@@ -579,25 +589,25 @@ This check is not part of a run; run it before merging a contract change.
 
 Find the `broke <guarantee>` name in the stderr line:
 
-| Guarantee                | What went wrong                                                                                                                                      | What to do                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `contract lint`          | A contract is not valid ODCS, or the product has no `contracts/*.odcs.yaml`                                                                          | Fix the fields named in the message; `task lint` runs the same check                    |
-| `governance policy`      | A policy is broken: owner, domain, placement, classification, primary key, transform file, `pii` tag without `restricted`, or a duplicate input name | The message lists every violation with its file and property                            |
-| `placement`              | An upstream contract has zero or several servers (your own contracts report this as `governance policy`)                                             | The upstream must keep exactly one                                                      |
-| `storage`                | The domain database cannot be opened                                                                                                                 | Another product of the domain is running, or a client has the file open                 |
-| `input conformance`      | An upstream contract file, table or column is missing, or a column is outside its type family                                                        | Run the upstream product first, or align your `inputs` entry with the upstream contract |
-| `input status`           | An upstream contract is `retired`                                                                                                                    | Move to its successor                                                                   |
-| `external feed`          | The CSV is missing or its header lacks a contract property                                                                                           | Check the file; the message lists the expected and found columns                        |
-| `restricted propagation` | You republish an upstream `restricted` column with a lower classification                                                                            | Classify your column `restricted`                                                       |
-| `transform`              | The SQL failed, or read outside its [sandbox](#transform-isolation)                                                                                  | The message quotes DuckDB's error and the file                                          |
-| `transform isolation`    | A contract of a product in the domain cannot be read, so the domain's published schemas are unknown                                                  | Fix the contract named in the message                                                   |
-| `column set`             | The SQL returned missing or extra columns                                                                                                            | Match the contract's properties exactly                                                 |
-| `column type`            | A column is outside its `logicalType` family                                                                                                         | Cast it in the SQL, or fix the `logicalType`                                            |
-| `quarantine threshold`   | Too many rows were quarantined                                                                                                                       | Inspect the quarantine table; fix the source or the rules                               |
-| `completeness`           | Published plus quarantined rows differ from the input rows                                                                                           | A meshkit bug; report it                                                                |
-| `unique`, `primary key`  | A duplicate key in the clean rows                                                                                                                    | The message names one duplicated value                                                  |
-| `datacontract test`      | A datacontract-cli check failed on the staged rows                                                                                                   | The message names each failed check                                                     |
-| `publish`                | The transaction replacing the tables failed                                                                                                          | The published tables were rolled back; rerun                                            |
+| Guarantee                | What went wrong                                                                                                                                                                                                                   | What to do                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `contract lint`          | A contract is not valid ODCS, or the product has no `contracts/*.odcs.yaml`                                                                                                                                                       | Fix the fields named in the message; `task lint` runs the same check                    |
+| `governance policy`      | A policy is broken: owner, domain, placement, classification, primary key, transform file, `pii` tag without `restricted`, a duplicate input name, no `description.purpose` (MK-37) or a property without a `description` (MK-38) | The message lists every violation with its file and property                            |
+| `placement`              | An upstream contract has zero or several servers (your own contracts report this as `governance policy`)                                                                                                                          | The upstream must keep exactly one                                                      |
+| `storage`                | The domain database cannot be opened                                                                                                                                                                                              | Another product of the domain is running, or a client has the file open                 |
+| `input conformance`      | An upstream contract file, table or column is missing, or a column is outside its type family                                                                                                                                     | Run the upstream product first, or align your `inputs` entry with the upstream contract |
+| `input status`           | An upstream contract is `retired`                                                                                                                                                                                                 | Move to its successor                                                                   |
+| `external feed`          | The CSV is missing or its header lacks a contract property                                                                                                                                                                        | Check the file; the message lists the expected and found columns                        |
+| `restricted propagation` | You republish an upstream `restricted` column with a lower classification                                                                                                                                                         | Classify your column `restricted`                                                       |
+| `transform`              | The SQL failed, or read outside its [sandbox](#transform-isolation)                                                                                                                                                               | The message quotes DuckDB's error and the file                                          |
+| `transform isolation`    | A contract of a product in the domain cannot be read, so the domain's published schemas are unknown                                                                                                                               | Fix the contract named in the message                                                   |
+| `column set`             | The SQL returned missing or extra columns                                                                                                                                                                                         | Match the contract's properties exactly                                                 |
+| `column type`            | A column is outside its `logicalType` family                                                                                                                                                                                      | Cast it in the SQL, or fix the `logicalType`                                            |
+| `quarantine threshold`   | Too many rows were quarantined                                                                                                                                                                                                    | Inspect the quarantine table; fix the source or the rules                               |
+| `completeness`           | Published plus quarantined rows differ from the input rows                                                                                                                                                                        | A meshkit bug; report it                                                                |
+| `unique`, `primary key`  | A duplicate key in the clean rows                                                                                                                                                                                                 | The message names one duplicated value                                                  |
+| `datacontract test`      | A datacontract-cli check failed on the staged rows                                                                                                                                                                                | The message names each failed check                                                     |
+| `publish`                | The transaction replacing the tables failed                                                                                                                                                                                       | The published tables were rolled back; rerun                                            |
 
 ## Limitations
 

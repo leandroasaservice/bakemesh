@@ -34,6 +34,33 @@ other terms are mapped in [architecture.md](architecture.md#data-mesh-vocabulary
   how meshkit tells it apart from an output contract.
 - `task lint` runs `datacontract lint` on every contract. Within a product, meshkit publishes contracts in file-name order.
 
+## Description and tags
+
+The contract says what the product is for in the standard ODCS `description`, and what it is about in
+`tags`. `meshportal` indexes these fields, so a person can find the product by a word
+([meshportal/README.md](../meshportal/README.md)).
+
+| Field                     | Required                           | Meaning                                                                                                                   |
+| ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `description.purpose`     | yes, on an output contract (MK-37) | What the product is for, in a sentence or two                                                                             |
+| `description.usage`       | no                                 | How to use it: which keys to join on, what to check before using it                                                       |
+| `description.limitations` | no                                 | What it does not hold or promise                                                                                          |
+| `tags` (contract level)   | no                                 | Lower-case words for search: the kind (`source-aligned` or `aggregate`), then subject words (`menu`, `sales`, `campaign`) |
+
+Every property of an output contract needs a `description` too (MK-38): what the column holds. A
+contract without a `purpose`, or with a property without a `description`, is refused before any data is
+read. Neither rule applies to an ACL contract. Neither one judges the text, only that it is there.
+
+From `ordering/franchises/contracts/franchises.v1.odcs.yaml`:
+
+```yaml
+description:
+  purpose: "One row per franchise that runs a till: its name, where it is (city, district, country, longitude and latitude) and its size. It is the reference list of where the tills are, and holds no personal data."
+  usage: Join franchise_id to the franchise_id of transactions, or to the home franchise of the campaign audience.
+  limitations: Size is a category (S, M, L or XL), not a headcount or a sales figure.
+tags: [source-aligned, franchise, location]
+```
+
 ## `customProperties`
 
 Top level of a contract:
@@ -240,6 +267,8 @@ Each row is a guarantee meshkit enforces on every run, the contract field that t
 | MK-34        | The run fails if a transform reads anything but its declared inputs and its domain's operational schemas. It also fails if a contract of the domain cannot be read, so the published schemas are unknown | `inputs` `name`; the server `schema` of every output contract in the domain, which a transform cannot read                                              | `transform`, `transform isolation`      |
 | MK-35        | The run is refused unless an output contract has one server, the domain's own DuckDB file; an upstream with no or several servers fails the run                                                          | `servers`: one entry, `type: duckdb`, `database: warehouse/<domain>.duckdb`                                                                             | `governance policy`, `placement`        |
 | MK-36        | The run is refused if an input name is declared in more than one of the product's contracts                                                                                                              | `customProperties` `inputs` `name`                                                                                                                      | `governance policy`                     |
+| MK-37        | The run is refused unless an output contract has a non-blank `description.purpose`                                                                                                                       | `description.purpose`                                                                                                                                   | `governance policy`                     |
+| MK-38        | The run is refused if a property of an output contract has no non-blank `description`                                                                                                                    | `properties[].description`                                                                                                                              | `governance policy`                     |
 
 Not triggered from a contract: MK-12 (published plus quarantined must equal the input rows; an
 internal invariant), MK-14 (every failure ends the run with one stderr line, exit 1, and leaves the
@@ -250,5 +279,5 @@ published tables unchanged), MK-29 and MK-30 (the `ops.runs` log and the per-por
 SQL file and the DuckDB error. [The user guide](../meshkit/docs/user/README.md#transform-isolation)
 says what the sandbox allows.
 
-A violation of the governance policies (MK-02, MK-05, MK-21..23, MK-35 and MK-36) is reported
+A violation of the governance policies (MK-02, MK-05, MK-21..23, MK-35 to MK-38) is reported
 in one message listing every violation, not just the first.

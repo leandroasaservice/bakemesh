@@ -14,6 +14,7 @@ them are in [contracts.md](contracts.md); the run pipeline is in
 - [The catalog](#the-catalog)
 - [Ownership and placement](#ownership-and-placement)
 - [Interoperability](#interoperability)
+- [Discoverability](#discoverability)
 - [Security and privacy](#security-and-privacy)
 - [Boundaries between products](#boundaries-between-products)
 - [Lifecycle](#lifecycle)
@@ -25,13 +26,13 @@ them are in [contracts.md](contracts.md); the run pipeline is in
 
 A policy acts at one of five points. The earlier it acts, the less a violation costs:
 
-| When                                 | Where in meshkit                                      | Policies                                               |
-| ------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------ |
-| Before any data is read              | `lint.lint_all`, `policies.enforce`                   | MK-01, MK-02, MK-05, MK-21, MK-22, MK-23, MK-35, MK-36 |
-| While binding the inputs             | `inputs.bind`, then `policies.restricted_propagation` | MK-19, MK-20, MK-24, MK-25, MK-26, MK-28, MK-33        |
-| While the transforms run             | `sandbox.prepared`                                    | MK-34                                                  |
-| While building and publishing        | `gate`, `audit`, `publish`                            | MK-03, MK-04, MK-06 to MK-14 (the contract gate)       |
-| Outside a run, when a contract edits | `versioning` (`task breaking`)                        | MK-31, MK-32                                           |
+| When                                 | Where in meshkit                                      | Policies                                                             |
+| ------------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------- |
+| Before any data is read              | `lint.lint_all`, `policies.enforce`                   | MK-01, MK-02, MK-05, MK-21, MK-22, MK-23, MK-35, MK-36, MK-37, MK-38 |
+| While binding the inputs             | `inputs.bind`, then `policies.restricted_propagation` | MK-19, MK-20, MK-24, MK-25, MK-26, MK-28, MK-33                      |
+| While the transforms run             | `sandbox.prepared`                                    | MK-34                                                                |
+| While building and publishing        | `gate`, `audit`, `publish`                            | MK-03, MK-04, MK-06 to MK-14 (the contract gate)                     |
+| Outside a run, when a contract edits | `versioning` (`task breaking`)                        | MK-31, MK-32                                                         |
 
 A policy has one of four outcomes:
 
@@ -71,6 +72,8 @@ else, so all ten products run the same policies.
 | MK-34          | [The transform sandbox](#mk-34-the-transform-sandbox)                                                 | Boundaries       | every transform            | fail             | `transform`, `transform isolation` |
 | MK-35          | [The domain's own file](#mk-35-the-domains-own-file)                                                  | Ownership        | output contracts           | refuse           | `governance policy`                |
 | MK-36          | [Input names declared once](#mk-36-input-names-declared-once)                                         | Ownership        | every product              | refuse           | `governance policy`                |
+| MK-37          | [A purpose per contract](#mk-37-a-purpose-per-contract)                                               | Discoverability  | output contracts           | refuse           | `governance policy`                |
+| MK-38          | [Every column described](#mk-38-every-column-described)                                               | Discoverability  | output contracts           | refuse           | `governance policy`                |
 
 The MK numbers are meshkit's requirement IDs, used in the spec, the code, the tests and
 [contracts.md](contracts.md#what-a-contract-author-can-trigger). Each entry below gives the rule, why
@@ -132,6 +135,41 @@ Every product describes itself the same way, so any product can read any other.
   every publish (MK-10).
 - **Enforced.** `policies.primary_key`. Tested in `test_policies.py`; the duplicate check is shown by
   [the duplicate-key demo](demos.md#duplicate-key).
+
+## Discoverability
+
+A team that wants to build on a product has to find it by what it is for. These two policies make every
+output contract say what the product is for and what each column holds. `meshportal` indexes those
+words ([meshportal/README.md](../meshportal/README.md)).
+
+### MK-37: a purpose per contract
+
+- **Rule.** An output contract has a non-blank ODCS `description.purpose`. ACL contracts are exempt.
+- **Why.** The purpose is what a searcher reads first and what `task find` matches. Before MK-37, what a
+  product was for lived in a YAML comment that no tool reads. A product with no purpose would be in the
+  index and impossible to recognize.
+- **Enforced.** `policies.purpose`, called from `policies.enforce`: the run is refused with
+  `broke governance policy` before any data is read, with the violations of the other policies in
+  the same message. Tested in `meshkit/tests/unit/test_policies.py` and, end to end, in
+  `meshkit/tests/e2e/test_run_product.py`.
+- **Limits.** It checks that the text is there, not that it is good: a filler purpose such as `Data.`
+  passes. `usage`, `limitations` and `tags` stay optional, because requiring them invites filler. An
+  ACL contract is consumer-owned and never published, so nobody else would find it.
+- **In the mesh.** All 11 output contracts have one.
+
+### MK-38: every column described
+
+- **Rule.** Every property of an output contract has a non-blank `description`. ACL contracts are
+  exempt.
+- **Why.** A consumer knows what a column holds without asking its owner, and a search for a word like
+  `email` lands on the column that has it. Before MK-38, only the PII columns had a description, because
+  MK-23 asked for one.
+- **Enforced.** `policies.described`, called from `policies.enforce`, in the same refusal as MK-37,
+  naming each undescribed property as `<object>.<property>`. Tested in
+  `meshkit/tests/unit/test_policies.py`.
+- **Limits.** Like MK-37, it checks the text is there, not its quality; a copy of the column name
+  passes. It does not check that the description still matches the data.
+- **In the mesh.** All 83 published columns have one.
 
 ## Security and privacy
 
@@ -264,8 +302,8 @@ listed in [contracts.md](contracts.md#rules-and-their-actions) and shown by
   decide the policies together. Here they are fixed in meshkit's code: a domain cannot propose,
   vote on or waive one. A policy change is a meshkit release, and each domain takes it by widening its
   `meshkit` version range.
-- **Discovery.** There is no catalog service; products are found through the
-  [product table](architecture.md#domains-and-products) and the contract files.
+- **Discovery beyond the index.** `meshportal` finds products by what the contracts and run logs say.
+  It does not record who queries a product, and its index is stale until `task discover` rebuilds it.
 - **Access control.** Masking (MK-24) and the sandbox (MK-34) bind what a product's run reads, not
   what a person with the DuckDB files reads.
 - **Lineage.** MK-28 follows column names, not data; a renamed column loses its classification floor.
