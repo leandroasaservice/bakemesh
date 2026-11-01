@@ -96,6 +96,8 @@ domain's run and freshness as `unknown`, and still gives everything the contract
 `task portal` opens `discovery/index.html`. It is one file with the index embedded in it, so you can open
 it straight from disk, with no server, and send it to a colleague who cloned the repository.
 
+- It opens in dark mode. The Dark | Light switch beside the title changes it, and the browser remembers
+  the choice for the next visit.
 - It shows one card per output contract version, grouped by domain, with the same facts as `task show`
   and a copy button on each snippet. The page says when it was built (`Built <timestamp>`), and freshness
   is as of that time.
