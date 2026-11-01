@@ -247,3 +247,19 @@ def test_the_index_and_page_hold_no_domain_table_values(built_mesh):
         assert not [e for e in emails if e in blob]
         # ids are short numbers that can occur by chance; a value only counts as leaked in a quoted JSON/SQL string
         assert not [c for c in customer_ids if len(c) >= 4 and f'"{c}"' in blob]
+
+
+# --- lineage-graph C26: the domains table on the mesh -------------------------------------------------------------
+
+
+def test_the_domains_table_on_the_mesh_has_5_rows_and_catalogs_first_paragraph(built_mesh):
+    con = sqlite3.connect(built_mesh / "index.sqlite")
+    rows = {d: (readme, desc) for d, readme, desc in con.execute("SELECT * FROM domains")}
+    assert sorted(rows) == ["catalog", "marketing", "ordering", "procurement", "recommendations"]
+    assert all(readme == f"{d}/README.md" and desc for d, (readme, desc) in rows.items())
+    readme, description = rows["catalog"]
+    assert description.startswith("Catalog owns two things: what Bakehouse can buy and what it sells.")
+    assert description.endswith(
+        "The owner of every contract in the domain is `catalog-team` (`team` with `role: owner`)."
+    )
+    assert "This page covers the domain." not in description and "\n" not in description

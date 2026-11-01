@@ -166,3 +166,51 @@ def test_an_input_reading_a_missing_contract_names_the_consumer_and_keeps_the_pa
         proc = cli(*args, "--root", str(two.root))
         assert (proc.returncode, proc.stdout, proc.stderr) == (1, "", message), args
     assert {p.name: p.read_bytes() for p in out.iterdir()} == before
+
+
+# --- lineage-graph C27, C28: the domains table --------------------------------------------------------------------
+
+
+def domains(db) -> list[tuple]:
+    con = sqlite3.connect(db)
+    try:
+        return con.execute("SELECT * FROM domains ORDER BY domain").fetchall()
+    finally:
+        con.close()
+
+
+@pytest.mark.parametrize(
+    ("readme", "row"),
+    [(None, ("catalog", None, None)), ("# Catalog\n\n## Products\n\n- menu\n", ("catalog", "catalog/README.md", None))],
+    ids=["no-readme", "title-only"],
+)
+def test_a_domain_without_a_readme_or_a_paragraph_builds_with_nulls(two, cli, readme, row):
+    if readme is not None:
+        (two.root / "catalog" / "README.md").write_text(readme)
+    out = two.root / "out"
+    proc = cli("build", "--root", str(two.root), "--out", str(out))
+    assert proc.returncode == 0, proc.stderr
+    assert domains(out / "index.sqlite") == [row, ("sales", None, None)]
+
+
+def test_a_second_build_replaces_the_domains_rows(two, cli, tmp_path):
+    # on the mesh: 5 rows after two builds
+    mesh_out = tmp_path / "mesh-out"
+    for _ in range(2):
+        assert cli("build", "--out", str(mesh_out)).returncode == 0
+    assert [d for d, _, _ in domains(mesh_out / "index.sqlite")] == [
+        "catalog", "marketing", "ordering", "procurement", "recommendations",
+    ]  # fmt: skip
+    # a README edited between builds, then a domain whose output contracts are deleted
+    out = two.root / "out"
+    (two.root / "sales" / "README.md").write_text("# Sales\n\nSales takes orders.\n")
+    assert cli("build", "--root", str(two.root), "--out", str(out)).returncode == 0
+    assert domains(out / "index.sqlite")[1] == ("sales", "sales/README.md", "Sales takes orders.")
+    (two.root / "sales" / "README.md").write_text("# Sales\n\nSales takes and ships orders.\n")
+    assert cli("build", "--root", str(two.root), "--out", str(out)).returncode == 0
+    assert domains(out / "index.sqlite") == [
+        ("catalog", None, None), ("sales", "sales/README.md", "Sales takes and ships orders."),
+    ]  # fmt: skip
+    (two.root / "sales" / "orders" / "contracts" / "orders.v1.odcs.yaml").unlink()
+    assert cli("build", "--root", str(two.root), "--out", str(out)).returncode == 0
+    assert domains(out / "index.sqlite") == [("catalog", None, None)]

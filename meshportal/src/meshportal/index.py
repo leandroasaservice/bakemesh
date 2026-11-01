@@ -55,6 +55,7 @@ CREATE TABLE runs (
     contract_id TEXT NOT NULL, version TEXT NOT NULL, port TEXT NOT NULL, run_id TEXT, status TEXT,
     started_at TEXT, finished_at TEXT, published_rows INTEGER, quarantined_rows INTEGER
 );
+CREATE TABLE domains (domain TEXT NOT NULL PRIMARY KEY, readme TEXT, description TEXT);
 CREATE VIRTUAL TABLE search USING fts5(
     contract_id, version UNINDEXED, name, purpose, usage, limitations, tags, ports, port_descriptions, columns,
     column_descriptions, column_tags, tokenize='porter unicode61'
@@ -129,6 +130,7 @@ def build(root: Path, now: datetime | None = None) -> sqlite3.Connection:
     for c in outputs:
         _insert_lineage(con, root, c, contracts)
     _insert_status(con, root, outputs, now)
+    _insert_domains(con, root, outputs)
     con.commit()
     return con
 
@@ -174,6 +176,38 @@ def _insert_contract(con: sqlite3.Connection, root: Path, c: Contract, contracts
                 ("column_tags", f"column {p.name} tags", " ".join(p.tags or [])),
             ]
     _index_text(con, rowid, c, items)
+
+
+def _insert_domains(con: sqlite3.Connection, root: Path, outputs: list[Contract]) -> None:
+    """One row per domain that holds an output contract: its ``<domain>/README.md`` and that README's first paragraph."""
+    for domain in sorted({c.domain for c in outputs if c.domain}):
+        readme = root / domain / "README.md"
+        if readme.is_file():
+            text = readme.read_text(encoding="utf-8", errors="replace")
+            con.execute("INSERT INTO domains VALUES (?, ?, ?)", [domain, _rel(root, readme), first_paragraph(text)])
+        else:
+            con.execute("INSERT INTO domains VALUES (?, NULL, NULL)", [domain])
+
+
+# A line that starts a Markdown block other than a paragraph: a heading, a fence, a list item, a quote, a table, HTML.
+NOT_PROSE = re.compile(r"^(#|```|~~~|[-*+]\s|\d+[.)]\s|>|\||<)")
+
+
+def first_paragraph(markdown: str) -> str | None:
+    """The first paragraph after the title, its lines joined with single spaces and its Markdown as written."""
+    lines = [line.strip() for line in markdown.splitlines()]
+    i = 0
+    while i < len(lines) and not lines[i]:
+        i += 1
+    if i < len(lines) and lines[i].startswith("# "):
+        i += 1
+    while i < len(lines) and not lines[i]:
+        i += 1
+    paragraph = []
+    while i < len(lines) and lines[i] and not NOT_PROSE.match(lines[i]):
+        paragraph.append(lines[i])
+        i += 1
+    return " ".join(paragraph) or None
 
 
 def _index_text(con: sqlite3.Connection, rowid: int, c: Contract, items: list[tuple[str, str, str | None]]) -> None:
