@@ -361,7 +361,7 @@ customProperties:
   - property: inputs
     value:
       - name: transactions                                              # the view your SQL reads
-        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        contract: ordering/transactions/contracts/transactions.v2.odcs.yaml
         object: transactions                                            # the upstream schema object
 ```
 

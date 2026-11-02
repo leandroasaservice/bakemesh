@@ -455,7 +455,7 @@ One entry of a contract's `customProperties` `inputs`:
 
 ```yaml
 - name: transactions                       # InputDecl.name: the temp view the SQL reads
-  contract: ordering/transactions/contracts/transactions.v1.odcs.yaml   # InputDecl.contract: str, mesh-root-relative
+  contract: ordering/transactions/contracts/transactions.v2.odcs.yaml   # InputDecl.contract: str, mesh-root-relative
   object: transactions                     # InputDecl.object: a SchemaObject.name in that contract
 ```
 

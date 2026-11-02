@@ -282,7 +282,7 @@ Contracts change; these policies keep a change from breaking consumers without w
 
 - **Rule.** When an upstream contract promises a `slaProperties` `frequency` and its latest published
   run in `ops.runs` is older than that, the reader gets a warning naming the upstream and its age.
-- **Why.** A consumer learns it is reading stale data. All eleven output contracts declare a frequency.
+- **Why.** A consumer learns it is reading stale data. All twelve output contracts declare a frequency.
 - **Enforced.** `inputs._warn_if_stale`. Tested in `test_inputs.py`.
 - **Limits.** It only warns; nothing fails on stale data.
 

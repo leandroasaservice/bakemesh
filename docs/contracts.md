@@ -81,7 +81,7 @@ customProperties:
   - property: inputs
     value:
       - name: transactions
-        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        contract: ordering/transactions/contracts/transactions.v2.odcs.yaml
         object: transactions
 ```
 
@@ -217,7 +217,10 @@ and the aggregate products tolerate no quarantined row).
   schema**; the old major stays published with `status: deprecated` until its consumers migrate.
   `catalog.products` v1 (`schema: products`, `status: deprecated`,
   `superseded_by: catalog/products/contracts/products.v2.odcs.yaml`) and v2 (`schema: products_v2`, `status: active`)
-  are the example. The producer runs two transforms per object while both majors live.
+  are the example, and so are `ordering.transactions` v1 and v2 (`schema: transactions_v2`), where v2 adds
+  Catalog's `product_id` and quarantines a sale whose name Catalog has not listed, so v1's rows would
+  otherwise change under its readers (AD-016). The producer runs two transforms per object while both
+  majors live.
 - `status` is read when another product reads the contract. `deprecated` prints
   `meshkit: warning: catalog.products v1.0.0 is deprecated; superseded by <superseded_by>` and the run
   continues (MK-25). `retired` fails the reading run before any transform (MK-26).
