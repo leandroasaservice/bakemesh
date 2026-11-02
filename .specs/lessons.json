@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 38,
+  "next_id": 43,
   "lessons": [
     {
       "id": "L-001",
@@ -671,6 +671,96 @@
       ],
       "created": "2026-11-01T23:03:26Z",
       "last_seen": "2026-11-01T23:03:26Z"
+    },
+    {
+      "id": "L-038",
+      "key": "ac_gap::a product publishes all its contracts or none so a criterion that one major still publishes while another quarantines must name the circuit breaker case",
+      "text": "A product publishes all its contracts or none, so a criterion that one major still publishes while another quarantines must name the circuit-breaker case.",
+      "signal": "ac_gap",
+      "scope": "meshkit",
+      "status": "candidate",
+      "features": [
+        "cookie-identity"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "AC 12, C34 (meshkit)"
+      ],
+      "created": "2026-11-02T00:59:24Z",
+      "last_seen": "2026-11-02T00:59:24Z"
+    },
+    {
+      "id": "L-039",
+      "key": "spec_precision_gap::a layout guarantee tested on n items must say n not however many test the next size up before claiming more",
+      "text": "A layout guarantee tested on N items must say N, not 'however many'; test the next size up before claiming more.",
+      "signal": "spec_precision_gap",
+      "scope": "meshportal",
+      "status": "candidate",
+      "features": [
+        "cookie-identity"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C33, graph.js (meshportal)"
+      ],
+      "created": "2026-11-02T00:59:24Z",
+      "last_seen": "2026-11-02T00:59:24Z"
+    },
+    {
+      "id": "L-040",
+      "key": "weak_test::when a test fixture s edge case is replaced keep a fixture row for every rule the transform still enforces",
+      "text": "When a test fixture's edge case is replaced, keep a fixture row for every rule the transform still enforces.",
+      "signal": "weak_test",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "cookie-identity"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C22, test_supply_risk_isolated.py (tests)"
+      ],
+      "created": "2026-11-02T00:59:24Z",
+      "last_seen": "2026-11-02T00:59:24Z"
+    },
+    {
+      "id": "L-041",
+      "key": "weak_test::a grep proof of a doc criterion must check every fact the criterion lists counts included",
+      "text": "A grep proof of a doc criterion must check every fact the criterion lists, counts included.",
+      "signal": "weak_test",
+      "scope": "docs",
+      "status": "candidate",
+      "features": [
+        "cookie-identity"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C29 (docs)"
+      ],
+      "created": "2026-11-02T00:59:24Z",
+      "last_seen": "2026-11-02T00:59:24Z"
+    },
+    {
+      "id": "L-042",
+      "key": "spec_deviation::adding a node port or edge to the mesh moves every portal test pinned to real mesh values plan the re pinning as a reader never as passes unchanged",
+      "text": "Adding a node, port or edge to the mesh moves every portal test pinned to real-mesh values; plan the re-pinning as a reader, never as 'passes unchanged'.",
+      "signal": "spec_deviation",
+      "scope": "meshportal",
+      "status": "candidate",
+      "features": [
+        "cookie-identity"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "C28 (meshportal)"
+      ],
+      "created": "2026-11-02T00:59:24Z",
+      "last_seen": "2026-11-02T00:59:24Z"
     }
   ]
 }

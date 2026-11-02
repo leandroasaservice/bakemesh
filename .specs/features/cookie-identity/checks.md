@@ -194,6 +194,6 @@ Proof: `awk '/^### AD-016/{f=1;next} /^### |^## /{f=0} f' .specs/STATE.md | grep
 ## Handoff
 
 - **Settled mid-build:** 2026-11-01, C28 was wrong (49 meshportal tests pin real-mesh values the new node, port and edge move). User chose "Re-pin them, derived (Recommended)": each moved value re-derived by hand from the graph rules, never copied from a run; a value that cannot be derived is a stop-and-ask. 2026-11-01, the settled layout broke lineage-graph AC 30 (ordering.customers 63 units from its nearest dot, floor 70: ordering's fourth dot, transactions v1, has no edges). User chose "Retune the forces (Recommended)": change graph.js's force constants until every layout test holds on the new mesh, or come back. Tuning held at one knife-edge point only (4 dots cannot all rest 100 apart); user chose "Add a spacing force (Recommended)": inside a domain, two dots closer than 75 units push apart hard; C33 appended for it
-- **Dispatched:** Verifier at `3bf2806` (no screens sub-agent: no criterion cites a capture)
+- **Dispatched:** Verifier at `3bf2806` (no screens sub-agent: no criterion cites a capture) - returned: FAIL, 4 findings, all closed by `7f524b6`; `check_proofs.py` 64 pass, 0 fail at `dde944e`; `validate_verification.py` exits 0
 - **Boundary:** C1-C33 closed at `3bf2806`; `check_proofs.py` 63 pass, 0 fail
 - **Abandoned:** retuning only the force constants (rest 105, cohesion 0.6 passed every test, but 103, 107, 0.55 and 0.65 each failed one); replaced by the spacing force (C33)

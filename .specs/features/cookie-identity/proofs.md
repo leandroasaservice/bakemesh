@@ -1,9 +1,9 @@
 # cookie-identity proofs
 
-**HEAD**: 3bf2806
+**HEAD**: dde944e
 **Tree**: clean
 **Shell**: /bin/sh
-**Result**: 63 pass, 0 fail
+**Result**: 64 pass, 0 fail
 
 | Check | Proof | Result |
 | --- | --- | --- |
@@ -64,6 +64,7 @@
 | C28 | `run mesh / test_portal_graph.py::test_row_places_close_up_the_rows_the_procurement_filter_empties PASSED` | pass |
 | C28 | `run mesh / test_portal_graph.py::test_settled_bubbles_do_not_overlap_and_dots_keep_70_to_150_from_their_domain` | pass |
 | C33 | `run mesh / test_portal_graph.py::test_a_domain_of_4_or_5_dots_still_keeps_them_70_to_150_apart PASSED` | pass |
+| C34 | `run mesh / test_transactions_isolated.py::test_unknown_names_over_v2s_threshold_fail_the_run_and_keep_both_ver` | pass |
 | C29 | `grep -E '^\/ Interoperable and composable' docs/architecture.md / grep -F product_names / grep -qF transaction` | pass |
 | C30 | `for f in recommendations/product_affinity/README.md recommendations/next_cookie/README.md marketing/campaign_a` | pass |
 | C31 | `grep -qx '## unknown-cookie' docs/demos.md && grep -qF 'task demo:unknown-cookie' docs/demos.md && grep -qF 29` | pass |

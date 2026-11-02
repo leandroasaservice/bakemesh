@@ -236,6 +236,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: verification.md finding 5, C33 (tests)
 - last seen: 2026-11-01T23:03:26Z
 
+### L-038 - A product publishes all its contracts or none, so a criterion that one major still publishes while another quarantines must name the circuit-breaker case.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `meshkit` · harmful: 0
+- features: cookie-identity
+- evidence: AC 12, C34 (meshkit)
+- last seen: 2026-11-02T00:59:24Z
+
+### L-039 - A layout guarantee tested on N items must say N, not 'however many'; test the next size up before claiming more.
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `meshportal` · harmful: 0
+- features: cookie-identity
+- evidence: C33, graph.js (meshportal)
+- last seen: 2026-11-02T00:59:24Z
+
+### L-040 - When a test fixture's edge case is replaced, keep a fixture row for every rule the transform still enforces.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: cookie-identity
+- evidence: C22, test_supply_risk_isolated.py (tests)
+- last seen: 2026-11-02T00:59:24Z
+
+### L-041 - A grep proof of a doc criterion must check every fact the criterion lists, counts included.
+- signal: `weak_test` · recurrence: 1 feature(s) · scope: `docs` · harmful: 0
+- features: cookie-identity
+- evidence: C29 (docs)
+- last seen: 2026-11-02T00:59:24Z
+
+### L-042 - Adding a node, port or edge to the mesh moves every portal test pinned to real-mesh values; plan the re-pinning as a reader, never as 'passes unchanged'.
+- signal: `spec_deviation` · recurrence: 1 feature(s) · scope: `meshportal` · harmful: 0
+- features: cookie-identity
+- evidence: C28 (meshportal)
+- last seen: 2026-11-02T00:59:24Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
