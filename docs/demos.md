@@ -1,6 +1,6 @@
 # Demos
 
-Five demos break the mesh on purpose, one guarantee each. Run them all with `task demos` or one at a
+Six demos break the mesh on purpose, one guarantee each. Run them all with `task demos` or one at a
 time with `task demo:<name>`. The commands are in the [README](../README.md); the guarantees they
 exercise are in [contracts.md](contracts.md).
 
@@ -8,7 +8,8 @@ Every demo works the same way:
 
 1. It starts from a built mesh (`task up`), makes one change, and runs the affected product.
 2. It **exits 0 only if the expected failure happened**: a non-zero exit of the product, the expected
-   words in its stderr, and the published table unchanged. Otherwise it prints
+   words in its stderr, and the published table unchanged (`unknown-cookie` expects a publish, with the
+   bad sales quarantined). Otherwise it prints
    `FAIL: expected <x>, got <y>` and exits 1.
 3. Whatever the outcome, even on Ctrl-C, it restores every file it touched and **rebuilds the mesh**
    (`task sample run`) to the state `task up` leaves. The rebuild takes about 15 seconds, so each demo
@@ -165,6 +166,33 @@ The breaking change is reported but allowed, and the check exits 0, because the 
 majors are published, so each consumer migrates on its own schedule: Recommendations reads v1 and gets
 the warning, naming the successor from `superseded_by`; Marketing reads v2 and gets none. This demo
 runs three products and takes the longest.
+
+## unknown-cookie
+
+`task demo:unknown-cookie` (AD-016). The tills sell a cookie Catalog has not listed in
+`products_v2.product_names`.
+
+**What it shows.** `ordering/transactions` gives each sale Catalog's `product_id` once, in v2, by looking
+the till's name up in Catalog's `product_names`. The demo rings 12 sales up as `Seoul Sesame`
+(`generate_sample.py --scenario unknown-cookie`) and runs the product. v2 cannot give those sales an id,
+so the contract's `required` rule quarantines them under `product_id not_null`, beside the 3 planted
+`quantity = 0` sales; 15 of 3,000 (0.5%) is under the 5% threshold, so the run publishes. v1 carries only
+the name and publishes them.
+
+**What to look for.**
+
+```text
+==> the tills ring 12 sales up as Seoul Sesame, a cookie Catalog has not listed in product_names
+==> run ordering/transactions: v2 looks each name up in Catalog's product_names, v1 keeps the name only
+==> v2 quarantined the unknown name under product_id; v1 published it
+  transactions v2.0.0: published 2985, quarantined 15 {'product_id not_null': 12, 'quantity >=': 3}
+  transactions v1.0.0: published 2997, quarantined 3
+==> PASS: a name Catalog has not listed is quarantined once, at the source, not dropped by each reader
+```
+
+Before v2, each reader of sales joined the till's name to the menu itself and silently dropped a sale it
+could not match. Now the sale is caught once, by Ordering, counted in `ops.runs` and kept in quarantine
+with its payload, and every reader of v2 sees the same 2,985 sales.
 
 ## `task breaking` and `main`
 

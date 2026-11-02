@@ -147,14 +147,20 @@ tasks:
     cmds:
       - uv run python demos/contract_v2.py
 
+  demo:unknown-cookie:
+    desc: Demo - the tills sell a cookie Catalog has not listed; transactions v2 quarantines it, v1 keeps it (AD-016).
+    cmds:
+      - uv run python demos/unknown_cookie.py
+
   demos:
-    desc: Run the five failure demos in sequence.
+    desc: Run the six failure demos in sequence.
     cmds:
       - task: demo:supplier-rename
       - task: demo:quarantine
       - task: demo:duplicate-key
       - task: demo:upstream-break
       - task: demo:contract-v2
+      - task: demo:unknown-cookie
 
   clean:
     desc: Delete the generated warehouse, external data and discovery index.

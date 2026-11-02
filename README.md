@@ -19,7 +19,7 @@ Run everything from the repository root.
 ```sh
 task up         # install the workspace, generate the sample data, publish all ten products
 task test       # build the mesh, then run every test suite
-task demos      # run the five failure demos in sequence; each one rebuilds the mesh when it ends
+task demos      # run the six failure demos in sequence; each one rebuilds the mesh when it ends
 task lint       # ruff (Python), sqlfluff (transform SQL), mdformat and pymarkdown (docs), datacontract lint (contracts)
 task lint:fix   # apply what ruff, sqlfluff and mdformat can fix on their own (mdformat aligns the Markdown tables)
 task breaking   # fail on a breaking contract change that keeps its major version (REF=<git ref>, default main)

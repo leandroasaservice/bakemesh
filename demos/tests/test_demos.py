@@ -1,4 +1,4 @@
-"""BH-18..BH-22 e2e: each demo exits 0 and leaves the mesh and the working tree as it found them.
+"""BH-18..BH-22 and AD-016 e2e: each demo exits 0 and leaves the mesh and the working tree as it found them.
 
 Not parallel-safe: the demos rewrite the shared warehouse. Each case runs the demo through its Taskfile entry, so the
 wiring is covered too. The tree is compared before and after (empty after, whenever it was clean before; the working
@@ -24,6 +24,7 @@ DEMOS = [
     "duplicate-key",
     "upstream-break",
     "contract-v2",
+    "unknown-cookie",
 ]  # one entry per demo, in the order of the Taskfile `demos` task
 HIDDEN_SCHEMAS = {"information_schema", "ops"}  # ops tables are an append-only log, not published state
 
@@ -147,6 +148,35 @@ INTERRUPT_AFTER = (
     "==> run ordering/transactions"  # the quarantine demo's step after the till wrote its 200 extra quantity = 0 rows
 )
 STEP_TIMEOUT = 600  # seconds the demo gets to reach INTERRUPT_AFTER (a full rebuild plus the over-threshold data)
+
+
+def test_unknown_cookie_quarantines_the_unlisted_name_in_v2_keeps_it_in_v1_and_restores_the_mesh(
+    built_mesh, built_external
+):
+    proc = run_demo("unknown-cookie", built_mesh, built_external)
+    assert "transactions v2.0.0: published 2985, quarantined 15 {'product_id not_null': 12, 'quantity >=': 3}" in (
+        proc.stdout
+    )
+    assert "transactions v1.0.0: published 2997, quarantined 3" in proc.stdout
+    assert "restore: rebuild the mesh" in proc.stdout
+    assert "PASS" in proc.stdout
+    assert mesh_state()["ordering.transactions_v2.transactions"] == 2997
+
+
+def test_unknown_cookie_fails_naming_the_counts_when_nothing_is_quarantined_and_still_rebuilds(monkeypatch, capsys):
+    sys.path.insert(0, str(ROOT / "demos"))
+    import unknown_cookie as demo
+
+    rebuilt = []
+    monkeypatch.setattr(demo, "rebuild", lambda: rebuilt.append(True))
+    monkeypatch.setattr(demo, "sh", lambda *cmd: subprocess.CompletedProcess(cmd, 0, "", ""))
+    monkeypatch.setattr(demo, "latest_run", lambda: "run-1")
+    monkeypatch.setattr(demo, "quarantined", lambda table, run_id: {"quantity >=": 3})  # no product_id row
+    monkeypatch.setattr(demo, "count", lambda db, table, where="": 2997)
+
+    assert demo.main() == 1
+    assert "expected 12 sales quarantined on product_id, got 0" in capsys.readouterr().err
+    assert rebuilt  # the restore ran
 
 
 def test_a_demo_interrupted_with_ctrl_c_still_restores_and_rebuilds_the_mesh(built_mesh, built_external):
