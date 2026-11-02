@@ -2,7 +2,8 @@
 
 Each sale references an existing customer and franchise (run the franchises and customers generators first),
 sells one of the six cookies at the till's own price and keeps the full 16-digit card number: the till is
-the system of record, the published product will not. Three sales are planted with `quantity = 0` (ids 100,
+the system of record, the published product will not. The till rings a cookie up by name, and Pearly Pies was
+called Pecan Pies before 2026-09-15 (AD-016). Three sales are planted with `quantity = 0` (ids 100,
 1500, 2900). `total_price = quantity * unit_price` on every row. Rewriting the table gives identical rows.
 
     uv run python ordering/transactions/generate_sample.py [--root PATH] [--scenario NAME]
@@ -10,6 +11,7 @@ the system of record, the published product will not. Three sales are planted wi
 Scenarios, for the demos:
     duplicate-key   the till writes one more copy of transaction 42
     over-threshold  200 more sales get `quantity = 0` (203 of 3,000 = 6.8%, above the contract's 5%)
+    unknown-cookie  12 sales are rung up as Seoul Sesame, a cookie Catalog has not listed
 """
 
 import argparse
@@ -25,6 +27,8 @@ COUNT = 3000
 PLANTED_ZERO = (100, 1500, 2900)
 DUPLICATED_ID = 42
 EXTRA_ZERO = 200
+UNKNOWN_COOKIE = "Seoul Sesame"
+UNKNOWN_SALES = 12
 # The till's own price list, in USD, by cookie name: the till knows names, not Catalog's product ids.
 PRICES = {
     "Golden Gate Ginger": Decimal("3.50"),
@@ -37,6 +41,16 @@ PRICES = {
 PAYMENT_METHODS = ["visa", "mastercard", "amex"]
 FIRST_SALE = datetime(2026, 9, 1, 8, 0, 0)
 SELLING_SECONDS = 30 * 24 * 3600
+# Names the tills used before a rename: (menu name, old name, first day of the menu name).
+RENAMES = [("Pearly Pies", "Pecan Pies", datetime(2026, 9, 15))]
+
+
+def till_name(cookie: str, at: datetime) -> str:
+    """The name the till rang ``cookie`` up under at ``at``."""
+    for name, old_name, renamed_on in RENAMES:
+        if cookie == name and at < renamed_on:
+            return old_name
+    return cookie
 
 
 def transaction_rows(customer_ids: list[int], franchise_ids: list[int], scenario: str | None = None) -> list[tuple]:
@@ -47,13 +61,16 @@ def transaction_rows(customer_ids: list[int], franchise_ids: list[int], scenario
         product = rng.choice(cookies)
         quantity = 0 if transaction_id in PLANTED_ZERO else rng.randint(1, 12)
         unit_price = PRICES[product]
+        customer_id = rng.choice(customer_ids)
+        franchise_id = rng.choice(franchise_ids)
+        at = FIRST_SALE + timedelta(seconds=rng.randrange(SELLING_SECONDS))
         rows.append(
             (
                 transaction_id,
-                rng.choice(customer_ids),
-                rng.choice(franchise_ids),
-                FIRST_SALE + timedelta(seconds=rng.randrange(SELLING_SECONDS)),
-                product,
+                customer_id,
+                franchise_id,
+                at,
+                till_name(product, at),
                 quantity,
                 unit_price,
                 quantity * unit_price,
@@ -66,6 +83,11 @@ def transaction_rows(customer_ids: list[int], franchise_ids: list[int], scenario
         for transaction_id in ordinary[::14][:EXTRA_ZERO]:  # a fixed spread over the day's sales
             row = rows[transaction_id - 1]
             rows[transaction_id - 1] = (*row[:5], 0, row[6], Decimal("0.00"), *row[8:])
+    if scenario == "unknown-cookie":
+        ordinary = [i for i in range(1, COUNT + 1) if i not in PLANTED_ZERO]
+        for transaction_id in ordinary[:: len(ordinary) // UNKNOWN_SALES][:UNKNOWN_SALES]:  # a fixed spread
+            row = rows[transaction_id - 1]
+            rows[transaction_id - 1] = (*row[:4], UNKNOWN_COOKIE, *row[5:])
     if scenario == "duplicate-key":
         rows.append(rows[DUPLICATED_ID - 1])
     return rows
@@ -106,8 +128,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--scenario",
-        choices=["duplicate-key", "over-threshold"],
-        help="duplicate-key: the till repeats transaction 42; over-threshold: 200 more sales get quantity 0",
+        choices=["duplicate-key", "over-threshold", "unknown-cookie"],
+        help="duplicate-key: the till repeats transaction 42; over-threshold: 200 more sales get quantity 0; "
+        "unknown-cookie: 12 sales are rung up as Seoul Sesame",
     )
     args = parser.parse_args(argv)
     print(f"wrote till.transactions into {write_transactions(args.root, args.scenario)}")

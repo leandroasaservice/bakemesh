@@ -6,6 +6,7 @@ transform SQL. The quarantine table is append-only, so every read is filtered by
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 import duckdb
@@ -92,6 +93,24 @@ def test_the_quarantined_payload_keeps_card_last4_in_clear_and_never_holds_the_c
         assert row["quantity"] == 0 and row["payment_method"] == original["payment_method"]
 
 
+def test_v1_publishes_the_till_name_pecan_pies_for_ck_005_sales_before_2026_09_15(till):
+    renamed_on = datetime(2026, 9, 15)
+    published = dict(query("SELECT transaction_id, product_name FROM transactions.transactions"))
+    ck_005 = {i: name for i, name in published.items() if name in ("Pecan Pies", "Pearly Pies")}
+    assert {name for name in ck_005.values()} == {"Pecan Pies", "Pearly Pies"}
+    for i, name in ck_005.items():
+        assert name == till[i]["product"]
+        assert (name == "Pecan Pies") == (till[i]["date_time"] < renamed_on)
+
+
+def test_v1_is_deprecated_at_1_0_0_and_names_v2_as_its_successor():
+    v1 = yaml.safe_load(CONTRACT.read_text())
+    assert (v1["id"], v1["version"], v1["status"]) == ("ordering.transactions", "1.0.0", "deprecated")
+    custom = {p["property"]: p["value"] for p in v1["customProperties"]}
+    assert custom["superseded_by"] == "ordering/transactions/contracts/transactions.v2.odcs.yaml"
+    assert (ROOT / custom["superseded_by"]).is_file()
+
+
 def test_the_total_rule_holds_on_every_published_row_recomputed_in_python():
     rows = query("SELECT quantity, unit_price, total_price FROM transactions.transactions")
     assert len(rows) == 2997
@@ -100,7 +119,7 @@ def test_the_total_rule_holds_on_every_published_row_recomputed_in_python():
 
 def test_the_contract_tags_only_card_last4_pii_and_restricted_and_carries_the_quality_check():
     contract = yaml.safe_load(CONTRACT.read_text())
-    assert (contract["id"], contract["version"], contract["status"]) == ("ordering.transactions", "1.0.0", "active")
+    assert (contract["id"], contract["version"]) == ("ordering.transactions", "1.0.0")
     [transactions] = contract["schema"]
     pii = {p["name"] for p in transactions["properties"] if "pii" in p.get("tags", [])}
     restricted = {p["name"] for p in transactions["properties"] if p["classification"] == "restricted"}
@@ -137,7 +156,8 @@ def test_datacontract_test_of_the_published_contract_passes_with_the_quality_che
 
 def test_the_run_log_counts_2997_published_and_3_quarantined(latest_run):
     rows = query(
-        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs WHERE run_id = ?",
+        "SELECT contract_id, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs "
+        "WHERE run_id = ? AND contract_version = '1.0.0'",
         latest_run,
     )
     assert rows == [("ordering.transactions", "1.0.0", 3000, 2997, 3)]

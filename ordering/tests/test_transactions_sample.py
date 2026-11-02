@@ -1,7 +1,10 @@
 """BH-01 (transactions), BH-19/BH-20 inputs: the till transaction generator against a tmp_path mesh root (integration)."""
 
+import hashlib
+import importlib.util
 import subprocess
 import sys
+from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -17,6 +20,11 @@ COOKIE_NAMES = {
     "Pearly Pies",
     "Orchard Oasis",
 }
+TILL_NAMES = COOKIE_NAMES | {"Pecan Pies"}  # ck-005 was sold as Pecan Pies until 2026-09-15 (AD-016)
+RENAMED_ON = datetime(2026, 9, 15)
+# SHA-256 of the till's 3,000 sales generated at 84b53e6, before the rename: each row's repr, ordered by id, joined by
+# newlines. With Pecan Pies read back as Pearly Pies, the generator must still give exactly these rows.
+DIGEST_BEFORE_RENAME = "e52a9862fe4d97188f10b60d4fce6c26b351d00785ce99f9751ae521206f7519"
 
 
 def run(script: str, root: Path, *flags: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -65,9 +73,48 @@ def test_every_transaction_references_an_existing_customer_and_franchise(db):
     ]
 
 
-def test_products_are_the_six_cookie_names_only_and_each_is_sold(db):
+def test_products_are_the_seven_till_names_and_each_is_sold(db):
     sold = {p for (p,) in rows(db, "SELECT DISTINCT product FROM till.transactions")}
-    assert sold == COOKIE_NAMES  # names, not Catalog's ck-00x ids
+    assert sold == TILL_NAMES  # names, not Catalog's ck-00x ids
+
+
+def _generator():
+    spec = importlib.util.spec_from_file_location(
+        "transactions_generator", ORDERING / "transactions" / "generate_sample.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_ck_005_is_rung_up_as_pecan_pies_before_2026_09_15_and_pearly_pies_from_then(db):
+    till_name = _generator().till_name
+    assert till_name("Pearly Pies", datetime(2026, 9, 14, 23, 59, 59)) == "Pecan Pies"
+    assert till_name("Pearly Pies", datetime(2026, 9, 15, 0, 0, 0)) == "Pearly Pies"
+    assert till_name("Tokyo Tidbits", datetime(2026, 9, 1, 8, 0, 0)) == "Tokyo Tidbits"
+    ck_005 = rows(db, "SELECT date_time, product FROM till.transactions WHERE product IN ('Pecan Pies', 'Pearly Pies')")
+    assert {p for _, p in ck_005} == {"Pecan Pies", "Pearly Pies"}
+    assert all((p == "Pecan Pies") == (at < RENAMED_ON) for at, p in ck_005)
+
+
+def test_the_sales_equal_the_seeded_output_before_the_rename_but_for_the_name(db):
+    sales = rows(db, "SELECT * FROM till.transactions ORDER BY transaction_id")
+    before = [tuple("Pearly Pies" if v == "Pecan Pies" else v for v in row) for row in sales]
+    assert len(before) == 3000
+    assert hashlib.sha256("\n".join(repr(r) for r in before).encode()).hexdigest() == DIGEST_BEFORE_RENAME
+
+
+def test_unknown_cookie_names_12_sales_seoul_sesame_and_changes_nothing_else(tmp_path):
+    baseline = rows(generate(tmp_path / "a"), "SELECT * FROM till.transactions ORDER BY transaction_id")
+    db = generate(tmp_path / "b", "--scenario", "unknown-cookie")
+    sales = rows(db, "SELECT * FROM till.transactions ORDER BY transaction_id")
+    assert len(sales) == 3000
+    unknown = [row for row in sales if row[4] == "Seoul Sesame"]
+    assert len(unknown) == 12
+    renamed_back = [
+        (*row[:4], baseline[i][4], *row[5:]) if row[4] == "Seoul Sesame" else row for i, row in enumerate(sales)
+    ]
+    assert renamed_back == baseline
 
 
 def test_card_numbers_are_16_digits_and_payment_methods_are_visa_mastercard_or_amex(db):
@@ -93,7 +140,7 @@ def test_exactly_ids_100_1500_2900_have_quantity_zero_and_the_rest_one_to_twelve
     assert rows(db, "SELECT count(*) FROM till.transactions WHERE quantity NOT BETWEEN 0 AND 12") == [(0,)]
 
 
-@pytest.mark.parametrize("scenario", [None, "duplicate-key", "over-threshold"])
+@pytest.mark.parametrize("scenario", [None, "duplicate-key", "over-threshold", "unknown-cookie"])
 def test_a_rerun_over_an_existing_till_yields_identical_rows(tmp_path, scenario):
     flags = ("--scenario", scenario) if scenario else ()
     query = "SELECT * FROM till.transactions ORDER BY ALL"

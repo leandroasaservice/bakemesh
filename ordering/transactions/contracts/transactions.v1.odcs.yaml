@@ -1,3 +1,5 @@
+# Major 1 of the sales ledger. Deprecated since transactions v2, which adds Catalog's product_id for each sale
+# (AD-016); it stays published, from the same run, until its owner retires it.
 # The card number never leaves the till: only its last four digits are published, tagged `pii` and
 # `restricted`, so products in other domains read them as SHA-256 digests. The `quality` check below is
 # run by `datacontract test`.
@@ -6,11 +8,11 @@ kind: DataContract
 id: ordering.transactions
 name: Transactions
 version: 1.0.0
-status: active
+status: deprecated
 domain: ordering
 description:
   purpose: "One row per sale at a till: which customer bought which cookie at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh."
-  usage: Join customer_id to customers and franchise_id to franchises. The cookie is recorded by product_name, not by product id, so join it to the cookie menu on name. Prices are in decimal US dollars and total_price equals quantity times unit_price on every row.
+  usage: "Deprecated: new readers should read transactions v2, which publishes the same sales with Catalog's product_id. Join customer_id to customers and franchise_id to franchises. The cookie is recorded by the name the till rang up, which may be a name the cookie no longer has. Prices are in decimal US dollars and total_price equals quantity times unit_price on every row."
   limitations: Only the last four digits of the payment card are published. A sale with a quantity below 1 is quarantined and absent.
 tags: [source-aligned, sales, payments]
 team:
@@ -28,6 +30,8 @@ slaProperties:
 customProperties:
   - property: quarantine_threshold_pct
     value: 5
+  - property: superseded_by
+    value: ordering/transactions/contracts/transactions.v2.odcs.yaml
 schema:
   - name: transactions
     physicalName: transactions

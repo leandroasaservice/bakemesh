@@ -1,0 +1,120 @@
+# Major 2 of the sales ledger: v1 plus Catalog's product_id for each sale, looked up by the till's name in
+# Catalog's product_names (AD-016). A sale whose name Catalog has not listed has no product_id, so it is quarantined
+# here and still published in v1. This file declares the product's one input; meshkit unions inputs across the
+# product's contracts. The card number never leaves the till: only its last four digits are published, tagged `pii`
+# and `restricted`, so products in other domains read them as SHA-256 digests. The `quality` check below is run by
+# `datacontract test`.
+apiVersion: v3.1.0
+kind: DataContract
+id: ordering.transactions
+name: Transactions
+version: 2.0.0
+status: active
+domain: ordering
+description:
+  purpose: "One row per sale at a till: which customer bought which cookie, by Catalog's product id, at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh."
+  usage: "Join customer_id to customers, franchise_id to franchises and product_id to the cookie menu. product_name is the name the till rang up, which may be a name the cookie no longer has; join on product_id, not on the name. Prices are in decimal US dollars and total_price equals quantity times unit_price on every row."
+  limitations: Only the last four digits of the payment card are published. A sale with a quantity below 1, or rung up under a name Catalog has not listed, is quarantined and absent.
+tags: [source-aligned, sales, payments]
+team:
+  - username: ordering-team
+    role: owner
+servers:
+  - server: local
+    type: duckdb
+    database: warehouse/ordering.duckdb
+    schema: transactions_v2
+slaProperties:
+  - property: frequency
+    value: 1
+    unit: day
+customProperties:
+  - property: quarantine_threshold_pct
+    value: 5
+  - property: inputs
+    value:
+      - name: product_names
+        contract: catalog/products/contracts/products.v2.odcs.yaml
+        object: product_names
+schema:
+  - name: transactions
+    physicalName: transactions
+    description: One row per sale at a till, with the cookie sold by the till's name and by Catalog's product id.
+    quality:
+      - type: sql
+        description: total_price = quantity × unit_price
+        query: SELECT COUNT(*) FROM {model} WHERE total_price <> quantity * unit_price
+        mustBe: 0
+    properties:
+      - name: transaction_id
+        description: Unique identifier of the sale.
+        logicalType: integer
+        classification: internal
+        primaryKey: true
+        required: true
+        unique: true
+      - name: customer_id
+        description: Identifier of the customer who bought, as in customers.
+        logicalType: integer
+        classification: internal
+        required: true
+      - name: franchise_id
+        description: Identifier of the franchise whose till made the sale, as in franchises.
+        logicalType: integer
+        classification: internal
+        required: true
+      - name: transacted_at
+        description: Date and time of the sale, as recorded by the till.
+        logicalType: timestamp
+        classification: internal
+        required: true
+      - name: product_name
+        description: Name of the cookie sold; the till records the name, not Catalog's product id.
+        logicalType: string
+        classification: internal
+        required: true
+      - name: product_id
+        description: Catalog's identifier of the cookie sold, looked up from the till's name in Catalog's product_names.
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: quantity
+        description: Number of cookies sold in this sale, at least 1.
+        logicalType: integer
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 1
+      - name: unit_price
+        description: Price of one cookie at the till, in US dollars.
+        logicalType: number
+        physicalType: DECIMAL(10,2)
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: total_price
+        description: Price of the whole sale in US dollars, quantity times unit_price.
+        logicalType: number
+        physicalType: DECIMAL(10,2)
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          minimum: 0
+      - name: payment_method
+        description: "How the sale was paid: visa, mastercard or amex."
+        logicalType: string
+        classification: internal
+        required: true
+        logicalTypeOptions:
+          pattern: "^(visa|mastercard|amex)$"
+      - name: card_last4
+        description: The last four digits of the payment card; the rest never leaves the till.
+        logicalType: string
+        classification: restricted
+        required: true
+        logicalTypeOptions:
+          pattern: "^[0-9]{4}$"
+        tags: [pii]
