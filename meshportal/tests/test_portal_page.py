@@ -144,7 +144,7 @@ def entry(li: Node) -> tuple[str, str | None]:
 
 def test_the_page_has_one_card_per_version_grouped_by_domain_with_its_anchor(page, cards, index, page_html):
     keys = [c["key"] for c in page.data["cards"]]
-    assert len(keys) == 11 and len(set(keys)) == 11
+    assert len(keys) == 12 and len(set(keys)) == 12
     assert all(k == f"{c['id']}@{c['version']}" for k, c in zip(keys, page.data["cards"], strict=True))
     in_index = {f"{r['contract_id']}@{r['version']}": r["domain"] for r in index.execute("SELECT * FROM products")}
     assert {c["key"]: c["domain"] for c in page.data["cards"]} == in_index
@@ -158,11 +158,11 @@ def test_the_page_has_one_card_per_version_grouped_by_domain_with_its_anchor(pag
     assert [g[0] for g in groups] == ["catalog", "marketing", "ordering", "procurement", "recommendations"]
     assert [k for _, ks in groups for k in ks] == keys
 
-    # each card is one element whose id is the anchor, and `catalog.products@2.0.0` is one of them
+    # each card is one element whose id is the anchor, and `catalog.products@2.1.0` is one of them
     assert list(cards) == keys
     assert all(a.tag == "article" and "card" in a.classes() for a in cards.values())
-    assert "catalog.products@2.0.0" in cards
-    assert cards["catalog.products@2.0.0"].find("h3").text() == "Cookie menu"
+    assert "catalog.products@2.1.0" in cards
+    assert cards["catalog.products@2.1.0"].find("h3").text() == "Cookie menu"
 
     # the page's script draws the sections and scrolls to the anchor
     ui = scripts_of(page_html)["portal-ui"]
@@ -204,9 +204,14 @@ def test_each_card_holds_the_show_facts(page, cards, index):
                 [c["id"], c["version"], port["port"]],
             ).fetchall()
             assert [[r[0], r[1], r[2], "pii" if r[3] else ""] for r in in_sqlite] == [r[:4] for r in rows]
-    # the three products with a column tagged pii show that tag on a column
+    # the three products with a column tagged pii show that tag on a column, in every version
     with_pii = {k for k, a in cards.items() if any(td.text() == "pii" for td in a.find_all("td", "pii"))}
-    assert with_pii == {"ordering.customers@1.0.0", "ordering.transactions@1.0.0", "marketing.campaign_audience@1.0.0"}
+    assert with_pii == {
+        "ordering.customers@1.0.0",
+        "ordering.transactions@1.0.0",
+        "ordering.transactions@2.0.0",
+        "marketing.campaign_audience@1.0.0",
+    }
 
 
 def test_the_documentation_line_marks_each_optional_field_in_the_page(page):
@@ -265,12 +270,12 @@ def test_each_card_holds_the_card_sections_with_copy_controls(page, cards):
 
     # the migration section (C35): only a deprecated version with `superseded_by` has one
     migration = cards["catalog.products@1.0.0"].find("section", "migration")
-    assert migration.find_all("p")[0].text() == "Superseded by catalog.products v2.0.0"
-    assert migration.find("a").attrs["href"] == "#catalog.products@2.0.0"
+    assert migration.find_all("p")[0].text() == "Superseded by catalog.products v2.1.0"
+    assert migration.find("a").attrs["href"] == "#catalog.products@2.1.0"
     assert migration.find_all("p")[1].text() == (
         "Still read by: recommendations.next_cookie, recommendations.product_affinity"
     )
-    assert not cards["catalog.products@2.0.0"].find_all("section", "migration")
+    assert not cards["catalog.products@2.1.0"].find_all("section", "migration")
 
     # the quality rules (C36): supply_risk has 4 in all across its two ports
     risk = cards["procurement.supply_risk@1.0.0"]
@@ -361,14 +366,14 @@ def test_reads_and_read_by_entries_link_to_existing_cards(page, cards, index):
             assert "Read by: none" in lineage.text()
         reads += len(c["reads"])
         read_by += len(c["read_by"])
-    assert reads == 18 == index.execute("SELECT count(*) FROM lineage").fetchone()[0]
-    assert read_by == 17  # every edge but the one from the external feed
+    assert reads == 19 == index.execute("SELECT count(*) FROM lineage").fetchone()[0]
+    assert read_by == 18  # every edge but the one from the external feed
 
     audience = cards["marketing.campaign_audience@1.0.0"].find("section", "lineage")
     texts = [li.text() for li in audience.find_all("li")][:5]
     assert "customers: ordering.customers v1.0.0 customers.customers (restricted columns in clear)" in texts
     assert any(
-        t.startswith("transactions: ordering.transactions v1.0.0") and t.endswith("(restricted columns hashed)")
+        t.startswith("transactions: ordering.transactions v2.0.0") and t.endswith("(restricted columns hashed)")
         for t in texts
     )
     assert any(t.startswith("franchises: ordering.franchises v1.0.0") and not t.endswith(")") for t in texts)
@@ -391,7 +396,7 @@ def test_the_page_states_its_build_time_count_and_freshness_at_build(page, cards
     data = page.data
     assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", data["built_at"])
     header = page.run("return PortalFilters.headerText(DATA);")
-    assert header.startswith(f"Built {data['built_at']}") and header.endswith("11 products")
+    assert header.startswith(f"Built {data['built_at']}") and header.endswith("12 products")
     assert page.run("return PortalFilters.headerText({built_at: 'T', cards: [1]});") == "Built T  ·  1 product"
     ui = scripts_of(page_html)
     assert "headerText(data)" in ui["portal-ui"]
@@ -402,7 +407,7 @@ def test_the_page_states_its_build_time_count_and_freshness_at_build(page, cards
         for port in c["ports"]:
             assert port["status"]["as_of"] == data["built_at"]
     fresh = [facts(s)["freshness"] for a in cards.values() for s in a.find_all("section", "port")]
-    assert len(fresh) == 14 and set(fresh) == {"fresh at build"}, "run `task up` first: every port fresh"
+    assert len(fresh) == 16 and set(fresh) == {"fresh at build"}, "run `task up` first: every port fresh"
 
     card = card_of(page, "ordering.customers@1.0.0")
     for freshness, detail, shown in [
@@ -430,17 +435,17 @@ def test_the_graph_data_has_a_bubble_per_domain_a_node_per_version_and_an_edge_p
     assert graph["domains"] == DOMAINS
     products = [n for n in graph["nodes"] if not n["external"]]
     external = [n for n in graph["nodes"] if n["external"]]
-    assert sorted(n["id"] for n in products) == sorted(c["key"] for c in page.data["cards"]) and len(products) == 11
+    assert sorted(n["id"] for n in products) == sorted(c["key"] for c in page.data["cards"]) and len(products) == 12
     assert [(n["id"], n["name"]) for n in external] == [(FEED, "catalog.supplier-feed v1.0.0")]
     edges = sorted((e["source"], e["target"], e["input"]) for e in graph["edges"])
     expected = sorted(
         (f"{r['upstream_id']}@{r['upstream_version']}", f"{r['consumer_id']}@{r['consumer_version']}", r["input_name"])
         for r in index.execute("SELECT * FROM lineage")
     )
-    assert edges == expected and len(edges) == 18
+    assert edges == expected and len(edges) == 19
     ids = {n["id"] for n in graph["nodes"]}
     assert all(s in ids and t in ids for s, t, _ in edges)
-    between = [i for s, t, i in edges if (s, t) == ("catalog.products@2.0.0", "procurement.supply_risk@1.0.0")]
+    between = [i for s, t, i in edges if (s, t) == ("catalog.products@2.1.0", "procurement.supply_risk@1.0.0")]
     assert sorted(between) == ["products", "recipe_lines"]  # one edge per input, never merged
 
 
@@ -449,14 +454,14 @@ def test_each_product_node_is_in_its_domain_and_the_external_feed_in_none(page):
     for n in page.data["graph"]["nodes"]:
         assert n["domain"] == (None if n["external"] else domain[n["id"]]), n["id"]
     by_id = {n["id"]: n for n in page.data["graph"]["nodes"]}
-    assert by_id["catalog.products@1.0.0"]["domain"] == by_id["catalog.products@2.0.0"]["domain"] == "catalog"
+    assert by_id["catalog.products@1.0.0"]["domain"] == by_id["catalog.products@2.1.0"]["domain"] == "catalog"
     assert by_id[FEED]["domain"] is None
 
 
 def test_each_node_carries_its_short_label_status_and_card_key(page):
     cards = {c["key"]: c for c in page.data["cards"]}
     nodes = page.data["graph"]["nodes"]
-    assert len(nodes) == 12
+    assert len(nodes) == 13
     for n in nodes:
         if n["external"]:
             assert (n["label"], n["status"], n["card"]) == ("catalog.supplier-feed v1.0.0", None, None)
@@ -464,8 +469,8 @@ def test_each_node_carries_its_short_label_status_and_card_key(page):
         c = cards[n["id"]]
         assert n["label"] == f"{c['id'].removeprefix(c['domain'] + '.')} v{c['version']}", n["id"]
         assert n["status"] == c["status"] and n["card"] == c["key"]
-    v2 = next(n for n in nodes if n["id"] == "catalog.products@2.0.0")
-    assert (v2["label"], v2["card"], v2["status"]) == ("products v2.0.0", "catalog.products@2.0.0", "active")
+    v2 = next(n for n in nodes if n["id"] == "catalog.products@2.1.0")
+    assert (v2["label"], v2["card"], v2["status"]) == ("products v2.1.0", "catalog.products@2.1.0", "active")
 
 
 # --- lineage-graph C4, C5, C38: colours, the legend, the bakery look ---------------------------------------------
@@ -591,7 +596,7 @@ def test_the_page_loads_nothing_from_the_network_and_inlines_the_vendored_cytosc
 
     # Cytoscape draws no compound parent: the bubbles are the page's own
     elements = page.run("return PortalGraph.create(DATA).elements();")
-    assert len(elements) == 30 and all("parent" not in e["data"] for e in elements)
+    assert len(elements) == 32 and all("parent" not in e["data"] for e in elements)  # 13 nodes, 19 edges
     assert 'layout: { name: "preset" }' in scripts["portal-ui"]
 
 
@@ -666,7 +671,7 @@ def test_the_page_says_the_graph_could_not_be_drawn_when_drawing_throws(page_htm
     got = run_ui(scripts, body)  # drawing threw, and the page went on
     message = "The lineage graph could not be drawn; each card's Reads and Read by list the same links."
     assert got["drawn"] == {"text": message, "hidden": False}
-    assert got["cards"] == 2 and got["count"] == "2 of 11 products"  # search and filters work as before
+    assert got["cards"] == 2 and got["count"] == "2 of 12 products"  # search and filters work as before
     assert "The lineage graph needs internet access" not in page_html
 
 

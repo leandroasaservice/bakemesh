@@ -51,7 +51,9 @@ till generator, all reached by each domain's own `tests/` (run by `task test`) a
 5. `task run` -> `product_affinity`, `next_cookie`, `campaign_audience`, `supply_risk` (exist) - read
    `transactions` v2 and join sales to the menu on `product_id`
 6. `task discover` -> `meshportal` (exists) - indexes the new contract version, the two new ports and
-   the new lineage edge with no code change
+   the new lineage edge with no index change; the portal graph's layout (`graph.js`, exists) gains a spacing
+   force inside a domain, because `ordering` now holds four dots and four cannot all rest 100 apart (user,
+   2026-11-01, mid-build)
 7. `task demo:unknown-cookie` -> `demos/unknown_cookie.py` (new) - the tills sell a cookie Catalog
    has not listed; v2 quarantines those sales, v1 still publishes them; the mesh is rebuilt
 
@@ -72,7 +74,7 @@ flowchart LR
 | --- | --- |
 | domain | `transactions.product_name` meant "the cookie's menu name" (the v1 `usage` tells readers to join on it); it now means "the name the till rang up, which may be a name the cookie no longer has". `product_id` in v2 is the cookie's identity. Who branches on the name today: the three transforms above; `campaign_audience` reads `transactions` but not the name |
 | stored data | every published table is replaced whole by each run (AD-003 full refresh); nothing to migrate. `till.transactions` changes for the ck-005 sales before 2026-09-15 only (criterion 8) |
-| readers | `transactions` v1: its four consumers move to v2 (criteria 15-17); nothing else reads v1, so no run prints the MK-25 warning for it (criterion 18). `products_v2.product_names`: read only by `transactions` v2. The meshportal index and its tests' counts (criterion 25). The quarantine and duplicate-key demos, which count `transactions.transactions` rows (criterion 22). The docs and READMEs that name `transactions.v1` as an input (criteria 26-28) |
+| readers | `transactions` v1: its four consumers move to v2 (criteria 15-17); nothing else reads v1, so no run prints the MK-25 warning for it (criterion 18). `products_v2.product_names`: read only by `transactions` v2. The meshportal index and its tests' counts (criterion 25), and the portal graph's layout, whose 70-unit floor (lineage-graph AC 30) a fourth `ordering` dot broke (checks C28, C33). The quarantine and duplicate-key demos, which count `transactions.transactions` rows (criterion 22). The docs and READMEs that name `transactions.v1` as an input (criteria 26-28) |
 
 ```mermaid
 erDiagram

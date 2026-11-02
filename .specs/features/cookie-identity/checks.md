@@ -5,7 +5,7 @@ Run mesh: `task up && uv run pytest catalog/tests ordering/tests recommendations
 Run demos: `task up && uv run pytest demos/tests -v`
 Plan: `.specs/features/cookie-identity/plan.md`
 
-32 checks in 5 slices · 4 one-way doors · 0 open, of which 0 block
+33 checks in 5 slices · 4 one-way doors · 0 open, of which 0 block
 
 Both runs build the mesh first, as `task test` does: the domain, mesh and portal tests read the shared
 warehouse. Failure cases the sample data never produces (a name listed twice, a malformed id, an unknown
@@ -135,12 +135,15 @@ Proof: run demos | test_demos.py::test_unknown_cookie_fails_naming_the_counts_wh
 Proof: run mesh | test_mesh_examples.py::test_build_on_the_mesh_prints_the_counts_and_writes_19_edges PASSED
 Proof: `grep -qF "discovery: 12 contracts, 16 ports, 98 columns, 19 lineage edges -> discovery/" meshportal/README.md`
 
-**C28** - On the built mesh the portal's graph holds 5 bubbles, 12 product nodes, 1 external-feed node and 19 edges; depths are `catalog.products v1.0.0` 0, `ordering.transactions v2.0.0` 3, `recommendations.product_affinity` 4, `procurement.supply_risk` 4, `marketing.franchise_campaign_summary` 7; with an empty search the rows are 1 `catalog.supplier-feed` then `ordering`, 2 `catalog`, 3 `procurement` then `recommendations`, 4 `marketing`; with Domain `procurement`, rows `catalog`, `ordering`, `procurement`; the PII sets hold `ordering.transactions@2.0.0` too; every other meshportal test over the real mesh passes unchanged (AC 25, plan Changes underneath: readers)
+**C28** - On the built mesh the portal's graph holds 5 bubbles, 12 product nodes, 1 external-feed node and 19 edges; depths are `catalog.products v1.0.0` 0, `ordering.transactions v2.0.0` 3, `recommendations.product_affinity` 4, `procurement.supply_risk` 4, `marketing.franchise_campaign_summary` 7; with an empty search the rows are 1 `catalog.supplier-feed` then `ordering`, 2 `catalog`, 3 `procurement` then `recommendations`, 4 `marketing`; with Domain `procurement`, rows `catalog`, `ordering`, `procurement`; the PII sets hold `ordering.transactions@2.0.0` too; every other meshportal test over the real mesh passes, each value the new contract version, port and edge move re-derived by hand from the graph rules of lineage-graph and discoverability, never copied from a run (AC 25, plan Changes underneath: readers; amended mid-build, see Handoff)
 Proof: run mesh | test_portal_page.py::test_the_graph_data_has_a_bubble_per_domain_a_node_per_version_and_an_edge_per_lineage_edge PASSED
 Proof: run mesh | test_portal_graph.py::test_depth_is_the_longest_path_from_a_node_that_reads_nothing PASSED
 Proof: run mesh | test_portal_graph.py::test_row_places_on_the_mesh_put_procurement_beside_recommendations_in_row_3 PASSED
 Proof: run mesh | test_portal_graph.py::test_row_places_close_up_the_rows_the_procurement_filter_empties PASSED
 Proof: run mesh | test_portal_graph.py::test_settled_bubbles_do_not_overlap_and_dots_keep_70_to_150_from_their_domain PASSED
+
+**C33** - On the real mesh's graph data grown by a 5th `ordering` dot with no edge and a 3rd and 4th `recommendations` dot read from `transactions` v2, the settled layout keeps every dot of those two domains at least 70 and at most 150 units from the nearest other dot of its domain: inside a domain, two dots closer than 75 push apart, uncooled (appended mid-build: four dots cannot all rest 100 apart, see Handoff)
+Proof: run mesh | test_portal_graph.py::test_a_domain_of_4_or_5_dots_still_keeps_them_70_to_150_apart PASSED
 
 **C29** - `docs/architecture.md` names `product_names` and `transactions.v2` in its Interoperable and composable row, says `twelve output contracts` and `thirteen contract files`, and its lineage diagram draws no `transactions.v1` edge and a `product_names` edge into transactions (AC 26)
 Proof: `grep -E '^\| Interoperable and composable' docs/architecture.md | grep -F product_names | grep -qF transactions.v2 && grep -qF 'twelve output contracts' docs/architecture.md && grep -qF 'thirteen contract files' docs/architecture.md && ! grep -qF -- '-- transactions.v1 -->' docs/architecture.md && grep -qF -- '-- product_names -->' docs/architecture.md`
@@ -169,7 +172,7 @@ Proof: `awk '/^### AD-016/{f=1;next} /^### |^## /{f=0} f' .specs/STATE.md | grep
 | transforms that matched names (3) | `product_affinity.sql` C18 · `next_cookie.sql` C18 · `product_risk.sql` C18 | - |
 | downstream products, AC 19 (5) | `product_affinity` C20 · `next_cookie` C20 · `campaign_audience` C20 · `franchise_campaign_summary` C20 · `supply_risk` C20 C21 | - |
 | `ops.runs` rows of one transactions run (2) | `1.0.0` C13 · `2.0.0` C7 | - |
-| readers in Changes underneath (5) | the four consumers C17-C22 · meshportal index C27 C28 · quarantine demo C25 · duplicate-key demo C25 · docs C29-C31 | - |
+| readers in Changes underneath (5) | the four consumers C17-C22 · meshportal index and graph C27 C28 C33 · quarantine demo C25 · duplicate-key demo C25 · docs C29-C31 | - |
 | demos (6) | supplier-rename C25 · quarantine C25 · duplicate-key C25 · upstream-break C25 · contract-v2 C25 · unknown-cookie C24 C26 | - |
 | docs, AC 25-28 (14) | `architecture.md` C29 · `product_affinity` README C30 · `next_cookie` README C30 · `campaign_audience` README C30 · `supply_risk` README C30 · recommendations README C30 · marketing README C30 · procurement README C30 · ordering README C30 · `ordering/transactions` README C30 · `catalog/products` README C30 · `demos.md` C31 · `governance.md` C31 · meshportal README C27 | - |
 
@@ -187,7 +190,7 @@ Proof: `awk '/^### AD-016/{f=1;next} /^### |^## /{f=0} f' .specs/STATE.md | grep
 
 ## Handoff
 
-- **Settled mid-build:** none
+- **Settled mid-build:** 2026-11-01, C28 was wrong (49 meshportal tests pin real-mesh values the new node, port and edge move). User chose "Re-pin them, derived (Recommended)": each moved value re-derived by hand from the graph rules, never copied from a run; a value that cannot be derived is a stop-and-ask. 2026-11-01, the settled layout broke lineage-graph AC 30 (ordering.customers 63 units from its nearest dot, floor 70: ordering's fourth dot, transactions v1, has no edges). User chose "Retune the forces (Recommended)": change graph.js's force constants until every layout test holds on the new mesh, or come back. Tuning held at one knife-edge point only (4 dots cannot all rest 100 apart); user chose "Add a spacing force (Recommended)": inside a domain, two dots closer than 75 units push apart hard; C33 appended for it
 - **Dispatched:** none
 - **Boundary:** none yet
 - **Abandoned:** none

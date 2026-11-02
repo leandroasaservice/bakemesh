@@ -73,12 +73,13 @@ def test_search_email_lists_the_two_products_with_an_email_column(run):
 
 
 def test_search_pii_lists_the_three_products_with_a_pii_column(run):
-    assert set(ids(listed(run, "pii"))) == PII and len(listed(run, "pii")) == 3
+    # four versions: ordering.transactions v1.0.0 and v2.0.0 both tag card_last4 (AD-016)
+    assert set(ids(listed(run, "pii"))) == PII and len(listed(run, "pii")) == 4
 
 
 def test_search_unit_price_cents_lists_products_v2_only(run):
     lines = listed(run, "unit_price_cents")
-    assert "catalog.products v2.0.0 (active) Cookie menu" in lines
+    assert "catalog.products v2.1.0 (active) Cookie menu" in lines
     assert not any(line.startswith("catalog.products v1.0.0") for line in lines)
 
 
@@ -103,7 +104,7 @@ def test_search_supplier_never_lists_the_acl_feed(run):
 def test_search_menu_lists_both_product_versions_with_their_status(run):
     lines = listed(run, "menu")
     assert "catalog.products v1.0.0 (deprecated) Cookie menu" in lines
-    assert "catalog.products v2.0.0 (active) Cookie menu" in lines
+    assert "catalog.products v2.1.0 (active) Cookie menu" in lines
 
 
 # --- show ------------------------------------------------------------------------------------------------------------
@@ -112,7 +113,7 @@ def test_search_menu_lists_both_product_versions_with_their_status(run):
 def test_show_catalog_products_prints_v1_then_v2_with_their_schemas(run):
     lines = card(run, "catalog.products")
     heads = [line for line in lines if line.startswith("catalog.products v")]
-    assert heads == ["catalog.products v1.0.0 (deprecated) Cookie menu", "catalog.products v2.0.0 (active) Cookie menu"]
+    assert heads == ["catalog.products v1.0.0 (deprecated) Cookie menu", "catalog.products v2.1.0 (active) Cookie menu"]
     v2 = lines.index(heads[1])
     assert "  Port products.products: warehouse/catalog.duckdb products.products" in lines[:v2]
     assert "  Port products_v2.products: warehouse/catalog.duckdb products_v2.products" in lines[v2:]
@@ -121,7 +122,9 @@ def test_show_catalog_products_prints_v1_then_v2_with_their_schemas(run):
 def test_show_campaign_audience_reads_with_each_access_suffix(run):
     reads = section(card(run, "marketing.campaign_audience"), "  Reads:")
     assert "customers: ordering.customers v1.0.0 customers.customers (restricted columns in clear)" in reads
-    assert "transactions: ordering.transactions v1.0.0 transactions.transactions (restricted columns hashed)" in reads
+    assert (
+        "transactions: ordering.transactions v2.0.0 transactions_v2.transactions (restricted columns hashed)" in reads
+    )
     assert "franchises: ordering.franchises v1.0.0 franchises.franchises" in reads
 
 
@@ -141,13 +144,14 @@ def test_show_ingredients_reads_the_supplier_feed_as_an_acl(run):
 
 def test_show_catalog_products_read_by_per_version(run):
     lines = card(run, "catalog.products")
-    v2 = lines.index("catalog.products v2.0.0 (active) Cookie menu")
+    v2 = lines.index("catalog.products v2.1.0 (active) Cookie menu")
     assert section(lines[:v2], "  Read by:") == [
         "recommendations.next_cookie v1.0.0 as products",
         "recommendations.product_affinity v1.0.0 as products",
     ]
     assert section(lines[v2:], "  Read by:") == [
         "marketing.campaign_audience v1.0.0 as products",
+        "ordering.transactions v2.0.0 as product_names",
         "procurement.supply_risk v1.0.0 as products",
         "procurement.supply_risk v1.0.0 as recipe_lines",
     ]
@@ -180,7 +184,7 @@ def test_show_ordering_customers_gives_its_inputs_entry_and_query(run):
 def test_every_card_query_runs_against_the_built_warehouse(run):
     con = index.build(ROOT)
     queries = [p["query"] for cid, v in cards.keys(con) for p in cards.card(con, cid, v)["ports"]]
-    assert len(queries) == 14
+    assert len(queries) == 16  # one per port: products_v2.product_names and transactions_v2.transactions are new
     for query in queries:
         db = duckdb.connect()
         try:
@@ -204,8 +208,8 @@ def test_show_ordering_franchises_has_no_access_section(run):
 
 def test_show_catalog_products_v1_is_superseded_and_still_read(run):
     lines = card(run, "catalog.products")
-    v2 = lines.index("catalog.products v2.0.0 (active) Cookie menu")
-    assert "  Superseded by catalog.products v2.0.0" in lines[:v2]
+    v2 = lines.index("catalog.products v2.1.0 (active) Cookie menu")
+    assert "  Superseded by catalog.products v2.1.0" in lines[:v2]
     assert "  Still read by: recommendations.next_cookie, recommendations.product_affinity" in lines[:v2]
     assert not any(line.startswith(("  Superseded by", "  Still read by")) for line in lines[v2:])
 
@@ -219,14 +223,14 @@ def test_show_supply_risk_counts_its_quality_rules_per_port(run):
 # --- build -----------------------------------------------------------------------------------------------------------
 
 
-def test_build_on_the_mesh_prints_the_counts_and_writes_18_edges(run):
+def test_build_on_the_mesh_prints_the_counts_and_writes_19_edges(run):
     proc = run("build")
     assert proc.returncode == 0, proc.stderr
-    assert proc.stdout == "discovery: 11 contracts, 14 ports, 83 columns, 18 lineage edges -> discovery/\n"
+    assert proc.stdout == "discovery: 12 contracts, 16 ports, 98 columns, 19 lineage edges -> discovery/\n"
     con = sqlite3.connect(ROOT / "discovery" / "index.sqlite")
-    assert con.execute("SELECT count(*) FROM lineage").fetchone() == (18,)
+    assert con.execute("SELECT count(*) FROM lineage").fetchone() == (19,)
     inputs = sum(1 for _ in con.execute("SELECT 1 FROM lineage GROUP BY consumer_id, consumer_version, input_name"))
-    assert inputs == 18
+    assert inputs == 19
 
 
 def test_the_index_and_page_hold_no_domain_table_values(built_mesh):

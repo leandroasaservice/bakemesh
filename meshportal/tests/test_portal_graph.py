@@ -19,12 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 FEED = "catalog.supplier-feed@1.0.0"
 ING = "catalog.ingredients@1.0.0"
 P1 = "catalog.products@1.0.0"
-P2 = "catalog.products@2.0.0"
+P2 = "catalog.products@2.1.0"
 CA = "marketing.campaign_audience@1.0.0"
 FCS = "marketing.franchise_campaign_summary@1.0.0"
 CUS = "ordering.customers@1.0.0"
 FR = "ordering.franchises@1.0.0"
-TR = "ordering.transactions@1.0.0"
+TR = "ordering.transactions@1.0.0"  # deprecated, read by no product (AD-016)
+TR2 = "ordering.transactions@2.0.0"
 SR = "procurement.supply_risk@1.0.0"
 NC = "recommendations.next_cookie@1.0.0"
 PA = "recommendations.product_affinity@1.0.0"
@@ -85,7 +86,7 @@ def test_each_dot_is_sized_by_its_edge_count(page):
         degree[e["source"]] += 1
         degree[e["target"]] += 1
     sizes = run(page, "return Object.fromEntries(G.nodes.map((n) => [n.id, G.size(n.id)]));")
-    assert len(sizes) == 12
+    assert len(sizes) == 13
     for node, size in sizes.items():
         assert size == pytest.approx(16 + 6 * math.sqrt(degree[node])), node
     assert degree[CA] == 6 and round(sizes[CA], 1) == 30.7 and max(sizes, key=sizes.get) == CA
@@ -102,8 +103,9 @@ def rules(page) -> list[tuple[str, dict]]:
 def test_deprecated_dots_are_hollow_and_dashed_and_the_external_feed_a_grey_diamond(page):
     elements = {e["data"]["id"]: e for e in run(page, "return G.elements().filter((e) => e.group === 'nodes');")}
     assert elements[P1]["classes"].split() == ["product", "deprecated"] and elements[P1]["data"]["slot"] == 1
+    assert elements[TR]["classes"].split() == ["product", "deprecated"] and elements[TR]["data"]["slot"] == 3
     assert elements[FEED]["classes"] == "external"
-    assert all(elements[k]["classes"] == "product" for k in elements if k not in {P1, FEED})
+    assert all(elements[k]["classes"] == "product" for k in elements if k not in {P1, TR, FEED})
     style = rules(page)
     order = [s for s, _ in style]
     sheet = dict(style)
@@ -122,7 +124,7 @@ def test_deprecated_dots_are_hollow_and_dashed_and_the_external_feed_a_grey_diam
 
 def test_an_empty_search_shows_every_bubble_node_and_edge(page):
     v = run(page, "return shownFor('');")
-    assert len(v["nodes"]) == 12 and len(v["edges"]) == 18 and v["domains"] == DOMAINS
+    assert len(v["nodes"]) == 13 and len(v["edges"]) == 19 and v["domains"] == DOMAINS
     assert v["context"] == [FEED]  # the feed is shown as what `catalog.ingredients` reads
 
 
@@ -152,10 +154,13 @@ def longest_paths(edges) -> dict[str, int]:
 
 
 def test_depth_is_the_longest_path_from_a_node_that_reads_nothing(page, index):
-    expected = longest_paths(lineage(index))
+    # a node with no edge at all (transactions v1, read by nobody since AD-016) reads nothing: depth 0
+    expected = {n["id"]: 0 for n in page.data["graph"]["nodes"]} | longest_paths(lineage(index))
     got = run(page, "return Object.fromEntries(G.nodes.map((n) => [n.id, G.depth(n.id)]));")
-    assert got == expected and len(got) == 12
-    assert got[FCS] == 4 and got[SR] == 3 and got[P1] == 0 and got[CA] == 3
+    assert got == expected and len(got) == 13
+    # transactions v2 reads products v2 (depth 2), so everything downstream of the sales sits deeper (AD-016)
+    assert got[TR2] == 3 and got[TR] == 0 and got[PA] == 4 and got[NC] == 5
+    assert got[FCS] == 7 and got[SR] == 4 and got[P1] == 0 and got[CA] == 6
 
 
 def rows(places: dict) -> list[list[str]]:
@@ -168,20 +173,21 @@ def rows(places: dict) -> list[list[str]]:
     return [[n for _, n in sorted(out[r])] for r in sorted(out)]
 
 
-def test_row_places_on_the_mesh_put_marketing_in_row_3_beside_procurement(page):
+def test_row_places_on_the_mesh_put_procurement_beside_recommendations_in_row_3(page):
     places = run(page, "return G.rowPlaces(shownFor('').nodes);")
     assert rows(places) == [
-        [FEED, CUS, FR, TR],  # row 1: the feed, then `ordering`
-        [P1, ING, P2, PA, NC],  # row 2: `catalog` (by depth: 0, 1, 2), then `recommendations`
-        [CA, FCS, SR],  # row 3: `marketing` (depths 3 and 4, mean 3.5), then `procurement`
+        [FEED, CUS, FR, TR, TR2],  # row 1: the feed, then `ordering` (depths 0, 0, 0, 3: mean 0.75)
+        [P1, ING, P2],  # row 2: `catalog` (by depth: 0, 1, 2; mean 1)
+        [SR, PA, NC],  # row 3: `procurement` (depth 4), then `recommendations` (depths 4 and 5, mean 4.5)
+        [CA, FCS],  # row 4: `marketing` (depths 6 and 7, mean 6.5); the empty rows between close up
     ]
     ys = sorted({p["y"] for p in places.values()})
-    assert len(ys) == 3 and ys[0] < ys[1] < ys[2]  # row 1 on top
+    assert len(ys) == 4 and ys[0] < ys[1] < ys[2] < ys[3]  # row 1 on top
 
 
 def test_row_places_close_up_the_rows_the_procurement_filter_empties(page):
     places = run(page, "return G.rowPlaces(shownFor('', {domain: 'procurement'}).nodes);")
-    assert rows(places) == [[TR], [ING, P2], [SR]]  # `ordering`, `catalog`, `procurement`: 3 rows, none empty
+    assert rows(places) == [[ING, P2], [TR2], [SR]]  # `catalog` (mean 1.5), `ordering` (3), `procurement` (4)
 
 
 SETTLED = """
@@ -215,18 +221,54 @@ def test_settled_bubbles_do_not_overlap_and_dots_keep_70_to_150_from_their_domai
                 assert 70 <= min(others) <= 150, (node, min(others))
 
 
+def test_a_domain_of_4_or_5_dots_still_keeps_them_70_to_150_apart(page):
+    # every two dots of a domain are sprung to rest 100 apart, which 4 dots cannot all be; the spacing force keeps
+    # the 70 floor anyway (cookie-identity C33). Here ordering gets a 5th dot with no edge, recommendations a 3rd and
+    # a 4th read from transactions v2.
+    data = copy.deepcopy(page.data)
+    graph = data["graph"]
+    template = next(n for n in graph["nodes"] if n["id"] == CUS)
+    extra = {
+        "ordering": ["ordering.extra@1.0.0"],
+        "recommendations": ["recommendations.a@1.0.0", "recommendations.b@1.0.0"],
+    }
+    for domain, ids in extra.items():
+        for node_id in ids:
+            graph["nodes"].append({**template, "id": node_id, "name": node_id, "label": node_id, "domain": domain,
+                                   "card": node_id})  # fmt: skip
+    graph["edges"] += [{"source": TR2, "target": t, "input": "transactions"} for t in extra["recommendations"]]
+    got = page.run("""
+        const G = PortalGraph.create(DATA);
+        const v = G.shown(G.nodes.filter((n) => !n.external).map((n) => n.id));
+        const sim = G.layout();
+        sim.show(v, true);
+        sim.settle();
+        const at = sim.positions();
+        return {running: sim.running(), groups: G.bubbles(v, at).map((b) => [b.domain, b.members.map((m) => [m.id, m.x, m.y])])};
+    """, data=data)  # fmt: skip
+    assert got["running"] is False
+    sizes = {domain: len(members) for domain, members in got["groups"]}
+    assert sizes["ordering"] == 5 and sizes["recommendations"] == 4
+    for domain, group in got["groups"]:
+        if domain not in extra:  # the claim is about the grown domains; the real mesh's test covers the rest
+            continue
+        for node, x, y in group:
+            others = [math.hypot(x - ox, y - oy) for other, ox, oy in group if other != node]
+            assert 70 <= min(others) <= 150, (domain, node, min(others))
+
+
 def test_settled_depth_0_nodes_sit_above_depth_3_and_more(page):
     got = run(page, SETTLED + "return G.nodes.map((n) => [G.depth(n.id), at[n.id].y]);")
     top = [y for d, y in got if d == 0]
     bottom = [y for d, y in got if d >= 3]
-    assert len(top) == 5 and len(bottom) == 3
+    assert len(top) == 5 and len(bottom) == 6  # transactions v2 and everything it feeds sit at depth 3 and more
     assert sum(top) / len(top) < sum(bottom) / len(bottom)  # y grows downwards on the page
 
 
 def test_settling_from_the_row_places_is_deterministic(page):
     first = run(page, SETTLED + "return at;")
     again = run(page, SETTLED + "return at;")
-    assert first == again and len(first) == 12
+    assert first == again and len(first) == 13
 
 
 # --- C9: the field outline ----------------------------------------------------------------------------------------
@@ -337,8 +379,8 @@ def test_a_node_that_stays_shown_keeps_its_place_and_a_new_one_starts_at_its_row
         return {before, after: sim.positions(), places: G.rowPlaces(email.nodes)};
     """)  # fmt: skip
     before, after, places = got["before"], got["after"], got["places"]
-    assert set(before) == {SR, ING, P2, TR} and set(after) == {CA, CUS, P2, FR, TR, NC, FCS}
-    for kept in (P2, TR):
+    assert set(before) == {SR, ING, P2, TR2} and set(after) == {CA, CUS, P2, FR, TR2, NC, FCS}
+    for kept in (P2, TR2):
         assert after[kept] == before[kept], kept
     for new in (CA, CUS, FR, NC, FCS):
         assert after[new] == {"x": places[new]["x"], "y": places[new]["y"]}, new
@@ -351,7 +393,7 @@ def test_reset_layout_returns_every_shown_node_to_its_row_place(page):
         sim.show(v, true);
         return {at: sim.positions(), places: G.rowPlaces(v.nodes), alpha: sim.alpha()};
     """)  # fmt: skip
-    assert len(got["at"]) == 12
+    assert len(got["at"]) == 13
     for node, p in got["at"].items():
         assert p == {"x": got["places"][node]["x"], "y": got["places"][node]["y"]}, node
     assert got["alpha"] == 1  # the forces run again
@@ -373,13 +415,13 @@ def test_the_neighbourhood_of_ingredients_is_4_nodes_and_3_edges(page):
 def test_email_shows_its_2_matches_and_5_context_nodes(page):
     v = run(page, "return shownFor('email');")
     assert set(v["matches"]) == {CA, CUS}
-    assert set(v["context"]) == {FR, TR, NC, P2, FCS}
+    assert set(v["context"]) == {FR, TR2, NC, P2, FCS}
     assert len(v["nodes"]) == 7
 
 
 def test_domain_procurement_shows_supply_risk_and_3_context_nodes(page):
     v = run(page, "return shownFor('', {domain: 'procurement'});")
-    assert v["matches"] == [SR] and set(v["context"]) == {ING, P2, TR} and len(v["nodes"]) == 4
+    assert v["matches"] == [SR] and set(v["context"]) == {ING, P2, TR2} and len(v["nodes"]) == 4
 
 
 def test_domain_catalog_shows_the_external_feed_as_context(page):
@@ -410,9 +452,9 @@ def test_every_filter_leaves_the_graph_the_matches_the_cards_keep(page, index):
 def test_email_shows_6_edges_and_hides_the_edge_between_two_context_nodes(page):
     v = run(page, "return shownFor('email');")
     shown = edges_of(page, v["edges"])
-    assert shown == {(P2, CA, "products"), (CUS, CA, "customers"), (FR, CA, "franchises"), (TR, CA, "transactions"),
+    assert shown == {(P2, CA, "products"), (CUS, CA, "customers"), (FR, CA, "franchises"), (TR2, CA, "transactions"),
                      (NC, CA, "next_cookie"), (CA, FCS, "campaign_audience")}  # fmt: skip
-    assert (TR, NC, "transactions") not in shown and (FR, FCS, "franchises") not in shown
+    assert (TR2, NC, "transactions") not in shown and (FR, FCS, "franchises") not in shown
 
 
 def test_domain_procurement_shows_its_4_edges(page):
@@ -441,13 +483,18 @@ def test_no_match_shows_no_node(page):
 # --- C19, C20, C23, C25, C29: what a selection lights -------------------------------------------------------------
 
 
-def test_the_chain_of_products_v2_is_6_nodes_and_6_edges(page):
+def test_the_chain_of_products_v2_is_9_nodes_and_13_edges(page):
+    # products v2 feeds transactions v2 (AD-016), so its downstream side reaches every reader of sales
     lit = run(page, f"return G.chain({json.dumps(P2)});")
-    assert set(lit["nodes"]) == {P2, ING, FEED, CA, FCS, SR}
+    assert set(lit["nodes"]) == {P2, ING, FEED, CA, FCS, SR, TR2, PA, NC}
     assert edges_of(page, lit["edges"]) == {(FEED, ING, "supplier_feed"), (ING, P2, "ingredients"),
                                             (P2, CA, "products"), (CA, FCS, "campaign_audience"),
-                                            (P2, SR, "products"), (P2, SR, "recipe_lines")}  # fmt: skip
-    faded = edges_of(page, set(range(18)) - set(lit["edges"]))
+                                            (P2, SR, "products"), (P2, SR, "recipe_lines"),
+                                            (P2, TR2, "product_names"), (TR2, PA, "transactions"),
+                                            (TR2, NC, "transactions"), (TR2, CA, "transactions"),
+                                            (TR2, SR, "transactions"), (PA, NC, "product_affinity"),
+                                            (NC, CA, "next_cookie")}  # fmt: skip
+    faded = edges_of(page, set(range(19)) - set(lit["edges"]))
     assert (ING, SR, "ingredients") in faded and (FR, FCS, "franchises") in faded  # the strong case
 
 
@@ -484,13 +531,14 @@ def test_every_chain_equals_the_closure_of_the_lineage_table(page, index):
 
 def test_a_selection_under_a_filter_lights_the_shown_part_of_the_whole_chain(page):
     lit = run(page, f"return G.chain({json.dumps(P2)}, shownFor('', {{domain: 'procurement'}}));")
-    assert set(lit["nodes"]) == {P2, ING, SR}  # `ingredients` is lit though its edge into products v2 is hidden
-    assert edges_of(page, lit["edges"]) == {(P2, SR, "products"), (P2, SR, "recipe_lines")}
+    assert set(lit["nodes"]) == {P2, ING, SR, TR2}  # `ingredients` is lit though its edge into products v2 is hidden
+    # products v2 -> transactions v2 is on the chain but hidden: it joins two context nodes
+    assert edges_of(page, lit["edges"]) == {(P2, SR, "products"), (P2, SR, "recipe_lines"), (TR2, SR, "transactions")}
 
 
-def test_the_external_feed_panel_and_its_chain_of_6_nodes_and_7_edges(page, html):
+def test_the_external_feed_panel_and_its_chain_of_9_nodes_and_14_edges(page, html):
     lit = run(page, f"return G.chain({json.dumps(FEED)});")
-    assert set(lit["nodes"]) == {FEED, ING, P2, SR, CA, FCS} and len(lit["edges"]) == 7
+    assert set(lit["nodes"]) == {FEED, ING, P2, SR, CA, FCS, TR2, PA, NC} and len(lit["edges"]) == 14
     panel = html(run(page, f"return G.panel({json.dumps(FEED)}, shownFor(''));"))
     assert panel.find("h3").text() == "catalog.supplier-feed"
     assert [b.text() for b in panel.find_all("span", "badge")] == ["v1.0.0", "external feed"]
@@ -502,7 +550,7 @@ def test_the_external_feed_panel_and_its_chain_of_6_nodes_and_7_edges(page, html
 def test_a_selection_the_filters_hide_is_cleared(page):
     got = run(page, """
         const v = shownFor('', {domain: 'procurement'});
-        return [G.keepSelection('ordering.customers@1.0.0', v), G.keepSelection('catalog.products@2.0.0', v),
+        return [G.keepSelection('ordering.customers@1.0.0', v), G.keepSelection('catalog.products@2.1.0', v),
                 G.keepSelection('d:marketing', v), G.keepSelection('d:catalog', v), G.keepSelection(null, v)];
     """)  # fmt: skip
     assert got == [None, P2, None, "d:catalog", None]
@@ -510,9 +558,9 @@ def test_a_selection_the_filters_hide_is_cleared(page):
 
 def test_selecting_procurement_lights_its_product_4_edges_and_their_other_ends(page):
     lit = run(page, "return G.domainChain('procurement');")
-    assert set(lit["nodes"]) == {SR, ING, P2, TR}
+    assert set(lit["nodes"]) == {SR, ING, P2, TR2}
     assert edges_of(page, lit["edges"]) == {(ING, SR, "ingredients"), (P2, SR, "products"), (P2, SR, "recipe_lines"),
-                                            (TR, SR, "transactions")}  # fmt: skip
+                                            (TR2, SR, "transactions")}  # fmt: skip
 
 
 # --- C21, C22, C27, C30: the panels -------------------------------------------------------------------------------
@@ -601,15 +649,16 @@ def test_the_catalog_domain_panel(page, html, built_mesh):
     assert facts["Owners"] == "catalog-team"
     ports = [p for c in page.data["cards"] if c["domain"] == "catalog" for p in c["ports"]]
     fresh = sum(p["status"]["freshness"] == "fresh" for p in ports)
-    assert facts["Fresh"] == f"{fresh} of {len(ports)} ports fresh at build" and len(ports) == 5
+    assert facts["Fresh"] == f"{fresh} of {len(ports)} ports fresh at build" and len(ports) == 6
     products = [li.find("button") for li in entries(panel, "Products")]
     assert [(b.text(), b.attrs["data-select"]) for b in products] == [
-        ("ingredients v1.0.0", ING), ("products v1.0.0", P1), ("products v2.0.0", P2),
+        ("ingredients v1.0.0", ING), ("products v1.0.0", P1), ("products v2.1.0", P2),
     ]  # fmt: skip
     assert [li.text() for li in entries(panel, "Reads from")] == ["catalog.supplier-feed (external feed)"]
     read_by = [li.find("button") for li in entries(panel, "Read by")]
     assert [(b.text(), b.attrs["data-select"]) for b in read_by] == [
-        ("marketing", "d:marketing"), ("procurement", "d:procurement"), ("recommendations", "d:recommendations"),
+        ("marketing", "d:marketing"), ("ordering", "d:ordering"), ("procurement", "d:procurement"),
+        ("recommendations", "d:recommendations"),
     ]  # fmt: skip
 
 
@@ -667,10 +716,11 @@ def test_a_node_shown_again_after_a_filter_hid_it_starts_at_its_row_place(page):
         return {settled, again: sim.positions(), places: G.rowPlaces(full.nodes)};
     """)  # fmt: skip
     place = got["places"][CUS]
-    assert (place["x"], place["y"]) == (-40, 0)
-    assert got["again"][CUS] == {"x": -40, "y": 0} and got["settled"][CUS] != got["again"][CUS]
+    # row 1 is the feed, a 220 gap, then ordering's 4 dots 150 apart: 670 wide, centred, so customers at -115
+    assert (place["x"], place["y"]) == (-115, 0)
+    assert got["again"][CUS] == {"x": -115, "y": 0} and got["settled"][CUS] != got["again"][CUS]
     # what stayed shown through the filter (supply_risk and its 3 context nodes) kept its place
-    hidden_then = {n for n in got["settled"] if n not in {SR, ING, P2, TR}}
+    hidden_then = {n for n in got["settled"] if n not in {SR, ING, P2, TR2}}
     for node in hidden_then:
         assert got["again"][node] == {"x": got["places"][node]["x"], "y": got["places"][node]["y"]}, node
 

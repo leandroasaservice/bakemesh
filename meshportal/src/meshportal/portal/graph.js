@@ -18,6 +18,7 @@
   const FORCES = {
     charge: 600, sameCharge: 0.5, link: 0.25, sameLength: 100, crossLength: 200, cohesion: 0.5, stretch: 5,
     apart: 0.2, gap: 40, center: 0.006, flow: 0.004, decay: 0.42, cool: 0.02, settled: 0.004, maxSteps: 2000,
+    spacing: 75, spread: 0.5,
   }; // prettier-ignore
   const FIELD = { reach: 120, push: 70, against: 1.4, threshold: 0.75, cell: 7 };
 
@@ -361,6 +362,25 @@
               c.vy -= dy * l * 0.5;
               a.vx += dx * l * 0.5;
               a.vy += dy * l * 0.5;
+            }
+          }
+        }
+        // ... and keeps apart: two of its dots closer than `spacing` push apart, not cooled, since four or more dots
+        // cannot all rest sameLength apart and the springs would squeeze some pair below the floor (cookie-identity).
+        for (const b of boxes.values()) {
+          for (let i = 0; i < b.members.length; i++) {
+            for (let j = i + 1; j < b.members.length; j++) {
+              const a = b.members[i];
+              const c = b.members[j];
+              const dx = c.x - a.x;
+              const dy = c.y - a.y;
+              const d = Math.hypot(dx, dy) || 1;
+              if (d >= P.spacing) continue;
+              const l = ((P.spacing - d) / d) * P.spread;
+              c.vx += dx * l * 0.5;
+              c.vy += dy * l * 0.5;
+              a.vx -= dx * l * 0.5;
+              a.vy -= dy * l * 0.5;
             }
           }
         }

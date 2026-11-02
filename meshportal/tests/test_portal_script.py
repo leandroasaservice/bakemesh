@@ -143,7 +143,7 @@ def products(built_mesh) -> dict[str, sqlite3.Row]:
 
 def test_an_empty_search_returns_every_card_grouped_by_domain(page, built_mesh):
     in_index = products(built_mesh)
-    assert len(in_index) == 11
+    assert len(in_index) == 12
     for blank in ("", "   "):
         ranked = page.run(f"return PortalSearch.create(DATA).rank({json.dumps(blank)}).map((r) => r.key);")
         assert ranked == [c["key"] for c in page.data["cards"]] and set(ranked) == set(in_index)
@@ -152,7 +152,7 @@ def test_an_empty_search_returns_every_card_grouped_by_domain(page, built_mesh):
         ".map((g) => [g.domain, g.results.map((r) => r.key)]);"
     )
     assert [domain for domain, _ in groups] == sorted({r["domain"] for r in in_index.values()})
-    assert len(groups) == 5 and sum(len(keys) for _, keys in groups) == 11
+    assert len(groups) == 5 and sum(len(keys) for _, keys in groups) == 12
     for domain, keys in groups:
         assert keys and all(in_index[k]["domain"] == domain for k in keys)
     # a search is one ranked list: `customer` puts Customers first, with the fields it matched
@@ -166,11 +166,12 @@ def test_domain_and_status_filters_keep_only_matching_cards_in_rank_order(page, 
     for domain in {r["domain"] for r in in_index.values()}:
         kept = rank_filtered(page, "", domain=domain)
         assert kept == [k for k in everything if in_index[k]["domain"] == domain] and kept
-    assert rank_filtered(page, "", status="deprecated") == ["catalog.products@1.0.0"]
+    assert rank_filtered(page, "", status="deprecated") == ["catalog.products@1.0.0", "ordering.transactions@1.0.0"]
     assert rank_filtered(page, "", domain="catalog", status="deprecated") == ["catalog.products@1.0.0"]
-    assert rank_filtered(page, "", domain="ordering", status="deprecated") == []
+    assert rank_filtered(page, "", domain="ordering", status="deprecated") == ["ordering.transactions@1.0.0"]
+    assert rank_filtered(page, "", domain="marketing", status="deprecated") == []
     assert rank_filtered(page, "", status="active") == [k for k in everything if in_index[k]["status"] == "active"]
-    assert len(rank_filtered(page, "", domain="", status="")) == 11
+    assert len(rank_filtered(page, "", domain="", status="")) == 12
 
     # while a search is typed the filters keep `search`'s order: the filtered list is a subsequence of the ranked one
     cases = [("product", {"domain": "catalog"}), ("product", {"status": "active"}), ("customers", {"pii": True}),
@@ -189,18 +190,23 @@ def test_domain_and_status_filters_keep_only_matching_cards_in_rank_order(page, 
     assert len(rank_filtered(page, "product", domain="catalog")) >= 2  # the order is exercised, not one card
 
 
-PII = {"ordering.customers@1.0.0", "ordering.transactions@1.0.0", "marketing.campaign_audience@1.0.0"}
+PII = {
+    "ordering.customers@1.0.0",
+    "ordering.transactions@1.0.0",
+    "ordering.transactions@2.0.0",
+    "marketing.campaign_audience@1.0.0",
+}
 
 
 def test_the_pii_filter_keeps_the_three_products_with_a_pii_column(page, built_mesh):
     kept = rank_filtered(page, "", pii=True)
-    assert set(kept) == PII and len(kept) == 3
+    assert set(kept) == PII and len(kept) == 4
     # the index agrees: these are the products with a column tagged pii
     con = sqlite3.connect(built_mesh / "index.sqlite")
     tagged = {f"{c}@{v}" for c, v in con.execute("SELECT DISTINCT contract_id, version FROM columns WHERE pii = 1")}
     assert tagged == PII
-    # off, it keeps all 11; with a search it keeps rank order
-    assert len(rank_filtered(page, "", pii=False)) == 11
+    # off, it keeps all 12; with a search it keeps rank order
+    assert len(rank_filtered(page, "", pii=False)) == 12
     unfiltered = rank_filtered(page, "email")
     assert rank_filtered(page, "email", pii=True) == [k for k in unfiltered if k in PII]
 
@@ -216,7 +222,7 @@ def test_the_incomplete_documentation_filter_keeps_cards_missing_an_optional_fie
     }
     # on the real mesh, which may have none
     assert set(rank_filtered(page, "", incomplete=True)) == missing
-    assert len(rank_filtered(page, "", incomplete=False)) == 11
+    assert len(rank_filtered(page, "", incomplete=False)) == 12
 
     # a copy of the data with one card missing each field in turn
     target = "ordering.franchises@1.0.0"

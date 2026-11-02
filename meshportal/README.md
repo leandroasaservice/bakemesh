@@ -30,7 +30,7 @@ Run them from the repository root, after `task up`.
 
 ```text
 $ task discover
-discovery: 11 contracts, 14 ports, 83 columns, 18 lineage edges -> discovery/
+discovery: 12 contracts, 16 ports, 98 columns, 19 lineage edges -> discovery/
 
 $ task find -- email
 marketing.campaign_audience v1.0.0 (active) Campaign audience
