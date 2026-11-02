@@ -106,7 +106,8 @@ caught by the contract's rules after the transform.
   quarantined in both versions with the rule label `quantity >=` (reason: `quantity must be >= 1`). Their
   `total_price` is 0, so the quality check below is unaffected. In v2, a sale whose name Catalog has not listed
   is quarantined under `product_id not_null` and v1 still publishes it; the sample data has none, and the
-  unknown-cookie demo plants twelve.
+  unknown-cookie demo plants twelve. meshkit publishes a product's contracts together or not at all, so
+  when such sales push v2 over its 5 % threshold the run fails and v1 keeps its last snapshot too.
 - **Dataset rules (fail the run).**
   - A repeated `transaction_id` fails with `broke unique: (transaction_id) has duplicate value 42` (the
     duplicate-key demo). Quarantine cannot pick which copy is right, so this is not a row rule.

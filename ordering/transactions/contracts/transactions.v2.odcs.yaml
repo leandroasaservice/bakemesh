@@ -14,7 +14,7 @@ domain: ordering
 description:
   purpose: "One row per sale at a till: which customer bought which cookie, by Catalog's product id, at which franchise and when, how many, at what price and how it was paid. It is the sales ledger of the mesh."
   usage: "Join customer_id to customers, franchise_id to franchises and product_id to the cookie menu. product_name is the name the till rang up, which may be a name the cookie no longer has; join on product_id, not on the name. Prices are in decimal US dollars and total_price equals quantity times unit_price on every row."
-  limitations: Only the last four digits of the payment card are published. A sale with a quantity below 1, or rung up under a name Catalog has not listed, is quarantined and absent.
+  limitations: Only the last four digits of the payment card are published. A sale with a quantity below 1, or rung up under a name Catalog has not listed, is quarantined and absent. Both versions are published by one run or not at all, so more than 5% of either kind of sale keeps both versions' last snapshot.
 tags: [source-aligned, sales, payments]
 team:
   - username: ordering-team

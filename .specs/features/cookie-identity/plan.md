@@ -190,6 +190,7 @@ The docs and READMEs describe the mesh as built.
 | Checking that `product_names.product_id` exists in `products` | meshkit has no cross-object reference check; it belongs to the shared-key policy AD-016 leaves as a follow-up |
 | A mesh-wide policy declaring shared keys (`product_id`, `customer_id`, `franchise_id`) | AD-016: a follow-up, not this change |
 | Resolving names in `transactions` v1 | v1 is frozen for its readers; v2 is the resolved major |
+| The portal layout of a domain with more than 5 dots | The 150-unit ceiling breaks past 5 dots with or without the spacing force (Verifier, 2026-11-01); the mesh's largest domain has 4 |
 | Planting an unknown name in the base sample data | User, 2026-11-01, chose a demo scenario; the base data keeps 2,997 published sales |
 
 ## Assumptions

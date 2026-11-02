@@ -103,3 +103,24 @@ def test_a_missing_product_names_table_fails_the_run_before_any_transform_and_pu
     assert "product_names" in result.stderr
     assert "Traceback" not in result.stderr
     assert _published(root) == before
+
+
+def test_unknown_names_over_v2s_threshold_fail_the_run_and_keep_both_versions(root):
+    # meshkit publishes a product's contracts together or not at all, so v2's breaker holds v1 back too
+    first = _run(root)
+    assert first.returncode == 0, first.stderr
+    before = _published(root)
+    with duckdb.connect(str(root / "warehouse" / "ordering.duckdb")) as con:
+        con.execute("UPDATE till.transactions SET product = 'Seoul Sesame' WHERE transaction_id IN (1, 2)")  # 3 of 21
+
+    result = _run(root)
+
+    assert result.returncode == 1
+    assert "quarantine threshold" in result.stderr and "3 of 21" in result.stderr
+    assert _published(root) == before
+    statuses = _sql(
+        root,
+        "SELECT contract_version, status FROM ops.runs "
+        "WHERE run_id = (SELECT run_id FROM ops.runs ORDER BY started_at DESC LIMIT 1) ORDER BY 1",
+    )
+    assert statuses == [("1.0.0", "failed"), ("2.0.0", "failed")]

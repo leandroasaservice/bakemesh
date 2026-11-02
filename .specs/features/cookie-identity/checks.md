@@ -5,7 +5,7 @@ Run mesh: `task up && uv run pytest catalog/tests ordering/tests recommendations
 Run demos: `task up && uv run pytest demos/tests -v`
 Plan: `.specs/features/cookie-identity/plan.md`
 
-33 checks in 5 slices · 4 one-way doors · 0 open, of which 0 block
+34 checks in 5 slices · 4 one-way doors · 0 open, of which 0 block
 
 Both runs build the mesh first, as `task test` does: the domain, mesh and portal tests read the shared
 warehouse. Failure cases the sample data never produces (a name listed twice, a malformed id, an unknown
@@ -107,7 +107,7 @@ Proof: run mesh | test_supply_risk.py::test_sales_reconcile_with_the_published_l
 Proof: run mesh | test_supply_risk.py::test_ck_005_sales_count_both_its_till_names PASSED
 Proof: run mesh | test_product_affinity.py::test_ck_005_buyers_are_the_customers_of_either_till_name PASSED
 
-**C22** - On the `supply_risk` mini-mesh, a sale of `ck-001` published under an old name counts for `ck-001` (sales, units, revenue), the sale the mini-mesh used to plant as `Ghost Cookie` no longer exists because v2 never publishes an unknown name, and the rest of the expected tables are unchanged (AC 20)
+**C22** - On the `supply_risk` mini-mesh, a sale of `ck-001` published under an old name counts for `ck-001` (sales, units, revenue), the sale the mini-mesh used to plant as `Ghost Cookie` no longer exists because v2 never publishes an unknown name, a sale of `ck-099`, an id Catalog could list in `product_names` but not on the menu, is ignored, and the rest of the expected tables are unchanged (AC 20)
 Proof: run mesh | test_supply_risk_isolated.py::test_edge_cases_are_published_as_specified PASSED
 
 ### S4 - The unknown-cookie demo
@@ -145,8 +145,11 @@ Proof: run mesh | test_portal_graph.py::test_settled_bubbles_do_not_overlap_and_
 **C33** - On the real mesh's graph data grown by a 5th `ordering` dot with no edge and a 3rd and 4th `recommendations` dot read from `transactions` v2, the settled layout keeps every dot of those two domains at least 70 and at most 150 units from the nearest other dot of its domain: inside a domain, two dots closer than 75 push apart, uncooled (appended mid-build: four dots cannot all rest 100 apart, see Handoff)
 Proof: run mesh | test_portal_graph.py::test_a_domain_of_4_or_5_dots_still_keeps_them_70_to_150_apart PASSED
 
-**C29** - `docs/architecture.md` names `product_names` and `transactions.v2` in its Interoperable and composable row, says `twelve output contracts` and `thirteen contract files`, and its lineage diagram draws no `transactions.v1` edge and a `product_names` edge into transactions (AC 26)
-Proof: `grep -E '^\| Interoperable and composable' docs/architecture.md | grep -F product_names | grep -qF transactions.v2 && grep -qF 'twelve output contracts' docs/architecture.md && grep -qF 'thirteen contract files' docs/architecture.md && ! grep -qF -- '-- transactions.v1 -->' docs/architecture.md && grep -qF -- '-- product_names -->' docs/architecture.md`
+**C34** - On the `ordering/transactions` mini-mesh, when 3 of 21 sales carry a name Catalog has not listed (14%, over v2's 5%), the run exits 1 naming `quarantine threshold` and `3 of 21`, `ops.runs` records both `1.0.0` and `2.0.0` as `failed`, and neither published table changes: v1 is held back with v2, as meshkit publishes a product's contracts together; both contracts' `limitations` and the README say so (AC 12, appended from the Verifier's finding 1)
+Proof: run mesh | test_transactions_isolated.py::test_unknown_names_over_v2s_threshold_fail_the_run_and_keep_both_versions PASSED
+
+**C29** - `docs/architecture.md` names `product_names` and `transactions.v2` in its Interoperable and composable row, says `ten products`, `twelve output contracts` and `thirteen contract files`, and its lineage diagram draws four `transactions.v2` edges, no `transactions.v1` edge and a `product_names` edge into transactions (AC 26)
+Proof: `grep -E '^\| Interoperable and composable' docs/architecture.md | grep -F product_names | grep -qF transactions.v2 && grep -qF 'ten products' docs/architecture.md && test "$(grep -cF -- '-- transactions.v2 -->' docs/architecture.md)" -eq 4 && grep -qF 'twelve output contracts' docs/architecture.md && grep -qF 'thirteen contract files' docs/architecture.md && ! grep -qF -- '-- transactions.v1 -->' docs/architecture.md && grep -qF -- '-- product_names -->' docs/architecture.md`
 
 **C30** - The READMEs of the four readers of sales and of the recommendations, marketing, procurement and ordering domains name `transactions.v2` and draw or list no `transactions.v1` input; `ordering/transactions/README.md` names `transactions.v2.odcs.yaml`, `deprecated` and `product_names`; `catalog/products/README.md` names `product_names` and `2.1.0` (AC 27)
 Proof: `for f in recommendations/product_affinity/README.md recommendations/next_cookie/README.md marketing/campaign_audience/README.md procurement/supply_risk/README.md recommendations/README.md marketing/README.md procurement/README.md ordering/README.md; do grep -qF transactions.v2 "$f" && ! grep -qF -- '-- transactions.v1 -->' "$f" && ! grep -qF 'contracts/transactions.v1.odcs.yaml)' "$f" || { echo "$f"; exit 1; }; done && grep -qF transactions.v2.odcs.yaml ordering/transactions/README.md && grep -qF deprecated ordering/transactions/README.md && grep -qF product_names ordering/transactions/README.md && grep -qF product_names catalog/products/README.md && grep -qF 2.1.0 catalog/products/README.md`
@@ -166,7 +169,7 @@ Proof: `awk '/^### AD-016/{f=1;next} /^### |^## /{f=0} f' .specs/STATE.md | grep
 | `product_names` properties, door 1 (4) | `product_name` C2 · `product_id` C2 · `valid_from` C2 · `valid_to` C2 | - |
 | name -> id examples, AC 9 (3) | `Pecan Pies` C9 · `Pearly Pies` C9 · `Tokyo Tidbits` C9; all 2,997 rows C9 | - |
 | rename boundary, AC 8 (2) | 2026-09-14 23:59:59 C8 · 2026-09-15 00:00:00 C8 | - |
-| unknown name, AC 12 (2) | `Seoul Sesame` C12, C24 · `Pecan Pies` C12 | - |
+| unknown name, AC 12 (3) | `Seoul Sesame` under the threshold C12, C24 · over it C34 · `Pecan Pies` C12 | - |
 | `catalog/products` failures (2) | duplicate name C4 · malformed id C5 | - |
 | readers of sales (4) | `product_affinity` C17 C19 C20 C21 · `next_cookie` C17 C19 C20 · `campaign_audience` C17 C19 C20 · `supply_risk` C17 C19 C20 C21 C22 | - |
 | transforms that matched names (3) | `product_affinity.sql` C18 · `next_cookie.sql` C18 · `product_risk.sql` C18 | - |

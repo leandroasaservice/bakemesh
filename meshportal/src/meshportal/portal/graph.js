@@ -366,7 +366,8 @@
           }
         }
         // ... and keeps apart: two of its dots closer than `spacing` push apart, not cooled, since four or more dots
-        // cannot all rest sameLength apart and the springs would squeeze some pair below the floor (cookie-identity).
+        // cannot all rest sameLength apart and the springs would squeeze some pair below the floor (cookie-identity,
+        // tested with 4 and 5 dots; past 5 dots a domain can still drift beyond the 150 ceiling).
         for (const b of boxes.values()) {
           for (let i = 0; i < b.members.length; i++) {
             for (let j = i + 1; j < b.members.length; j++) {

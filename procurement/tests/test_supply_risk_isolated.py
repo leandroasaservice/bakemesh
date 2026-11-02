@@ -63,6 +63,7 @@ SALES = [
     ("Beta", "ck-002", 3, "2.00", "6.00"),
     ("Delta", "ck-004", 1, "0.99", "0.99"),
     ("Old Alpha", "ck-001", 4, "1.00", "4.00"),  # Alpha's name before a rename: counts for ck-001
+    ("Omega", "ck-099", 2, "1.00", "2.00"),  # a cookie Catalog names but not on the menu: ignored
 ]
 
 EXPECTED_PRODUCT_RISK = [
