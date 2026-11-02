@@ -3,6 +3,7 @@
 import csv
 import subprocess
 import sys
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -72,8 +73,8 @@ def test_every_recipe_ingredient_exists_in_the_supplier_feed(tmp_path, db):
 
 def test_a_rerun_over_an_existing_recipe_book_yields_identical_rows(tmp_path):
     query = "SELECT * FROM recipe_book.{} ORDER BY ALL"
-    first = [rows(generate(tmp_path), query.format(t)) for t in ("cookies", "recipe_lines")]
-    second = [rows(generate(tmp_path), query.format(t)) for t in ("cookies", "recipe_lines")]
+    first = [rows(generate(tmp_path), query.format(t)) for t in ("cookies", "recipe_lines", "cookie_names")]
+    second = [rows(generate(tmp_path), query.format(t)) for t in ("cookies", "recipe_lines", "cookie_names")]
     assert first == second
     assert len(second[0]) == 6
 
@@ -86,3 +87,11 @@ def test_it_leaves_the_other_schemas_of_the_domain_database_alone(tmp_path):
     con.close()
     generate(tmp_path)
     assert rows(db, "SELECT supplier_id FROM ingredients.ingredient_sources") == [(1,)]
+
+
+def test_the_recipe_book_lists_seven_cookie_names_with_pecan_pies_retired_on_2026_09_15(db):
+    jan, rename = date(2026, 1, 1), date(2026, 9, 15)
+    names = rows(db, "SELECT name, cookie_code, valid_from, valid_to FROM recipe_book.cookie_names ORDER BY name")
+    expected = sorted([(name, code, jan, None) for code, name in COOKIES.items() if code != "ck-005"])
+    expected += [("Pearly Pies", "ck-005", rename, None), ("Pecan Pies", "ck-005", jan, rename)]
+    assert names == sorted(expected)

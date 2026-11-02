@@ -5,6 +5,7 @@ published ingredients, not from the transform SQL.
 """
 
 import re
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -65,17 +66,39 @@ def test_recipe_lines_match_the_recipe_book():
     assert len(query("SELECT * FROM products_v2.recipe_lines")) == len(published)  # one row per line, no duplicates
 
 
-def test_the_run_published_both_v2_ports_with_nothing_quarantined():
+def test_the_run_published_the_three_v2_ports_with_nothing_quarantined():
     runs = query(
         "SELECT port, contract_version, input_rows, published_rows, quarantined_rows FROM ops.runs "
-        "WHERE product = 'products' AND status = 'published' AND contract_version = '2.0.0' "
+        "WHERE product = 'products' AND status = 'published' AND contract_version = '2.1.0' "
         "AND finished_at = (SELECT max(finished_at) FROM ops.runs WHERE product = 'products' AND status = 'published') "
         "ORDER BY port"
     )
     assert runs == [
-        ("products_v2.products", "2.0.0", 6, 6, 0),
-        ("products_v2.recipe_lines", "2.0.0", len(recipe_lines()), len(recipe_lines()), 0),
+        ("products_v2.product_names", "2.1.0", 7, 7, 0),
+        ("products_v2.products", "2.1.0", 6, 6, 0),
+        ("products_v2.recipe_lines", "2.1.0", len(recipe_lines()), len(recipe_lines()), 0),
     ]
+
+
+# --- product_names: every name a cookie has been sold under (AD-016) ------------------------------
+
+
+def test_product_names_holds_the_six_menu_names_and_pecan_pies_retired_on_2026_09_15():
+    jan, rename = date(2026, 1, 1), date(2026, 9, 15)
+    expected = [
+        ("Austin Almond Biscotti", "ck-003", jan, None),
+        ("Golden Gate Ginger", "ck-001", jan, None),
+        ("Orchard Oasis", "ck-006", jan, None),
+        ("Outback Oatmeal", "ck-002", jan, None),
+        ("Pearly Pies", "ck-005", rename, None),
+        ("Pecan Pies", "ck-005", jan, rename),
+        ("Tokyo Tidbits", "ck-004", jan, None),
+    ]
+    published = query("SELECT product_name, product_id, valid_from, valid_to FROM products_v2.product_names ORDER BY 1")
+    assert published == expected
+    # every current menu name is a name in use, and the menu's ids are the ones named
+    in_use = {name: code for name, code, _, valid_to in published if valid_to is None}
+    assert in_use == {name: code for code, name in NAMES.items()}
 
 
 # --- v1, deprecated and kept published beside v2 (BH-09, AD-007) ---------------------------------
@@ -115,8 +138,9 @@ def test_one_run_published_both_contracts():
     assert ports == [
         ("products.products", "1.0.0"),
         ("products.recipe_lines", "1.0.0"),
-        ("products_v2.products", "2.0.0"),
-        ("products_v2.recipe_lines", "2.0.0"),
+        ("products_v2.product_names", "2.1.0"),
+        ("products_v2.products", "2.1.0"),
+        ("products_v2.recipe_lines", "2.1.0"),
     ]
 
 
@@ -142,6 +166,34 @@ def test_v1_is_deprecated_and_names_v2_as_its_successor():
     v1 = yaml.safe_load((CONTRACTS / "products.v1.odcs.yaml").read_text())
     v2 = yaml.safe_load((CONTRACTS / "products.v2.odcs.yaml").read_text())
     assert (v1["id"], v1["version"], v1["status"]) == ("catalog.products", "1.0.0", "deprecated")
-    assert (v2["id"], v2["version"], v2["status"]) == ("catalog.products", "2.0.0", "active")
+    assert (v2["id"], v2["version"], v2["status"]) == ("catalog.products", "2.1.0", "active")
     custom = {p["property"]: p["value"] for p in v1["customProperties"]}
     assert (ROOT / custom["superseded_by"]).resolve() == (CONTRACTS / "products.v2.odcs.yaml").resolve()
+
+
+def test_the_v2_contract_is_2_1_0_and_declares_product_names_as_door_1():
+    v2 = yaml.safe_load((CONTRACTS / "products.v2.odcs.yaml").read_text())
+    assert v2["version"] == "2.1.0"
+    assert [o["name"] for o in v2["schema"]] == ["products", "recipe_lines", "product_names"]
+    names = next(o for o in v2["schema"] if o["name"] == "product_names")
+    assert names["physicalName"] == "product_names"
+    props = {p["name"]: p for p in names["properties"]}
+    assert list(props) == ["product_name", "product_id", "valid_from", "valid_to"]
+    shape = {
+        name: (
+            p["logicalType"],
+            p.get("primaryKey", False),
+            p.get("required", False),
+            p.get("unique", False),
+            p["classification"],
+            p.get("logicalTypeOptions", {}).get("pattern"),
+        )
+        for name, p in props.items()
+    }
+    assert shape == {
+        "product_name": ("string", True, True, True, "public", None),
+        "product_id": ("string", False, True, False, "public", "^ck-[0-9]{3}$"),
+        "valid_from": ("date", False, True, False, "public", None),
+        "valid_to": ("date", False, False, False, "public", None),
+    }
+    assert all(p["description"].strip() for p in props.values())

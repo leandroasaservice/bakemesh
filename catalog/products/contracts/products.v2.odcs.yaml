@@ -1,16 +1,17 @@
 # Major 2 of the cookie menu: prices move from decimal dollars to integer cents (a breaking change,
 # hence a new major in a new file and a new schema). Version 1 stays published, deprecated, beside it.
 # This file declares the product's one input; meshkit unions inputs across the product's contracts.
+# 2.1.0 adds product_names, the names the tills may ring a cookie up under (AD-016): adding an object breaks no reader.
 apiVersion: v3.1.0
 kind: DataContract
 id: catalog.products
 name: Cookie menu
-version: 2.0.0
+version: 2.1.0
 status: active
 domain: catalog
 description:
-  purpose: One row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie.
-  usage: "The active version: prices are whole cents, so 350 means 3.50 US dollars. Join recipe_lines.ingredient_name to the ingredient sources to see who supplies each ingredient."
+  purpose: One row per cookie on the cookie menu, with its name, its price in integer cents and whether it can be baked today, plus the recipe lines saying which ingredients go into each cookie, and every name a cookie has been sold under.
+  usage: "The active version: prices are whole cents, so 350 means 3.50 US dollars. Join recipe_lines.ingredient_name to the ingredient sources to see who supplies each ingredient. Look a sold cookie's name up in product_names to get its product_id, old names included."
   limitations: Availability only reflects whether every ingredient has an approved supplier; stock levels are not considered. Prices are in US dollars only, with no currency column.
 tags: [source-aligned, menu, cookies, price]
 team:
@@ -82,3 +83,30 @@ schema:
         primaryKey: true
         primaryKeyPosition: 2
         required: true
+  - name: product_names
+    physicalName: product_names
+    description: Every name a cookie has been sold under, current and retired, with the product id it means; one name means one cookie.
+    properties:
+      - name: product_name
+        description: A name the tills ring the cookie up under, as on the menu today or as it was before a rename.
+        logicalType: string
+        classification: public
+        primaryKey: true
+        required: true
+        unique: true
+      - name: product_id
+        description: Catalog's identifier of the cookie this name means, as in the products table.
+        logicalType: string
+        classification: public
+        required: true
+        logicalTypeOptions:
+          pattern: "^ck-[0-9]{3}$"
+      - name: valid_from
+        description: First day the cookie was sold under this name.
+        logicalType: date
+        classification: public
+        required: true
+      - name: valid_to
+        description: Day the name stopped being used, exclusive; empty while the cookie is still sold under it.
+        logicalType: date
+        classification: public
