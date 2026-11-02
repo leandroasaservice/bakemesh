@@ -7,7 +7,7 @@ WITH bought AS (
         p.product_id,
         sum(t.quantity) AS qty
     FROM transactions AS t
-    INNER JOIN products AS p ON t.product_name = p.product_name
+    INNER JOIN products AS p ON t.product_id = p.product_id
     GROUP BY t.customer_id, p.product_id
 ),
 

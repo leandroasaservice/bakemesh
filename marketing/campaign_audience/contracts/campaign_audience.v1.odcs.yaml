@@ -37,7 +37,7 @@ customProperties:
         contract: ordering/franchises/contracts/franchises.v1.odcs.yaml
         object: franchises
       - name: transactions
-        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        contract: ordering/transactions/contracts/transactions.v2.odcs.yaml
         object: transactions
       - name: next_cookie
         contract: recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml

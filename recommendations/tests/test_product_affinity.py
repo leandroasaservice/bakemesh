@@ -40,13 +40,13 @@ def run_result() -> subprocess.CompletedProcess:
 @pytest.fixture(scope="module")
 def expected(run_result) -> dict[tuple[str, str], tuple[int, float]]:
     """{(product_id, paired_product_id): (shared_customers, confidence)} from the published upstream tables."""
-    ids = dict(query("catalog", "SELECT product_name, product_id FROM products.products"))
+    menu = {pid for (pid,) in query("catalog", "SELECT product_id FROM products.products")}
     buyers: dict[str, set[int]] = defaultdict(set)  # product_id -> distinct customers
-    for customer_id, product_name in query(
-        "ordering", "SELECT customer_id, product_name FROM transactions.transactions"
+    for customer_id, product_id in query(
+        "ordering", "SELECT customer_id, product_id FROM transactions_v2.transactions"
     ):
-        if product_name in ids:  # transactions for an unknown cookie are ignored
-            buyers[ids[product_name]].add(customer_id)
+        if product_id in menu:  # sales of a cookie that is not on the menu are ignored
+            buyers[product_id].add(customer_id)
     result = {}
     for a in buyers:
         for b in buyers:
@@ -110,7 +110,7 @@ def test_the_contract_declares_products_v1_and_transactions_as_inputs_and_the_pa
     props = {c["property"]: c["value"] for c in contract["customProperties"]}
     assert {i["contract"] for i in props["inputs"]} == {
         "catalog/products/contracts/products.v1.odcs.yaml",
-        "ordering/transactions/contracts/transactions.v1.odcs.yaml",
+        "ordering/transactions/contracts/transactions.v2.odcs.yaml",
     }
     [schema] = contract["schema"]
     pk = {p["name"]: p["primaryKeyPosition"] for p in schema["properties"] if p.get("primaryKey")}
@@ -125,3 +125,30 @@ def test_the_run_log_records_the_published_pairs(run_result):
         "WHERE product = 'product_affinity' AND status = 'published' ORDER BY finished_at DESC LIMIT 1",
     )
     assert rows == [("recommendations.product_affinity", "1.0.0", len(published()), 0)]
+
+
+def test_the_run_prints_no_deprecation_warning_for_ordering_transactions(run_result):
+    assert run_result.returncode == 0, run_result.stderr
+    assert "ordering.transactions" not in run_result.stderr
+
+
+def test_ck_005_buyers_are_the_customers_of_either_till_name():
+    # the till rang ck-005 up as Pecan Pies before 2026-09-15 and as Pearly Pies since (AD-016)
+    customers = {
+        name: {
+            c
+            for (c,) in query(
+                "ordering", "SELECT customer_id FROM transactions.transactions WHERE product_name = ?", name
+            )
+        }
+        for name in ("Pecan Pies", "Pearly Pies")
+    }
+    either = customers["Pecan Pies"] | customers["Pearly Pies"]
+    assert len(either) > max(len(customers["Pecan Pies"]), len(customers["Pearly Pies"]))
+    pairs = query(
+        "recommendations",
+        "SELECT shared_customers, confidence FROM product_affinity.product_affinity WHERE product_id = 'ck-005'",
+    )
+    assert pairs
+    for shared, confidence in pairs:  # confidence = shared customers / distinct buyers of ck-005
+        assert round(shared / confidence) == len(either)

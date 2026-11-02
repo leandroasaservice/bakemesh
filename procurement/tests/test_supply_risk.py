@@ -82,7 +82,7 @@ def upstream(run):
     )
     sales = _rows(
         "ordering.duckdb",
-        "SELECT product_name, quantity, total_price FROM transactions.transactions",
+        "SELECT product_id, quantity, total_price FROM transactions_v2.transactions",
     )
     return sources, products, recipe, sales
 
@@ -110,11 +110,10 @@ def expected(upstream):
         for pid, ing in recipe
     }
 
-    id_by_name = {name: pid for pid, name, _ in products}
+    menu = {pid for pid, _, _ in products}
     count, units, revenue = defaultdict(int), defaultdict(int), defaultdict(Decimal)
-    for name, quantity, total_price in sales:
-        pid = id_by_name.get(name)
-        if pid is not None:
+    for pid, quantity, total_price in sales:
+        if pid in menu:
             count[pid] += 1
             units[pid] += quantity
             revenue[pid] += total_price
@@ -237,7 +236,7 @@ def test_contract_declarations():
         ),
         (
             "transactions",
-            "ordering/transactions/contracts/transactions.v1.odcs.yaml",
+            "ordering/transactions/contracts/transactions.v2.odcs.yaml",
             "transactions",
         ),
     }
@@ -255,3 +254,17 @@ def test_contract_declarations():
         for p in o["properties"]:
             assert p["classification"] in {"public", "internal"}
             assert "customProperties" not in p
+
+
+def test_ck_005_sales_count_both_its_till_names(published):
+    # the till rang ck-005 up as Pecan Pies before 2026-09-15 and as Pearly Pies since (AD-016)
+    product_risk, _ = published
+    by_name = dict(
+        _rows(
+            "ordering.duckdb",
+            "SELECT product_name, count(*) FROM transactions.transactions "
+            "WHERE product_name IN ('Pecan Pies', 'Pearly Pies') GROUP BY 1",
+        )
+    )
+    assert set(by_name) == {"Pecan Pies", "Pearly Pies"}
+    assert product_risk["ck-005"][7] == by_name["Pecan Pies"] + by_name["Pearly Pies"]

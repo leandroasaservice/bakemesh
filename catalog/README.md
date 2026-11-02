@@ -10,11 +10,11 @@ data-quality behaviour and tests.
 
 ## Products
 
-| Product                                | Contract id and version     | Status     | Published tables                                   | Reads                                                                  |
-| -------------------------------------- | --------------------------- | ---------- | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`ingredients`](ingredients/README.md) | `catalog.ingredients` 1.0.0 | active     | `ingredients.ingredient_sources`                   | the supplier's CSV, through ACL contract `catalog.supplier-feed` 1.0.0 |
-| [`products`](products/README.md)       | `catalog.products` 2.0.0    | active     | `products_v2.products`, `products_v2.recipe_lines` | `ingredients`, plus `recipe_book.*`                                    |
-| [`products`](products/README.md)       | `catalog.products` 1.0.0    | deprecated | `products.products`, `products.recipe_lines`       | the same input as v2                                                   |
+| Product                                | Contract id and version     | Status     | Published tables                                                                | Reads                                                                  |
+| -------------------------------------- | --------------------------- | ---------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`ingredients`](ingredients/README.md) | `catalog.ingredients` 1.0.0 | active     | `ingredients.ingredient_sources`                                                | the supplier's CSV, through ACL contract `catalog.supplier-feed` 1.0.0 |
+| [`products`](products/README.md)       | `catalog.products` 2.1.0    | active     | `products_v2.products`, `products_v2.recipe_lines`, `products_v2.product_names` | `ingredients`, plus `recipe_book.*`                                    |
+| [`products`](products/README.md)       | `catalog.products` 1.0.0    | deprecated | `products.products`, `products.recipe_lines`                                    | the same input as v2                                                   |
 
 `products` publishes two contracts from one run: v1 (decimal dollars) is kept beside v2 (integer
 cents) until every consumer has migrated.
@@ -33,6 +33,7 @@ recipe_book.* (catalog.duckdb, uncontracted, own schema) -----+
         products.v1 (deprecated) --> recommendations/next_cookie
         products.v2              --> marketing/campaign_audience
         products.v2              --> procurement/supply_risk  (products, recipe_lines)
+        products.v2              --> ordering/transactions    (product_names)
 catalog/ingredients  --- ingredients.v1 --->  procurement/supply_risk
 ```
 
@@ -47,6 +48,7 @@ The edges are the `inputs` entries declared in the contracts:
 | `products` v1 to `recommendations/next_cookie`      | `next_cookie.v1.odcs.yaml`                                     | deprecated upstream: warning                                                                    |
 | `products` v2 to `marketing/campaign_audience`      | `campaign_audience.v1.odcs.yaml`                               | no warning                                                                                      |
 | `products` v2 to `procurement/supply_risk`          | `supply_risk.v1.odcs.yaml` (inputs `products`, `recipe_lines`) | no warning                                                                                      |
+| `products` v2 to `ordering/transactions`            | `transactions.v2.odcs.yaml` (input `product_names`)            | no warning; Ordering looks each sale's `product_id` up by the till's name (AD-016)              |
 | `ingredients` to `procurement/supply_risk`          | `supply_risk.v1.odcs.yaml` (input `ingredients`)               | the only reader of `ingredients` outside Catalog                                                |
 
 Catalog reads no other domain. No other domain reads `recipe_book` or the ACL view, and the transform

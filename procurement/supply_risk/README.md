@@ -21,11 +21,12 @@ The contract declares `slaProperties` `frequency` of 1 day and `quarantine_thres
 | `ingredients`                | [`ingredients.v1`](../../catalog/ingredients/contracts/ingredients.v1.odcs.yaml)     | `ingredient_sources` | cross-domain (Catalog)  |
 | `products`                   | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)              | `products`           | cross-domain (Catalog)  |
 | `recipe_lines`               | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)              | `recipe_lines`       | cross-domain (Catalog)  |
-| `transactions`               | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions`       | cross-domain (Ordering) |
+| `transactions`               | [`transactions.v2`](../../ordering/transactions/contracts/transactions.v2.odcs.yaml) | `transactions`       | cross-domain (Ordering) |
 
 meshkit binds each input as a view holding exactly the columns the upstream contract declares, and
 fails the run with `input conformance` before the transform if an upstream table no longer honours its
-contract. `catalog.products` is read at **v2** (active), so the run prints no deprecation warning. Two
+contract. `catalog.products` and `ordering.transactions` are read at **v2** (active), so the run prints no
+deprecation warning. Two
 inputs come from the same contract, one per schema object.
 
 This is the first product outside Catalog to read `catalog.ingredients`. It uses
@@ -77,9 +78,9 @@ One `SELECT` per object in [`transform/supply_risk.v1/`](transform/supply_risk.v
    approved, so `blocked`. This is the same rule Catalog uses for `is_available`.
 3. **[`product_risk.sql`](transform/supply_risk.v1/product_risk.sql)**:
    - **exposure**: per cookie, the recipe lines and how many of them are blocked or single-sourced.
-   - **sales**: inner-joins `transactions` to `products` on `product_name` (the tills record the cookie
-     by name) and sums count, `quantity` and `total_price` per `product_id`. A sale whose name is not
-     on the menu is ignored.
+   - **sales**: inner-joins `transactions` to `products` on `product_id` (Ordering looks each sale's id
+     up once from the till's name, so the `Pecan Pies` sales count for `ck-005`; AD-016) and sums count,
+     `quantity` and `total_price` per `product_id`. A sale of a cookie that is not on the menu is ignored.
    - Starts from `products`, so every cookie gets a row; left-joins exposure and sales with 0 for a
      missing value. A cookie with no recipe lines is `diversified`, consistent with Catalog calling it
      available.
@@ -141,15 +142,16 @@ uv run pytest procurement/tests -q
 [`../tests/test_supply_risk.py`](../tests/test_supply_risk.py) runs the product once against the built
 warehouse (not parallel-safe), then recomputes both tables in Python from the published
 `ingredients.ingredient_sources`, `products_v2.products`, `products_v2.recipe_lines` and
-`transactions.transactions`. It checks:
+`transactions_v2.transactions`, matching sales to cookies on `product_id`. It checks:
 
 - the run exits 0, publishes 6 and 33 rows, and prints no deprecation warning and no traceback;
 - both tables equal the recomputation, row for row;
 - `blocked` is exactly the set of unavailable cookies (`ck-004` on the sample), matcha is blocked, and
   all three statuses occur;
 - sales count, units and revenue add up to the published ledger;
+- `ck-005`'s sales count both its till names, `Pecan Pies` and `Pearly Pies`;
 - the latest `ops.runs` rows are 6 / 6 / 0 and 33 / 33 / 0, `published`;
-- the contract's id, version, status, domain, owner, threshold, four inputs (products at v2), primary
+- the contract's id, version, status, domain, owner, threshold, four inputs (products and transactions at v2), primary
   keys, quality checks, and no column tagged `pii` or classified `restricted`.
 
 [`../tests/test_supply_risk_isolated.py`](../tests/test_supply_risk_isolated.py) needs no built
@@ -157,8 +159,8 @@ warehouse. Each test copies the product and its three upstream contracts into a 
 and writes the upstream tables by hand. It checks:
 
 - the edge cases the sample never produces, row for row: a cookie with no sales, a cookie with no
-  recipe lines (`diversified`), an ingredient no supplier offers (`blocked`), a sale of a name not on
-  the menu (ignored), and two approved suppliers on one continent;
+  recipe lines (`diversified`), an ingredient no supplier offers (`blocked`), a sale under a cookie's
+  old name (counted for that cookie), and two approved suppliers on one continent;
 - an upstream column dropped or moved out of its type family stops the run with `input conformance`,
   and a missing upstream table does too;
 - an upstream row that breaks this product's `product_id` pattern is quarantined (with its rule) and

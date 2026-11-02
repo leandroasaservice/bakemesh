@@ -2,7 +2,8 @@
 
 Each test copies the product and its three upstream contracts into tmp_path and writes the upstream
 tables by hand, with the edge cases the sample data never produces: a cookie with no sales, one with no
-recipe lines, an ingredient no supplier offers, and a sale of a name that is not on the menu. The
+recipe lines, an ingredient no supplier offers, and a sale under a name the menu no longer uses, which counts for
+its cookie because sales carry Catalog's product_id (AD-016). The
 failure tests then break an upstream table or contract and check that the run stops with the right
 guarantee and leaves the published tables as they were.
 """
@@ -20,7 +21,7 @@ PRODUCT = Path("procurement/supply_risk")
 UPSTREAM_CONTRACTS = [
     Path("catalog/ingredients/contracts/ingredients.v1.odcs.yaml"),
     Path("catalog/products/contracts/products.v2.odcs.yaml"),
-    Path("ordering/transactions/contracts/transactions.v1.odcs.yaml"),
+    Path("ordering/transactions/contracts/transactions.v2.odcs.yaml"),
 ]
 
 SUPPLIERS = [
@@ -56,18 +57,18 @@ RECIPE = [
     ("ck-005", "saffron"),
 ]
 SALES = [
-    # product_name, quantity, unit_price, total_price
-    ("Alpha", 2, "1.50", "3.00"),
-    ("Alpha", 1, "1.50", "1.50"),
-    ("Beta", 3, "2.00", "6.00"),
-    ("Delta", 1, "0.99", "0.99"),
-    ("Ghost Cookie", 4, "1.00", "4.00"),  # not on the menu: ignored
+    # product_name, product_id, quantity, unit_price, total_price
+    ("Alpha", "ck-001", 2, "1.50", "3.00"),
+    ("Alpha", "ck-001", 1, "1.50", "1.50"),
+    ("Beta", "ck-002", 3, "2.00", "6.00"),
+    ("Delta", "ck-004", 1, "0.99", "0.99"),
+    ("Old Alpha", "ck-001", 4, "1.00", "4.00"),  # Alpha's name before a rename: counts for ck-001
 ]
 
 EXPECTED_PRODUCT_RISK = [
     # product_id, product_name, is_available, ingredient_count, blocked_ingredients,
     # single_source_ingredients, risk_level, sales_count, units_sold, revenue_cents, revenue_at_risk_cents
-    ("ck-001", "Alpha", True, 2, 0, 1, "single_source", 2, 3, 450, 450),
+    ("ck-001", "Alpha", True, 2, 0, 1, "single_source", 3, 7, 850, 850),
     ("ck-002", "Beta", False, 1, 1, 0, "blocked", 1, 3, 600, 600),
     ("ck-003", "Gamma", True, 2, 0, 0, "diversified", 0, 0, 0, 0),
     ("ck-004", "Delta", True, 0, 0, 0, "diversified", 1, 1, 99, 0),
@@ -113,15 +114,15 @@ def root(tmp_path: Path) -> Path:
         con.executemany("INSERT INTO products_v2.recipe_lines VALUES (?, ?)", RECIPE)
 
     with duckdb.connect(str(tmp_path / "warehouse" / "ordering.duckdb")) as con:
-        con.execute("CREATE SCHEMA transactions")
+        con.execute("CREATE SCHEMA transactions_v2")
         con.execute(
-            "CREATE TABLE transactions.transactions (transaction_id INTEGER, customer_id INTEGER, "
-            "franchise_id INTEGER, transacted_at TIMESTAMP, product_name VARCHAR, quantity INTEGER, "
+            "CREATE TABLE transactions_v2.transactions (transaction_id INTEGER, customer_id INTEGER, "
+            "franchise_id INTEGER, transacted_at TIMESTAMP, product_name VARCHAR, product_id VARCHAR, quantity INTEGER, "
             "unit_price DECIMAL(10,2), total_price DECIMAL(10,2), payment_method VARCHAR, card_last4 VARCHAR)"
         )
         con.executemany(
-            "INSERT INTO transactions.transactions VALUES "
-            "(?, 1, 1, TIMESTAMP '2026-09-01 08:00', ?, ?, CAST(? AS DECIMAL(10,2)), "
+            "INSERT INTO transactions_v2.transactions VALUES "
+            "(?, 1, 1, TIMESTAMP '2026-09-01 08:00', ?, ?, ?, CAST(? AS DECIMAL(10,2)), "
             "CAST(? AS DECIMAL(10,2)), 'visa', '1234')",
             [(i, *sale) for i, sale in enumerate(SALES, start=1)],
         )
@@ -192,7 +193,7 @@ def test_missing_upstream_column_stops_the_run_and_keeps_the_snapshot(root):
 
     assert result.returncode == 1
     assert "broke input conformance" in result.stderr
-    assert "catalog.products v2.0.0 object products: column product_name is missing" in result.stderr
+    assert "catalog.products v2.1.0 object products: column product_name is missing" in result.stderr
     assert "Traceback" not in result.stderr
     assert _published(root) == before
 
@@ -202,7 +203,7 @@ def test_upstream_column_outside_its_type_family_stops_the_run(root):
     _execute(
         root,
         "ordering.duckdb",
-        "ALTER TABLE transactions.transactions ALTER quantity TYPE VARCHAR",
+        "ALTER TABLE transactions_v2.transactions ALTER quantity TYPE VARCHAR",
     )
 
     result = _run(root)
@@ -258,7 +259,7 @@ def test_disagreeing_with_catalog_availability_fails_the_quality_check(root):
 
 def test_retired_upstream_contract_stops_the_run(root):
     before = _published_first(root)
-    contract = root / "ordering/transactions/contracts/transactions.v1.odcs.yaml"
+    contract = root / "ordering/transactions/contracts/transactions.v2.odcs.yaml"
     contract.write_text(contract.read_text().replace("status: active", "status: retired", 1))
 
     result = _run(root)
@@ -269,7 +270,7 @@ def test_retired_upstream_contract_stops_the_run(root):
 
 
 def test_missing_upstream_table_stops_the_run(root):
-    _execute(root, "ordering.duckdb", "DROP TABLE transactions.transactions")
+    _execute(root, "ordering.duckdb", "DROP TABLE transactions_v2.transactions")
 
     result = _run(root)
 

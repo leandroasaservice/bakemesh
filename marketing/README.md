@@ -28,7 +28,7 @@ upstream contract, so it sees only the columns that contract declares.
 graph LR
     CU[ordering/customers v1] --> CA[marketing/campaign_audience]
     FR[ordering/franchises v1] --> CA
-    TX[ordering/transactions v1] --> CA
+    TX[ordering/transactions v2] --> CA
     NC[recommendations/next_cookie v1] --> CA
     PRD[catalog/products v2] --> CA
     CA --> SUM[marketing/franchise_campaign_summary]
@@ -39,7 +39,7 @@ graph LR
 | ---------------------------------------------------------------------- | ------------ | ----------------------- | ------------------------------------------------- |
 | `ordering/customers/contracts/customers.v1.odcs.yaml`                  | v1           | Ordering                | `campaign_audience`                               |
 | `ordering/franchises/contracts/franchises.v1.odcs.yaml`                | v1           | Ordering                | `campaign_audience`, `franchise_campaign_summary` |
-| `ordering/transactions/contracts/transactions.v1.odcs.yaml`            | v1           | Ordering                | `campaign_audience`                               |
+| `ordering/transactions/contracts/transactions.v2.odcs.yaml`            | v2           | Ordering                | `campaign_audience`                               |
 | `recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml`       | v1           | Recommendations         | `campaign_audience`                               |
 | `catalog/products/contracts/products.v2.odcs.yaml`                     | v2 (active)  | Catalog                 | `campaign_audience`                               |
 | `marketing/campaign_audience/contracts/campaign_audience.v1.odcs.yaml` | v1           | Marketing (same domain) | `franchise_campaign_summary`                      |

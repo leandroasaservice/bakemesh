@@ -25,14 +25,14 @@ Edges are the `inputs` declared in the contract.
 graph LR
     ING[catalog/ingredients v1] --> SR[procurement/supply_risk]
     PRD[catalog/products v2] -- products, recipe_lines --> SR
-    TX[ordering/transactions v1] --> SR
+    TX[ordering/transactions v2] --> SR
 ```
 
 | Upstream contract                                           | Version read | Domain   | Objects                    |
 | ----------------------------------------------------------- | ------------ | -------- | -------------------------- |
 | `catalog/ingredients/contracts/ingredients.v1.odcs.yaml`    | v1           | Catalog  | `ingredient_sources`       |
 | `catalog/products/contracts/products.v2.odcs.yaml`          | v2 (active)  | Catalog  | `products`, `recipe_lines` |
-| `ordering/transactions/contracts/transactions.v1.odcs.yaml` | v1           | Ordering | `transactions`             |
+| `ordering/transactions/contracts/transactions.v2.odcs.yaml` | v2           | Ordering | `transactions`             |
 
 Procurement is the first domain outside Catalog to read `catalog.ingredients`.
 

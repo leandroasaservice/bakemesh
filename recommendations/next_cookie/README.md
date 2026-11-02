@@ -24,7 +24,7 @@ The contract also declares `slaProperties` `frequency: 1 day` and the three inpu
 
 | Input (view name in the SQL) | Upstream contract                                                                                                                         | Object             | Domain                      |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------------------- |
-| `transactions`               | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml)            | `transactions`     | cross-domain (Ordering), v1 |
+| `transactions`               | [`ordering/transactions/contracts/transactions.v2.odcs.yaml`](../../ordering/transactions/contracts/transactions.v2.odcs.yaml)            | `transactions`     | cross-domain (Ordering), v1 |
 | `products`                   | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml)                              | `products`         | cross-domain (Catalog), v1  |
 | `product_affinity`           | [`recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml`](../product_affinity/contracts/product_affinity.v1.odcs.yaml) | `product_affinity` | same domain, v1             |
 
@@ -35,8 +35,8 @@ contract declares is there with a compatible type family, then creates a tempora
 input that contains exactly those columns. A column the upstream table has but its contract does not
 declare is unreachable from the SQL. For the same-domain input the already-open
 `recommendations.duckdb` is reused, so `product_affinity` is read in place from its published schema.
-This transform uses `transactions.customer_id`, `.product_name`, `.quantity`; `products.product_id`,
-`.product_name`, `.is_available`; and `product_affinity.product_id`, `.paired_product_id`,
+This transform uses `transactions.customer_id`, `.product_id`, `.quantity`; `products.product_id`,
+`.is_available`; and `product_affinity.product_id`, `.paired_product_id`,
 `.confidence`.
 
 **Version.** `products` is read at major 1, whose status is `deprecated`; v2 (prices in integer cents,
@@ -69,9 +69,9 @@ No column is tagged `pii`.
 
 [`transform/next_cookie.v1/next_cookie.sql`](transform/next_cookie.v1/next_cookie.sql):
 
-1. **bought.** Joins `transactions` to `products` on `product_name` (transactions carry the cookie by
-   name, the catalog identifies it by `product_id`) and sums `quantity` per (`customer_id`,
-   `product_id`). It is an inner join: a transaction whose cookie name is not on the menu is ignored.
+1. **bought.** Joins `transactions` to `products` on `product_id` (Ordering looks each sale's id up once
+   from the till's name; AD-016) and sums `quantity` per (`customer_id`, `product_id`). It is an inner
+   join: a sale of a cookie that is not on the menu is ignored.
    Customers come from the transactions, not from the customers product.
 2. **basis.** Per customer, the cookie with the highest bought quantity (`qty`). Tie: the lowest
    `product_id` (string order).
@@ -120,7 +120,7 @@ uv run pytest recommendations/tests/test_next_cookie.py -q
 
 [`../tests/test_next_cookie.py`](../tests/test_next_cookie.py) runs against the built warehouse
 (not parallel-safe) and re-runs the product to capture its stderr. It recomputes the expected table in
-Python from the published `products.products`, `transactions.transactions` and
+Python from the published `products.products`, `transactions_v2.transactions` (on `product_id`) and
 `product_affinity.product_affinity`, not from the SQL, and checks:
 
 - no customer is suggested a cookie they bought or one that is unavailable (and the catalog has an
@@ -131,7 +131,8 @@ Python from the published `products.products`, `transactions.transactions` and
 - the published customers are exactly those with a candidate, there is one row per customer, and some
   customers have no row;
 - the contract declares `score` between 0 and 1;
-- the run exits 0 and prints the products v1 deprecation line above;
+- the run exits 0 and prints the products v1 deprecation line above, and no warning naming
+  `ordering.transactions`;
 - the contract's id, version, status, three inputs, `customer_id` as the only primary key, a
   classification on every column and no `pii` tag.
 

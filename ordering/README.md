@@ -3,17 +3,20 @@
 Ordering publishes what the Bakehouse tills recorded: which franchises run a till, which customers bought
 at one, and every sale. It is a source-aligned domain: each product is a thin transform over the domain's
 own operational `till` schema, and the transform renames the till's vocabulary into the published one.
+`transactions` v2 also reads one Catalog port, `product_names`, to give each sale Catalog's `product_id`
+(AD-016).
 The owner of all three contracts is the team `ordering-team` (`team: [{username: ordering-team, role: owner}]`).
 
 ## Products
 
-| Product                                | Contract (id, version)        | Published table             | Quarantine threshold | Sample data in / published / quarantined |
-| -------------------------------------- | ----------------------------- | --------------------------- | -------------------- | ---------------------------------------- |
-| [franchises](franchises/README.md)     | `ordering.franchises` 1.0.0   | `franchises.franchises`     | 10 %                 | 48 / 48 / 0                              |
-| [customers](customers/README.md)       | `ordering.customers` 1.0.0    | `customers.customers`       | 5 %                  | 300 / 298 / 2                            |
-| [transactions](transactions/README.md) | `ordering.transactions` 1.0.0 | `transactions.transactions` | 5 %                  | 3,000 / 2,997 / 3                        |
+| Product                                | Contract (id, version)                     | Published table                | Quarantine threshold | Sample data in / published / quarantined |
+| -------------------------------------- | ------------------------------------------ | ------------------------------ | -------------------- | ---------------------------------------- |
+| [franchises](franchises/README.md)     | `ordering.franchises` 1.0.0                | `franchises.franchises`        | 10 %                 | 48 / 48 / 0                              |
+| [customers](customers/README.md)       | `ordering.customers` 1.0.0                 | `customers.customers`          | 5 %                  | 300 / 298 / 2                            |
+| [transactions](transactions/README.md) | `ordering.transactions` 2.0.0              | `transactions_v2.transactions` | 5 %                  | 3,000 / 2,997 / 3                        |
+| [transactions](transactions/README.md) | `ordering.transactions` 1.0.0 (deprecated) | `transactions.transactions`    | 5 %                  | 3,000 / 2,997 / 3                        |
 
-All three contracts have `status: active` and promise a daily refresh (`slaProperties`: `frequency` 1 `day`).
+Every contract but `transactions` v1 (`deprecated`, superseded by v2) has `status: active`; all promise a daily refresh (`slaProperties`: `frequency` 1 `day`).
 Each product folder holds `contracts/`, `transform/<contract file stem>/<object>.sql`, `generate_sample.py`
 and a `run.py` that only hands its folder to `meshkit.run_product`. The checks themselves live in
 [meshkit](../meshkit/README.md), not in this domain.
@@ -42,13 +45,14 @@ graph LR
     TILL[(ordering.duckdb<br/>till.*)] --> FR[franchises]
     TILL --> CU[customers]
     TILL --> TX[transactions]
-    TX -- transactions.v1 --> AFF[recommendations/product_affinity]
-    TX -- transactions.v1 --> NC[recommendations/next_cookie]
+    PN[catalog/products] -- product_names --> TX
+    TX -- transactions.v2 --> AFF[recommendations/product_affinity]
+    TX -- transactions.v2 --> NC[recommendations/next_cookie]
     CU -- customers.v1 --> CA[marketing/campaign_audience]
     FR -- franchises.v1 --> CA
-    TX -- transactions.v1 --> CA
+    TX -- transactions.v2 --> CA
     FR -- franchises.v1 --> SUM[marketing/franchise_campaign_summary]
-    TX -- transactions.v1 --> SR[procurement/supply_risk]
+    TX -- transactions.v2 --> SR[procurement/supply_risk]
 ```
 
 | Consumer                               | Reads (view name in its SQL)              | Declared in                                                                                                                            |
@@ -80,8 +84,9 @@ task up       # setup, sample, run
   customers, transactions. That order is a real dependency: the transactions generator reads the ids in
   `till.customers` and `till.franchises`.
 - In `task run`, Ordering's three products come after `catalog/products` and before every consumer
-  (`recommendations/*`, `marketing/*`, `procurement/*`). The three Ordering runs do not read each other,
-  but the consumers read all of them.
+  (`recommendations/*`, `marketing/*`, `procurement/*`). The order after Catalog is a real dependency:
+  `transactions` v2 reads Catalog's `product_names`. The three Ordering runs do not read each other, but
+  the consumers read all of them.
 
 ## Tests
 

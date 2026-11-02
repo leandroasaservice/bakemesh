@@ -1,12 +1,12 @@
--- Co-purchase affinity. A buyer is a distinct (customer, cookie) pair; transactions whose cookie name is
--- not on the menu join to nothing and are ignored. confidence = shared customers / distinct buyers of the
--- first cookie.
+-- Co-purchase affinity. A buyer is a distinct (customer, cookie) pair; sales carry Catalog's product_id, and
+-- a sale of a cookie that is not on the menu joins to nothing and is ignored. confidence = shared customers /
+-- distinct buyers of the first cookie.
 WITH buyers AS (
     SELECT DISTINCT
         t.customer_id,
         p.product_id
     FROM transactions AS t
-    INNER JOIN products AS p ON t.product_name = p.product_name
+    INNER JOIN products AS p ON t.product_id = p.product_id
 ),
 
 buyer_counts AS (

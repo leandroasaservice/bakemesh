@@ -202,11 +202,49 @@ def test_scan_walks_domain_folders_but_skips_tests_and_hidden_folders(tmp_path):
 
 def test_every_output_contract_states_its_purpose_and_describes_every_column():
     outputs = [c for c in map(load, sorted(ROOT.glob("*/*/contracts/*.odcs.yaml"))) if not c.is_acl]
-    assert len(outputs) == 11
+    assert len(outputs) == 12
     assert all(c.odcs.description and (c.odcs.description.purpose or "").strip() for c in outputs)
     columns = [p for c in outputs for obj in c.objects() for p in obj.properties or []]
-    assert len(columns) == 83
+    assert len(columns) == 98
     assert [p.name for p in columns if not (p.description or "").strip()] == []
+
+
+# --- AD-016: sales reach the menu on product_id -------------------------------------------------------------------
+
+
+def _inputs(path: Path) -> list[dict]:
+    custom = {p["property"]: p["value"] for p in yaml.safe_load(path.read_text()).get("customProperties", [])}
+    return custom.get("inputs", [])
+
+
+def test_the_four_readers_of_sales_bind_transactions_v2_and_no_contract_binds_v1():
+    v1, v2 = (f"ordering/transactions/contracts/transactions.v{n}.odcs.yaml" for n in (1, 2))
+    readers = {
+        path.relative_to(ROOT).parts[1]: [i["contract"] for i in _inputs(path) if i["name"] == "transactions"]
+        for path in sorted(ROOT.glob("*/*/contracts/*.odcs.yaml"))
+    }
+    assert {product: c for product, c in readers.items() if c} == {
+        "product_affinity": [v2],
+        "next_cookie": [v2],
+        "campaign_audience": [v2],
+        "supply_risk": [v2],
+    }
+    bound = [i["contract"] for path in ROOT.glob("*/*/contracts/*.odcs.yaml") for i in _inputs(path)]
+    assert v1 not in bound
+
+
+def test_no_transform_joins_sales_to_the_menu_on_product_name():
+    name_join = re.compile(r"\b\w+\.product_name\s*=\s*\w+\.product_name\b")
+    transforms = sorted(ROOT.glob("*/*/transform/*/*.sql"))
+    assert transforms
+    assert [str(t.relative_to(ROOT)) for t in transforms if name_join.search(t.read_text())] == []
+    key_join = re.compile(r"JOIN products AS p ON t\.product_id = p\.product_id")
+    for sql in (
+        "recommendations/product_affinity/transform/product_affinity.v1/product_affinity.sql",
+        "recommendations/next_cookie/transform/next_cookie.v1/next_cookie.sql",
+        "procurement/supply_risk/transform/supply_risk.v1/product_risk.sql",
+    ):
+        assert key_join.search((ROOT / sql).read_text()), sql
 
 
 # --- BH-15 -----------------------------------------------------------------------------------------------------------
@@ -301,7 +339,7 @@ def test_taskfile_lint_lints_every_contract_through_a_glob_that_matches_them_all
         for p in ROOT.rglob("*.odcs.yaml")
         if not {".venv", "node_modules"} & set(p.parts)
     }
-    assert len(contracts) == 12 and contracts == on_disk, "the lint glob must match every contract in the mesh"
+    assert len(contracts) == 13 and contracts == on_disk, "the lint glob must match every contract in the mesh"
 
 
 def test_taskfile_breaking_checks_against_main_unless_a_ref_is_given():

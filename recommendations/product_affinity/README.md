@@ -23,7 +23,7 @@ The contract also declares `slaProperties` `frequency: 1 day` and the two inputs
 | Input (view name in the SQL) | Upstream contract                                                                                                              | Object         | Domain                      |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------- | --------------------------- |
 | `products`                   | [`catalog/products/contracts/products.v1.odcs.yaml`](../../catalog/products/contracts/products.v1.odcs.yaml)                   | `products`     | cross-domain (Catalog), v1  |
-| `transactions`               | [`ordering/transactions/contracts/transactions.v1.odcs.yaml`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml) | `transactions` | cross-domain (Ordering), v1 |
+| `transactions`               | [`ordering/transactions/contracts/transactions.v2.odcs.yaml`](../../ordering/transactions/contracts/transactions.v2.odcs.yaml) | `transactions` | cross-domain (Ordering), v1 |
 
 meshkit reads an input only through the upstream contract
 ([`inputs.py`](../../meshkit/src/meshkit/inputs.py)). It finds the table from the upstream contract's
@@ -31,7 +31,7 @@ meshkit reads an input only through the upstream contract
 column the contract declares is there with a compatible type family, then creates a temporary view named
 after the input that contains exactly those columns. A column the upstream table has but its contract
 does not declare is unreachable from the SQL. This transform uses `products.product_id`,
-`products.product_name`, `transactions.customer_id` and `transactions.product_name`.
+`transactions.customer_id` and `transactions.product_id`.
 
 **Version.** `products` is read at major 1, whose status is `deprecated`; v2 (prices in integer cents,
 schema `products_v2`) is the active successor. Each run prints this line on stderr:
@@ -63,10 +63,10 @@ No column is tagged `pii`.
 
 [`transform/product_affinity.v1/product_affinity.sql`](transform/product_affinity.v1/product_affinity.sql):
 
-1. **buyers.** Joins `transactions` to `products` on `product_name` (transactions carry the cookie by
-   name, the catalog identifies it by `product_id`) and keeps the distinct (`customer_id`,
-   `product_id`) pairs. It is an inner join: a transaction whose cookie name is not on the menu matches
-   nothing and is ignored.
+1. **buyers.** Joins `transactions` to `products` on `product_id` (Ordering looks each sale's id up once
+   from the till's name, so a sale under a cookie's old name, `Pecan Pies`, still counts for `ck-005`;
+   AD-016) and keeps the distinct (`customer_id`, `product_id`) pairs. It is an inner join: a sale of a
+   cookie that is not on the menu matches nothing and is ignored.
 2. **buyer_counts.** Per `product_id`, the number of distinct buyers.
 3. **pairs.** Self-joins `buyers` on the same `customer_id` with different `product_id` and counts
    customers per ordered pair. That count is `shared_customers`.
@@ -113,14 +113,16 @@ uv run pytest recommendations/tests/test_product_affinity.py -q
 
 [`../tests/test_product_affinity.py`](../tests/test_product_affinity.py) runs against the built
 warehouse (not parallel-safe) and re-runs the product to capture its stderr. It recomputes the expected
-table in Python from the published `products.products` and `transactions.transactions`, not from the
-SQL, and checks:
+table in Python from the published `products.products` and `transactions_v2.transactions`, on
+`product_id`, not from the SQL, and checks:
 
 - no cookie is paired with itself and every pair is unique;
 - `shared_customers` and `confidence` equal the recomputed values, for exactly the same set of pairs;
 - values stay in the contract ranges and `shared_customers` is symmetric;
 - the contract declares `shared_customers` minimum 1 and `confidence` 0..1;
-- the run exits 0, prints the products v1 deprecation line above and no traceback;
+- the run exits 0, prints the products v1 deprecation line above and no traceback, and no warning
+  naming `ordering.transactions`;
+- `ck-005`'s buyers are the customers of either till name, `Pecan Pies` or `Pearly Pies`;
 - the contract's id, version, status, two inputs and pair primary key, and a `classification` on every column;
 - `ops.runs` records the latest published run with contract version 1.0.0, the published row count
   and 0 quarantined rows.

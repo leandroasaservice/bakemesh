@@ -51,7 +51,7 @@ def world(run_result) -> dict:
     }
     visits: dict[int, Counter] = defaultdict(Counter)
     for customer_id, franchise_id in query(
-        "ordering", "SELECT customer_id, franchise_id FROM transactions.transactions"
+        "ordering", "SELECT customer_id, franchise_id FROM transactions_v2.transactions"
     ):
         visits[customer_id][franchise_id] += 1
     next_cookie = {
@@ -145,7 +145,7 @@ def test_the_contract_reads_products_v2_tags_pii_and_classifies_every_column():
     assert {i["contract"] for i in props["inputs"]} == {
         "ordering/customers/contracts/customers.v1.odcs.yaml",
         "ordering/franchises/contracts/franchises.v1.odcs.yaml",
-        "ordering/transactions/contracts/transactions.v1.odcs.yaml",
+        "ordering/transactions/contracts/transactions.v2.odcs.yaml",
         "recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml",
         "catalog/products/contracts/products.v2.odcs.yaml",
     }

@@ -10,7 +10,7 @@ domain: recommendations
 description:
   purpose: "One row per ordered pair of different cookies that at least one customer bought both of: how many distinct customers bought both, and what share of the first cookie's buyers that is. It shows which cookies are bought together."
   usage: confidence is the share of product_id's buyers who also bought paired_product_id. It is not symmetric, so the pairs (a, b) and (b, a) have different values. next_cookie builds on this table.
-  limitations: Counts distinct customers, not quantities, over every sale recorded, with no time window. Sales of a cookie name that is not on the menu are ignored.
+  limitations: Counts distinct customers, not quantities, over every sale recorded, with no time window. Sales of a cookie that is not on the menu are ignored.
 tags: [aggregate, recommendation, affinity, cookies]
 team:
   - username: recommendations-team
@@ -33,7 +33,7 @@ customProperties:
         contract: catalog/products/contracts/products.v1.odcs.yaml
         object: products
       - name: transactions
-        contract: ordering/transactions/contracts/transactions.v1.odcs.yaml
+        contract: ordering/transactions/contracts/transactions.v2.odcs.yaml
         object: transactions
 schema:
   - name: product_affinity

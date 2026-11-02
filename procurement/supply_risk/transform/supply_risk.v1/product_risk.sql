@@ -1,5 +1,5 @@
--- One row per cookie on the menu. Transactions carry the cookie by name, so sales are matched to the
--- menu on product_name; a sale of a name that is not on the menu is ignored.
+-- One row per cookie on the menu. Sales carry Catalog's product_id, so they are matched to the menu on it,
+-- old till names included; a sale of a cookie that is not on the menu is ignored.
 WITH supply AS (
     SELECT
         ingredient_name,
@@ -26,7 +26,7 @@ sales AS (
         sum(t.quantity) AS units_sold,
         round(sum(t.total_price) * 100) AS revenue_cents
     FROM transactions AS t
-    INNER JOIN products AS p ON t.product_name = p.product_name
+    INNER JOIN products AS p ON t.product_id = p.product_id
     GROUP BY p.product_id
 ),
 

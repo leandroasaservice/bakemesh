@@ -42,8 +42,8 @@ Taken from the `inputs` in the two contracts:
 ```mermaid
 graph LR
     PRD[catalog/products<br/>products.v1, deprecated] -- products.v1 --> AFF[product_affinity]
-    TX[ordering/transactions<br/>transactions.v1] -- transactions.v1 --> AFF
-    TX -- transactions.v1 --> NC[next_cookie]
+    TX[ordering/transactions<br/>transactions.v2] -- transactions.v2 --> AFF
+    TX -- transactions.v2 --> NC[next_cookie]
     PRD -- products.v1 --> NC
     AFF -- product_affinity.v1 --> NC
     NC -- next_cookie.v1 --> CA[marketing/campaign_audience]
@@ -52,7 +52,7 @@ graph LR
 | Direction  | Domain and product            | Contract read                                                          | Used by       |
 | ---------- | ----------------------------- | ---------------------------------------------------------------------- | ------------- |
 | Upstream   | Catalog `products`            | `catalog/products/contracts/products.v1.odcs.yaml` (deprecated)        | both products |
-| Upstream   | Ordering `transactions`       | `ordering/transactions/contracts/transactions.v1.odcs.yaml`            | both products |
+| Upstream   | Ordering `transactions`       | `ordering/transactions/contracts/transactions.v2.odcs.yaml`            | both products |
 | Downstream | Marketing `campaign_audience` | reads `recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml` | `next_cookie` |
 
 `product_affinity` is read inside the domain only, by `next_cookie`. Recommendations reads

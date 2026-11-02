@@ -44,13 +44,12 @@ def world(run_result) -> dict:
         pid: (name, avail)
         for pid, name, avail in query("catalog", "SELECT product_id, product_name, is_available FROM products.products")
     }
-    by_name = {name: pid for pid, (name, _) in products.items()}
     qty: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for customer_id, product_name, quantity in query(
-        "ordering", "SELECT customer_id, product_name, quantity FROM transactions.transactions"
+    for customer_id, product_id, quantity in query(
+        "ordering", "SELECT customer_id, product_id, quantity FROM transactions_v2.transactions"
     ):
-        if product_name in by_name:
-            qty[customer_id][by_name[product_name]] += quantity
+        if product_id in products:
+            qty[customer_id][product_id] += quantity
     affinity: dict[str, dict[str, float]] = defaultdict(dict)
     for a, b, confidence in query(
         "recommendations", "SELECT product_id, paired_product_id, confidence FROM product_affinity.product_affinity"
@@ -139,7 +138,7 @@ def test_the_contract_declares_its_three_inputs_with_customer_id_as_the_primary_
     )
     props = {c["property"]: c["value"] for c in contract["customProperties"]}
     assert {i["contract"] for i in props["inputs"]} == {
-        "ordering/transactions/contracts/transactions.v1.odcs.yaml",
+        "ordering/transactions/contracts/transactions.v2.odcs.yaml",
         "catalog/products/contracts/products.v1.odcs.yaml",
         "recommendations/product_affinity/contracts/product_affinity.v1.odcs.yaml",
     }
@@ -147,3 +146,8 @@ def test_the_contract_declares_its_three_inputs_with_customer_id_as_the_primary_
     assert [p["name"] for p in schema["properties"] if p.get("primaryKey")] == ["customer_id"]
     assert all("classification" in p for p in schema["properties"])
     assert not any("pii" in p.get("tags", []) for p in schema["properties"])
+
+
+def test_the_run_prints_no_deprecation_warning_for_ordering_transactions(run_result):
+    assert run_result.returncode == 0, run_result.stderr
+    assert "ordering.transactions" not in run_result.stderr

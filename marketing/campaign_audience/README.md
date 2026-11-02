@@ -19,7 +19,7 @@ The contract also promises a daily refresh (`slaProperties`: `frequency` 1 `day`
 | ---------------------------- | ---------------------------------------------------------------------------------------- | -------------- | ------------------------------ |
 | `customers`                  | [`customers.v1`](../../ordering/customers/contracts/customers.v1.odcs.yaml)              | `customers`    | cross-domain (Ordering)        |
 | `franchises`                 | [`franchises.v1`](../../ordering/franchises/contracts/franchises.v1.odcs.yaml)           | `franchises`   | cross-domain (Ordering)        |
-| `transactions`               | [`transactions.v1`](../../ordering/transactions/contracts/transactions.v1.odcs.yaml)     | `transactions` | cross-domain (Ordering)        |
+| `transactions`               | [`transactions.v2`](../../ordering/transactions/contracts/transactions.v2.odcs.yaml)     | `transactions` | cross-domain (Ordering)        |
 | `next_cookie`                | [`next_cookie.v1`](../../recommendations/next_cookie/contracts/next_cookie.v1.odcs.yaml) | `next_cookie`  | cross-domain (Recommendations) |
 | `products`                   | [`products.v2`](../../catalog/products/contracts/products.v2.odcs.yaml)                  | `products`     | cross-domain (Catalog)         |
 
@@ -30,9 +30,10 @@ reached from the SQL. Before the transform runs, meshkit checks that the table, 
 type families exist, and fails the run (`input conformance`) if not. See
 [contracts.md](../../docs/contracts.md#what-a-contract-author-can-trigger) (MK-19, MK-20).
 
-Versions: everything is read at v1 except `catalog.products`, which is read at **v2**
-(`products.v2.odcs.yaml`, `status: active`, price as integer `unit_price_cents`). v2 is active, so the
-run prints no deprecation warning. Recommendations still reads `products` v1 (deprecated) and prints the
+Versions: everything is read at v1 except `catalog.products`, read at **v2** (`products.v2.odcs.yaml`,
+`status: active`, price as integer `unit_price_cents`), and `ordering.transactions`, read at **v2**
+(`transactions.v2.odcs.yaml`, `status: active`). Both are active, so the run prints no deprecation
+warning. Recommendations still reads `products` v1 (deprecated) and prints the
 warning naming the successor. The `contract-v2` demo asserts this difference.
 
 ## Output
