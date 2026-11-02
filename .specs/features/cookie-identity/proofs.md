@@ -1,6 +1,6 @@
 # cookie-identity proofs
 
-**HEAD**: dde944e
+**HEAD**: 3c6f7ff
 **Tree**: clean
 **Shell**: /bin/sh
 **Result**: 64 pass, 0 fail
